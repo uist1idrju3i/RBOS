@@ -26,9 +26,11 @@ static void rng_bytes(mrbc_vm *vm, mrbc_value v[], int argc)
     mrbc_raise(vm, MRBC_CLASS(NoMemoryError), "Cannot allocate RNG bytes");
     return;
   }
-  if (size && !rbos_require_status(vm, device->rng_bytes(device->context, data, size))) {
+  enum rbos_status status = size ? device->rng_bytes(device->context, data, size) : RBOS_OK;
+  if (status != RBOS_OK) {
     mrbc_free(vm, data);
     mrbc_free(vm, string);
+    rbos_require_status(vm, status);
     return;
   }
   data[size] = 0;
