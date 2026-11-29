@@ -44,6 +44,16 @@ class BytecodeManifestTests(unittest.TestCase):
             with self.subTest(tasks=tasks), self.assertRaises(ValueError):
                 manifest_tool['inventory'](tasks)
 
+    def test_legacy_uart_and_pre_uart_artifacts(self):
+        for uart in (False, True):
+            root = Path(self.directory.name) / f'legacy-{uart}'
+            make_bytecode_bundle(root, REVISION, schema=1, uart=uart)
+            self.assertEqual(manifest_tool['verify'](root, REVISION, 'debug')['blobs'], 7 + uart)
+        root = Path(self.directory.name) / 'missing-uart'
+        make_bytecode_bundle(root, REVISION, uart=False)
+        with self.assertRaisesRegex(ValueError, 'missing/duplicate blobs'):
+            manifest_tool['verify'](root, REVISION, 'debug')
+
     def test_every_required_field(self):
         for section in [(), ('compiler',), ('revisions',), ('blobs', 0),
                         ('blobs', 0, 'generated_c'), ('blobs', 0, 'bytecode'), ('blobs', 0, 'inputs', 0)]:
@@ -128,7 +138,7 @@ class BytecodeManifestTests(unittest.TestCase):
         self.assertEqual(record['compiler'], second['compiler'])
 
     def test_empty_duplicate_wrong_profile_and_metadata(self):
-        for field, value in [('schema', 2), ('schema', True), ('profile', 'oom'), ('blobs', []), ('blobs', None)]:
+        for field, value in [('schema', 3), ('schema', True), ('profile', 'oom'), ('blobs', []), ('blobs', None)]:
             changed = copy.deepcopy(self.manifest)
             changed[field] = value
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
