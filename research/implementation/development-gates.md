@@ -53,7 +53,7 @@ build の終了値を保持する `pipefail` 環境で全 build log を保存し
 
 ```sh
 tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evidence-directory>" "<build.log>"
-python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION"
+python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-system-off debug
 ```
 
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
@@ -73,8 +73,10 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-system-off debug --baseline "<baseline-parent>"
 ```
+
+`--expect-system-off debug` は CI と同じく、debug だけで System OFF が有効なことを照合します。過去の成果物や別の構成を検査するときは省略できます。
 
 `--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
 
