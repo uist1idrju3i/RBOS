@@ -20,8 +20,19 @@ class NRFButtonTests(unittest.TestCase):
 #define DT_sw1_active_low 1
 #define DT_sw2_active_low 1
 #define DT_sw3_active_low 1
+#define DT_ext_pin 43
+#define DT_ext_edge_input 1
+#define DT_NODELABEL(n) n
+#define DT_FOREACH_CHILD_STATUS_OKAY(n,F) F(ext)
+#define UNPAREN(...) __VA_ARGS__
+#define COND_CODE_1(flag, yes, no) UNPAREN yes
 """,
-            "zephyr/kernel.h": "#define BUILD_ASSERT(c,m) _Static_assert(c,m)\n",
+            "zephyr/kernel.h": """#include <stdint.h>
+#define BUILD_ASSERT(c,m) _Static_assert(c,m)
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+uint64_t k_cycle_get_64(void);
+#define k_cyc_to_ms_floor64(c) ((c) / 1000)
+""",
             "zephyr/irq.h": "unsigned int irq_lock(void);\nvoid irq_unlock(unsigned int);\n#define ISR_DIRECT_DECLARE(fn) int fn(void)\n",
             "bm/bm_irq.h": """#define GPIOTE20_0_IRQn 218
 #define GPIOTE30_0_IRQn 268
@@ -42,6 +53,8 @@ void nrf_gpio_cfg_default(uint32_t);
 #define NRF_GPIOTE30 30
 #define NRF_GPIOTE_IRQ_GROUP 1
 #define NRFX_IRQ_NUMBER_GET(n) ((n)==20?218:268)
+#define NRFX_GPIOTE_TRIGGER_LOTOHI 1
+#define NRFX_GPIOTE_TRIGGER_HITOLO 2
 #define NRFX_GPIOTE_TRIGGER_TOGGLE 3
 typedef uint32_t nrfx_gpiote_pin_t;
 typedef int nrfx_gpiote_trigger_t;
@@ -73,7 +86,9 @@ static struct rbos_event_queue queue;
 static NRF_GPIO_Type ports[3];
 static handler_t callbacks[96];
 static unsigned int lock_depth, allocations, free_calls, uninit_calls;
-static int failure, expected_instance, pending_pin;
+static int failure, expected_instance, pending_pin, trigger = NRFX_GPIOTE_TRIGGER_TOGGLE;
+static uint64_t cycles;
+uint64_t k_cycle_get_64(void) { return cycles; }
 static int (*vectors[2])(void);
 unsigned int irq_lock(void) { return lock_depth++; }
 void irq_unlock(unsigned int previous) { assert(lock_depth==previous+1); lock_depth=previous; }
@@ -100,7 +115,7 @@ int nrfx_gpiote_channel_free(nrfx_gpiote_t *i,uint8_t channel) {
   if (failure==5) return -1; --allocations; return 0;
 }
 int nrfx_gpiote_input_configure(nrfx_gpiote_t *i,uint32_t pin,const nrfx_gpiote_input_pin_config_t *c) {
-  assert(i->id==expected_instance && c->p_trigger_config->trigger==3);
+  assert(i->id==expected_instance && c->p_trigger_config->trigger==trigger);
   assert(*c->p_trigger_config->p_in_channel==0 && !c->p_handler_config->p_context);
   callbacks[pin]=c->p_handler_config->handler;
   ports[pin/32].PIN_CNF[pin%32]=99;
@@ -115,7 +130,7 @@ void nrfx_gpiote_trigger_enable(nrfx_gpiote_t *i,uint32_t pin,bool irq) {
 }
 void nrfx_gpiote_trigger_disable(nrfx_gpiote_t *i,uint32_t pin) { (void)i;(void)pin; assert(lock_depth); }
 void nrfx_gpiote_irq_handler(nrfx_gpiote_t *i) {
-  assert(i->id==expected_instance && callbacks[pending_pin]); callbacks[pending_pin](pending_pin,3,0);
+  assert(i->id==expected_instance && callbacks[pending_pin]); callbacks[pending_pin](pending_pin,trigger,0);
 }
 enum rbos_status rbos_nrf_pin_validate(void *context,uint32_t pin) {
   (void)context; return pin<96 ? RBOS_OK : RBOS_INVALID_PIN;
@@ -156,6 +171,18 @@ int main(void) {
   assert(rbos_nrf_event_take(0,&event) && event.source==4 && event.generation==9);
   assert(rbos_nrf_button_unwatch(0,4,9)==RBOS_OK && !allocations && !lock_depth);
   assert(free_calls>=4);
+  expected_instance=20;
+  trigger=NRFX_GPIOTE_TRIGGER_LOTOHI;
+  assert(rbos_nrf_gpio_edge_watch(0,45,10,RBOS_GPIO_RISING,5)==RBOS_UNSUPPORTED);
+  ports[1].PIN_CNF[11]=42;
+  assert(rbos_nrf_gpio_edge_watch(0,43,10,RBOS_GPIO_RISING,5)==RBOS_OK);
+  assert(ports[1].PIN_CNF[11]==42 && rbos_nrf_button_owns(43));
+  pending_pin=43;
+  cycles=1000; vectors[0]();
+  cycles=5000; vectors[0]();
+  cycles=6000; vectors[0]();
+  assert(rbos_nrf_event_take(0,&event) && event.source==43 && event.count==2 && event.value==1);
+  assert(rbos_nrf_button_unwatch(0,43,10)==RBOS_OK && !allocations && ports[1].PIN_CNF[11]==42);
 }
 '''
         self.compile_and_run(headers, program, ["src/platform/nrf/button.c", "src/rbos/event_queue.c"],

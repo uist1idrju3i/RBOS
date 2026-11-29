@@ -94,7 +94,8 @@ west zephyr-export
 # debug: CI と同じく UART、製品 storage、System OFF を有効にし、SDK 既定の開発用 ED25519 鍵で署名する
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   <RBOS>/firmware --sysbuild -d <build-debug> -p always -- \
-  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf"
+  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf" \
+  "-DEXTRA_DTC_OVERLAY_FILE=<RBOS>/firmware/boards/gpio-irq.overlay"
 
 # release: リポジトリ外の鍵を絶対 path で渡す。Kconfig の文字列は二重引用符が必要
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
@@ -112,6 +113,8 @@ west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
 ```
 
 UART、製品 storage、System OFF を使わないローカルの build では、対応する追加設定を省きます。UART が無効なら P0.00/P0.01 は UART 用に予約されません。製品 storage または System OFF を release で使う場合は、`-DEXTRA_CONF_FILE` に対応する設定を指定してください。
+
+外部 GPIO 割込みを使わない場合は `gpio-irq.overlay` を省きます。CI の debug と preflight だけが、この例の P1.11 入力を追加します。
 
 ### Spinner 公平性と quantum の既定
 

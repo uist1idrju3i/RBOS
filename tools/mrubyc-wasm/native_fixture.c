@@ -103,6 +103,16 @@ static void gpio_mode(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_gpio_mode(pin));
 }
 
+static void gpio_edge(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t level, ms;
+  if (!rbos_require_argc(vm, argc, 2, 2) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &level) ||
+      !rbos_require_integer(vm, &v[2], 0, INT32_MAX, &ms)) return;
+  rbos_wasm_gpio_edge(level, ms);
+  SET_NIL_RETURN();
+}
+
 static void adc_done(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   SET_BOOL_RETURN(adc_worker && adc_worker->state == TASKSTATE_DORMANT);
@@ -412,6 +422,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "gpio_calls", gpio_calls);
   mrbc_define_method(NULL, cls, "gpio_level", gpio_level);
   mrbc_define_method(NULL, cls, "gpio_mode", gpio_mode);
+  mrbc_define_method(NULL, cls, "gpio_edge", gpio_edge);
   mrbc_define_method(NULL, cls, "adc_spawn", adc_spawn);
   mrbc_define_method(NULL, cls, "adc_delete", adc_delete);
   mrbc_define_method(NULL, cls, "adc_done", adc_done);

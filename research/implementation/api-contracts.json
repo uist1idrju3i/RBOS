@@ -88,13 +88,13 @@
       "cleanup": "GPIO instance は lease を持たず、破棄時に pin 設定を変更しない。",
       "reuse": "Button の同期解放完了後に再利用できる。",
       "abnormal": [
-        "gpio-input"
+        "gpio-input", "gpio-irq-input"
       ],
       "lifetime": [
-        "gpio-owner"
+        "gpio-owner", "gpio-irq-close", "gpio-irq-owner"
       ],
       "hardware": [
-        "電圧・配線・active-low と電気特性"
+        "電圧・配線・active-low と電気特性、外部 GPIO の割込みと debounce"
       ]
     },
     "Button": {
@@ -236,6 +236,34 @@
       "arguments": "なし。",
       "returns": "nil。flush は送信完了を待ち、close は停止を要求する。",
       "suites": ["uart"]
+    },
+    {
+      "class": "GPIO",
+      "methods": ["GPIO#irq"],
+      "arguments": "位置引数なし。入力 mode と DT の edge-input が必要。",
+      "keywords": "trigger は RISING / FALLING / 両方。debounce_ms は 0..2147483647、既定 0。",
+      "returns": "nil",
+      "effects": "設定済み pull を維持し、指定した物理エッジを購読する。",
+      "busy": "占有中の pin や購読枠の不足は RuntimeError。",
+      "cleanup": "解除、オブジェクトの破棄または task 終了で購読を解放する。",
+      "suites": ["gpio_irq", "argument_matrix"]
+    },
+    {
+      "class": "GPIO",
+      "methods": ["GPIO#irq_poll"],
+      "arguments": "位置引数なし。購読を開いた task だけが呼び出せる。",
+      "returns": "イベントなしなら nil。あれば [最後に通知した物理値, 通知数]。",
+      "effects": "読み出したイベントを消費する。Ruby は IRQ では実行しない。",
+      "waiting": "待たずに返す。Ruby 側で sleep_ms を使って繰り返せる。",
+      "suites": ["gpio_irq", "argument_matrix"]
+    },
+    {
+      "class": "GPIO",
+      "methods": ["GPIO#irq_close"],
+      "arguments": "位置引数なし。購読を開いた task だけが解除できる。",
+      "returns": "nil。既に閉じていても nil。",
+      "effects": "未配信イベントを捨て、元の入力設定を維持する。",
+      "suites": ["gpio_irq", "argument_matrix"]
     },
     {
       "class": "GPIO",
@@ -455,6 +483,9 @@
     }
   ],
   "cases": [
+    {"id":"gpio-irq-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-357"},
+    {"id":"gpio-irq-close","scope":"host_wasm","file":"tests/mruby/gpio_irq.rb","marker":"GPIO IRQ accepted stale edge"},
+    {"id":"gpio-irq-owner","scope":"host_wasm","file":"tests/mruby/gpio_irq.rb","marker":"GPIO IRQ task termination leaked watch"},
     {"id":"power-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-350"},
     {"id":"power-busy","scope":"host_wasm","file":"tests/mruby/power.rb","marker":"Busy request was recorded"},
     {"id":"power-permission","scope":"host_wasm","file":"tests/mruby/power_worker.rb","marker":"Unauthorized System OFF reached backend"},
@@ -653,6 +684,12 @@
       "name": "clock",
       "bytecode": ["clock"],
       "required_pass": ["PASS: Clock millisecond floor and wide microsecond precision"]
+    },
+    {
+      "name": "gpio_irq",
+      "bytecode": ["gpio_irq", "gpio_irq_worker"],
+      "required_pass": ["PASS: GPIO IRQ trigger, debounce, overflow and close",
+                        "PASS: GPIO IRQ watch limits, task ownership and termination"]
     },
     {
       "name": "power",

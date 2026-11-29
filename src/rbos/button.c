@@ -14,6 +14,7 @@ static mrbc_sym subscription_sym;
 static uint32_t generation, delivery_overflow;
 static struct {
   mrbc_value lease;
+  const mrbc_tcb *owner;
   uint32_t pin, generation, level, count;
   bool active;
 } buttons[4];
@@ -22,7 +23,8 @@ static bool stop(unsigned int i)
 {
   if (device->button_unwatch(device->context, buttons[i].pin, buttons[i].generation) != RBOS_OK)
     return false;
-  rbos_gpio_release(buttons[i].pin);
+  if (buttons[i].owner) rbos_gpio_unclaim(buttons[i].pin);
+  else rbos_gpio_release(buttons[i].pin);
   mrbc_decref_empty(&buttons[i].lease);
   buttons[i].active = false;
   buttons[i].count = 0;
@@ -33,7 +35,8 @@ void rbos_button_service(void)
 {
   if (!device) return;
   for (unsigned int i = 0; i < 4; ++i)
-    if (buttons[i].active && buttons[i].lease.instance->ref_count == 1) stop(i);
+    if (buttons[i].active && (buttons[i].lease.instance->ref_count == 1 ||
+        (buttons[i].owner && buttons[i].owner->state == TASKSTATE_DORMANT))) stop(i);
   if (!device->event_take) return;
   struct rbos_event event;
   for (unsigned int n = 0; n < RBOS_EVENT_QUEUE_CAPACITY; ++n) {
@@ -52,9 +55,10 @@ void rbos_button_service(void)
   }
 }
 
-static int receiver(mrbc_vm *vm, mrbc_value *value, bool allow_closed)
+static int receiver(mrbc_vm *vm, mrbc_value *value, bool allow_closed, bool gpio)
 {
-  if (mrbc_type(*value) != MRBC_TT_OBJECT || value->instance->cls != button_class) {
+  if (mrbc_type(*value) != MRBC_TT_OBJECT ||
+      (!gpio && value->instance->cls != button_class)) {
     mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Button instance");
     return -1;
   }
@@ -62,12 +66,61 @@ static int receiver(mrbc_vm *vm, mrbc_value *value, bool allow_closed)
   int found = -1;
   if (mrbc_type(subscription) == MRBC_TT_OBJECT && subscription.instance->cls == subscription_class) {
     for (unsigned int i = 0; i < 4; ++i)
-      if (buttons[i].active && buttons[i].lease.instance == subscription.instance) found = i;
+      if (buttons[i].active && (buttons[i].owner != NULL) == gpio &&
+          buttons[i].lease.instance == subscription.instance) found = i;
   }
   mrbc_decref(&subscription);
+  if (found >= 0 && buttons[found].owner && buttons[found].owner != mrbc_get_tcb(vm)) {
+    rbos_require_status(vm, RBOS_BUSY);
+    return -2;
+  }
   if (found >= 0) return found;
-  if (!allow_closed) mrbc_raise(vm, MRBC_CLASS(RuntimeError), "Button is closed");
+  if (!allow_closed) mrbc_raise(vm, MRBC_CLASS(RuntimeError), gpio ? "GPIO IRQ is closed" : "Button is closed");
   return -1;
+}
+
+static void open_subscription(mrbc_vm *vm, mrbc_value v[], uint32_t pin,
+                              uint32_t edges, uint32_t debounce_ms)
+{
+  if ((edges ? !device->gpio_edge_watch : !device->button_watch) ||
+      !device->button_unwatch || !device->event_take)
+    { rbos_require_status(vm, RBOS_UNSUPPORTED); return; }
+  rbos_button_service();
+  unsigned int i;
+  for (i = 0; i < 4 && buttons[i].active; ++i) {}
+  if (i == 4 || generation == UINT32_MAX) { rbos_require_status(vm, RBOS_BUSY); return; }
+  /* Native-only objects survive VM-ID reuse; no Proc, VM or task pointer is retained. */
+  mrbc_value object = edges ? v[0] : mrbc_instance_new(vm, button_class, 0);
+  if (!object.instance) return;
+  mrbc_value subscription = mrbc_instance_new(NULL, subscription_class, 0);
+  if (!subscription.instance) { if (!edges) mrbc_decref(&object); return; }
+  if (!edges) mrbc_instance_setiv(&object, subscription_sym, &subscription);
+  if (!rbos_gpio_claim(vm, pin)) {
+    if (!edges) mrbc_decref(&object);
+    mrbc_decref(&subscription);
+    return;
+  }
+  uint32_t token = ++generation;
+  enum rbos_status status = edges ?
+    device->gpio_edge_watch(device->context, pin, token, edges, debounce_ms) :
+    device->button_watch(device->context, pin, token);
+  if (!rbos_require_status(vm, status)) {
+    rbos_gpio_unclaim(pin);
+    if (!edges) mrbc_decref(&object);
+    mrbc_decref(&subscription);
+    return;
+  }
+  buttons[i].lease = subscription;
+  buttons[i].owner = edges ? mrbc_get_tcb(vm) : NULL;
+  buttons[i].pin = pin;
+  buttons[i].generation = token;
+  buttons[i].count = 0;
+  buttons[i].active = true;
+  if (edges) {
+    mrbc_instance_setiv(&object, subscription_sym, &subscription);
+    SET_NIL_RETURN();
+  }
+  else rbos_return_owned(&v[0], object);
 }
 
 static void button_new(mrbc_vm *vm, mrbc_value v[], int argc)
@@ -76,51 +129,37 @@ static void button_new(mrbc_vm *vm, mrbc_value v[], int argc)
   if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
       !rbos_require_type(vm, &v[0], MRBC_TT_CLASS)) return;
   if (v[0].cls != button_class) { mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Button class"); return; }
-  if (!rbos_gpio_pin(vm, &v[1], &pin)) return;
-  if (!device->button_watch || !device->button_unwatch || !device->event_take)
-    { rbos_require_status(vm, RBOS_UNSUPPORTED); return; }
-  rbos_button_service();
-  unsigned int i;
-  for (i = 0; i < 4 && buttons[i].active; ++i) {}
-  if (i == 4 || generation == UINT32_MAX) { rbos_require_status(vm, RBOS_BUSY); return; }
-  /* Native-only objects survive VM-ID reuse; no Proc, VM or task pointer is retained. */
-  mrbc_value object = mrbc_instance_new(vm, button_class, 0);
-  if (!object.instance) return;
-  mrbc_value subscription = mrbc_instance_new(NULL, subscription_class, 0);
-  if (!subscription.instance) { mrbc_decref(&object); return; }
-  mrbc_instance_setiv(&object, subscription_sym, &subscription);
-  if (!rbos_gpio_claim(vm, pin)) { mrbc_decref(&object); mrbc_decref(&subscription); return; }
-  uint32_t token = ++generation;
-  enum rbos_status status = device->button_watch(device->context, pin, token);
-  if (!rbos_require_status(vm, status)) {
-    rbos_gpio_unclaim(pin);
-    mrbc_decref(&object);
-    mrbc_decref(&subscription);
-    return;
-  }
-  buttons[i].lease = subscription;
-  buttons[i].pin = pin;
-  buttons[i].generation = token;
-  buttons[i].count = 0;
-  buttons[i].active = true;
-  rbos_return_owned(&v[0], object);
+  if (rbos_gpio_pin(vm, &v[1], &pin)) open_subscription(vm, v, pin, 0, 0);
+}
+
+void rbos_gpio_irq_open(mrbc_vm *vm, mrbc_value v[], uint32_t pin, uint32_t edges, uint32_t debounce_ms)
+{
+  open_subscription(vm, v, pin, edges, debounce_ms);
+}
+
+static void close_subscription(mrbc_vm *vm, mrbc_value v[], bool gpio)
+{
+  int i = receiver(vm, &v[0], true, gpio);
+  if (i == -2 || mrbc_type(v[0]) != MRBC_TT_OBJECT || (!gpio && v[0].instance->cls != button_class)) return;
+  if (i >= 0 && !stop(i)) { rbos_require_status(vm, RBOS_IO_ERROR); return; }
+  SET_NIL_RETURN();
 }
 
 static void close_button(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
-  if (mrbc_type(v[0]) != MRBC_TT_OBJECT || v[0].instance->cls != button_class) {
-    mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Button instance"); return;
-  }
-  int i = receiver(vm, &v[0], true);
-  if (i >= 0 && !stop(i)) { rbos_require_status(vm, RBOS_IO_ERROR); return; }
-  SET_NIL_RETURN();
+  close_subscription(vm, v, false);
 }
 
-static void poll(mrbc_vm *vm, mrbc_value v[], int argc)
+void rbos_gpio_irq_close(mrbc_vm *vm, mrbc_value v[], int argc)
 {
-  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
-  int i = receiver(vm, &v[0], false);
+  (void)argc;
+  close_subscription(vm, v, true);
+}
+
+static void poll_subscription(mrbc_vm *vm, mrbc_value v[], bool gpio)
+{
+  int i = receiver(vm, &v[0], false, gpio);
   if (i < 0) return;
   rbos_button_service();
   if (!buttons[i].count) { SET_NIL_RETURN(); return; }
@@ -137,10 +176,22 @@ static void poll(mrbc_vm *vm, mrbc_value v[], int argc)
   rbos_return_owned(&v[0], array);
 }
 
+static void poll(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  poll_subscription(vm, v, false);
+}
+
+void rbos_gpio_irq_poll(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  (void)argc;
+  poll_subscription(vm, v, true);
+}
+
 static void pressed(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
-  int i = receiver(vm, &v[0], false);
+  int i = receiver(vm, &v[0], false, false);
   if (i < 0) return;
   uint32_t level;
   if (!device->gpio_read) { rbos_require_status(vm, RBOS_UNSUPPORTED); return; }

@@ -35,6 +35,8 @@ BUILD_ASSERT(DT_PROP_LEN(BANK, port_pin_counts) == 3 &&
 BUILD_ASSERT(DT_PROP(DT_ALIAS(sw0), pin) == 45 && DT_PROP(DT_ALIAS(sw1), pin) == 41 &&
              DT_PROP(DT_ALIAS(sw2), pin) == 40 && DT_PROP(DT_ALIAS(sw3), pin) == 4,
              "Unexpected Button aliases");
+BUILD_ASSERT(DT_PROP(DT_NODELABEL(gpio_irq0), pin) == 43 &&
+             DT_PROP(DT_NODELABEL(gpio_irq0), edge_input), "Expected external GPIO edge fixture");
 BUILD_ASSERT(DT_PROP(DT_NODELABEL(led0), pin) == 73 &&
              DT_PROP(DT_NODELABEL(led1), pin) == 42 &&
              DT_PROP(DT_NODELABEL(led2), pin) == 71 &&
@@ -107,6 +109,11 @@ int main(void)
     (void)nrfx_gpiote_pin_uninit(&instance, 45);
     (void)nrfx_gpiote_channel_free(&instance, channel);
     port->PIN_CNF[pin] = previous;
+    (void)nrfx_gpiote_channel_alloc(&instance, &channel);
+    trigger.trigger = NRFX_GPIOTE_TRIGGER_LOTOHI;
+    (void)nrfx_gpiote_input_configure(&instance, DT_PROP(DT_NODELABEL(gpio_irq0), pin), &config);
+    (void)nrfx_gpiote_pin_uninit(&instance, DT_PROP(DT_NODELABEL(gpio_irq0), pin));
+    (void)nrfx_gpiote_channel_free(&instance, channel);
     (void)nrfx_saadc_init(7);
     nrfx_saadc_channel_t adc = NRFX_SAADC_DEFAULT_CHANNEL_SE(NRFX_ANALOG_INTERNAL_VDD, 0);
     adc.channel_config.gain = NRF_SAADC_GAIN1_4;

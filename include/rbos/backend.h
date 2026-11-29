@@ -16,6 +16,7 @@ enum rbos_status {
 };
 
 enum rbos_adc_kind { RBOS_ADC_DVDD, RBOS_ADC_AVDD, RBOS_ADC_VDD, RBOS_ADC_EXTERNAL };
+enum rbos_gpio_edge { RBOS_GPIO_RISING = 1, RBOS_GPIO_FALLING = 2 };
 
 struct rbos_adc_input {
   enum rbos_adc_kind kind;
@@ -39,6 +40,8 @@ struct rbos_backend {
   /* Watch/unwatch are synchronous and IRQ-serialized. Failed watch owns nothing;
      successful unwatch guarantees no further producer for this generation. */
   enum rbos_status (*button_watch)(void *context, uint32_t pin, uint32_t generation);
+  enum rbos_status (*gpio_edge_watch)(void *context, uint32_t pin, uint32_t generation,
+                                     uint32_t edges, uint32_t debounce_ms);
   enum rbos_status (*button_unwatch)(void *context, uint32_t pin, uint32_t generation);
   bool (*event_take)(void *context, struct rbos_event *event);
   void (*event_stats)(void *context, struct rbos_event_stats *stats);

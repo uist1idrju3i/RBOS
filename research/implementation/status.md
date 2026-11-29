@@ -20,6 +20,7 @@
 | 単調時刻 | [`Clock.monotonic_ms` / `monotonic_us`](clock-api.md) を実装。既存の GRTC を読む | 丸め、32 bit を超える値、引数の拒否 | 64 bit・1 MHz の構成とリンクを検査 | 精度と BLE・低消費電力状態での動作は未確認 |
 | P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
 | System OFF | [Button 0 による復帰](system-off-api.md)。既定では無効 | 呼出し元と引数、busy、fake の記録を検査 | opt-in で GPIO と停止処理のリンクを検査 | 消費電流、Button wake と reset reason は未確認 |
+| GPIO の外部割込み | [DT で登録した入力を購読](gpio-button-api.md#外部-gpio-の割込み) | エッジ選択、debounce、通知の破棄、解除を検査 | CI debug と preflight に P1.11 の fixture | 捕捉率と電気特性は未確認 |
 | P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |
 | P3: WDT30・fatal・reset reason | 実装済み | feed・停滞・halt/reboot の[検査](../../firmware/README.md) | 設定、symbol、署名 image との照合 | timeout、reset reason、debugger halt、release fatal は未確認 |
 | P3: task 間の隔離・将来の認可 | 未実装。旧 system Ruby role は採用せず、native memory の完全 sandbox は対象外 | A2 の試作は製品の隔離試験ではない | 対象外 | 対象外 |

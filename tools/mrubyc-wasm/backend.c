@@ -15,12 +15,14 @@ static unsigned int backend_calls;
 static bool system_off_busy;
 static unsigned int system_off_requests;
 static uint32_t watched[96];
+static struct { uint32_t edges, debounce; uint64_t last; bool sampled; } edge_watch;
 static struct rbos_event_queue events;
 
 static enum rbos_status pin_lookup(void *context, const char *label, uint32_t *pin)
 {
   ++backend_calls;
   (void)context;
+  if (!strcmp(label, "gpio_irq0")) { *pin = 43; return RBOS_OK; }
   const char *names[] = { "led0", "led1", "led2", "led3", "sw0", "sw1", "sw2", "sw3" };
   for (unsigned int i = 0; i < 8; ++i)
     if (!strcmp(label, names[i])) { *pin = board_pins[i]; return RBOS_OK; }
@@ -43,6 +45,7 @@ static enum rbos_status pin_validate(void *context, uint32_t pin)
   (void)context;
   if (!pin_in_range(pin)) return RBOS_INVALID_PIN;
   if (pin == board_pins[0]) return RBOS_RESERVED_PIN;
+  if (pin == 43) return RBOS_OK;
   for (unsigned int i = 0; i < 8; ++i) if (pin == board_pins[i]) return RBOS_OK;
   return RBOS_RESERVED_PIN;
 }
@@ -110,7 +113,24 @@ static enum rbos_status button_unwatch(void *context, uint32_t pin, uint32_t gen
   if (pin >= 96 || watched[pin] != generation) return RBOS_IO_ERROR;
   if (gpio_status != RBOS_OK) return gpio_status;
   watched[pin] = 0;
-  gpio[pin].mode = RBOS_GPIO_HIGH_Z;
+  if (pin == 43) edge_watch.edges = 0;
+  else gpio[pin].mode = RBOS_GPIO_HIGH_Z;
+  return RBOS_OK;
+}
+
+static enum rbos_status gpio_edge_watch(void *context, uint32_t pin, uint32_t generation,
+                                       uint32_t edges, uint32_t debounce_ms)
+{
+  ++backend_calls;
+  enum rbos_status status = pin_validate(context, pin);
+  if (status != RBOS_OK) return status;
+  if (pin != 43) return RBOS_UNSUPPORTED;
+  if (watched[pin]) return RBOS_BUSY;
+  if (gpio_status != RBOS_OK) return gpio_status;
+  watched[pin] = generation;
+  edge_watch.edges = edges;
+  edge_watch.debounce = debounce_ms;
+  edge_watch.sampled = false;
   return RBOS_OK;
 }
 
@@ -178,6 +198,19 @@ void rbos_wasm_clock_set_us(uint64_t us)
 {
   fixture_us = us;
   fixture_clock_set = true;
+}
+
+void rbos_wasm_gpio_edge(uint32_t level, uint32_t ms)
+{
+  const uint32_t pin = 43;
+  uint32_t previous = gpio[pin].level;
+  gpio[pin].level = level;
+  if (level == previous || !(edge_watch.edges & (level ? RBOS_GPIO_RISING : RBOS_GPIO_FALLING)))
+    return;
+  if (edge_watch.sampled && ms - edge_watch.last < edge_watch.debounce) return;
+  edge_watch.last = ms;
+  edge_watch.sampled = true;
+  rbos_wasm_button_edge(pin, level, watched[pin]);
 }
 
 static uint64_t monotonic_us(void *context)
@@ -494,6 +527,7 @@ static struct rbos_backend backend = {
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
   .button_watch = button_watch, .button_unwatch = button_unwatch,
+  .gpio_edge_watch = gpio_edge_watch,
   .event_take = event_take, .event_stats = event_stats,
   .temperature_read = temperature_read, .uptime_ms = uptime_ms,
   .adc_pin_lookup = adc_pin_lookup, .adc_pin_validate = adc_pin_validate,

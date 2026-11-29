@@ -21,6 +21,7 @@ unsigned int rbos_wasm_backend_calls(void);
 void rbos_wasm_gpio_status(enum rbos_status status);
 unsigned int rbos_wasm_gpio_calls(void);
 void rbos_wasm_gpio_level(uint32_t pin, uint32_t level);
+void rbos_wasm_gpio_edge(uint32_t level, uint32_t ms);
 uint32_t rbos_wasm_gpio_mode(uint32_t pin);
 uint32_t rbos_wasm_button_generation(uint32_t pin);
 void rbos_wasm_button_edge(uint32_t pin, uint32_t level, uint32_t generation);

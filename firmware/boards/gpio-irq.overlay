@@ -1,0 +1,6 @@
+&rbos_gpio_pins {
+	gpio_irq0: gpio-irq0 {
+		pin = <43>;
+		edge-input;
+	};
+};

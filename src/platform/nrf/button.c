@@ -12,16 +12,25 @@
 #endif
 
 #define PIN(node) DT_PROP(node, pin)
+#define EDGE_PIN(node) COND_CODE_1(DT_PROP(node, edge_input), (PIN(node),), ())
+static const uint32_t edge_pins[] = {
+  DT_FOREACH_CHILD_STATUS_OKAY(DT_NODELABEL(rbos_gpio_pins), EDGE_PIN)
+  UINT32_MAX
+};
+static const uint32_t button_pins[] = {
+  PIN(DT_ALIAS(sw0)), PIN(DT_ALIAS(sw1)), PIN(DT_ALIAS(sw2)), PIN(DT_ALIAS(sw3))
+};
 static nrfx_gpiote_t gpiote20 = NRFX_GPIOTE_INSTANCE(NRF_GPIOTE20);
 static nrfx_gpiote_t gpiote30 = NRFX_GPIOTE_INSTANCE(NRF_GPIOTE30);
 static struct {
-  uint32_t pin, generation;
+  uint32_t pin, generation, edges, previous, debounce_ms;
+  uint64_t last_edge_ms;
   uint8_t channel;
   bool active;
   bool unconfigured;
+  bool sampled;
   nrfx_gpiote_t *instance;
-} watches[] = { { .pin = PIN(DT_ALIAS(sw0)) }, { .pin = PIN(DT_ALIAS(sw1)) },
-                { .pin = PIN(DT_ALIAS(sw2)) }, { .pin = PIN(DT_ALIAS(sw3)) } };
+} watches[4];
 
 BUILD_ASSERT(DT_PROP(DT_ALIAS(sw0), active_low) && DT_PROP(DT_ALIAS(sw1), active_low) &&
              DT_PROP(DT_ALIAS(sw2), active_low) && DT_PROP(DT_ALIAS(sw3), active_low),
@@ -44,12 +53,19 @@ ISR_DIRECT_DECLARE(button_irq30)
 
 static void changed(nrfx_gpiote_pin_t pin, nrfx_gpiote_trigger_t trigger, void *context)
 {
-  (void)trigger;
   (void)context;
   for (unsigned int i = 0; i < 4; ++i) {
     if (!watches[i].active || watches[i].pin != pin) continue;
+    uint32_t level = trigger == NRFX_GPIOTE_TRIGGER_LOTOHI ? 1 :
+      trigger == NRFX_GPIOTE_TRIGGER_HITOLO ? 0 : nrf_gpio_pin_read(pin);
+    if (watches[i].edges && watches[i].debounce_ms) {
+      uint64_t now = k_cyc_to_ms_floor64(k_cycle_get_64());
+      if (watches[i].sampled && now - watches[i].last_edge_ms < watches[i].debounce_ms) return;
+      watches[i].last_edge_ms = now;
+      watches[i].sampled = true;
+    }
     struct rbos_event event = { .type = RBOS_EVENT_BUTTON, .source = pin,
-      .value = nrf_gpio_pin_read(pin), .generation = watches[i].generation };
+      .value = level, .generation = watches[i].generation };
     bool accepted = rbos_event_post(&event);
 #if defined(CONFIG_RBOS_SATURATION_FIXTURE)
     rbos_fixture_edge(pin, event.value, accepted);
@@ -67,15 +83,25 @@ bool rbos_nrf_button_owns(uint32_t pin)
   return false;
 }
 
-enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t generation)
+static enum rbos_status watch(void *context, uint32_t pin, uint32_t generation,
+                              uint32_t edges, uint32_t debounce_ms)
 {
   enum rbos_status status = rbos_nrf_pin_validate(context, pin);
   if (status != RBOS_OK) return status;
-  unsigned int i;
-  for (i = 0; i < 4 && watches[i].pin != pin; ++i) {}
-  if (i == 4 || !generation) return RBOS_UNSUPPORTED;
+  bool supported = false;
+  for (unsigned int n = 0; n < ARRAY_SIZE(button_pins); ++n)
+    if (pin == button_pins[n]) {
+      if (edges) return RBOS_UNSUPPORTED;
+      supported = true;
+    }
+  if (edges)
+    for (unsigned int n = 0; n + 1 < ARRAY_SIZE(edge_pins); ++n)
+      if (pin == edge_pins[n]) supported = true;
+  if (!supported || !generation) return RBOS_UNSUPPORTED;
   unsigned int key = irq_lock();
-  if (watches[i].active) { irq_unlock(key); return RBOS_BUSY; }
+  unsigned int i;
+  for (i = 0; i < 4 && watches[i].active; ++i) {}
+  if (i == 4 || rbos_nrf_button_owns(pin)) { irq_unlock(key); return RBOS_BUSY; }
   nrfx_gpiote_t *instance = pin / 32 == 0 ? &gpiote30 : &gpiote20;
   if (!nrfx_gpiote_init_check(instance)) {
     if (nrfx_gpiote_init(instance, 7)) { irq_unlock(key); return RBOS_IO_ERROR; }
@@ -87,7 +113,9 @@ enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t gen
   uint32_t local_pin = pin;
   NRF_GPIO_Type *port = nrf_gpio_pin_port_decode(&local_pin);
   uint32_t previous = port->PIN_CNF[local_pin];
-  nrfx_gpiote_trigger_config_t trigger = { .trigger = NRFX_GPIOTE_TRIGGER_TOGGLE,
+  nrfx_gpiote_trigger_config_t trigger = {
+    .trigger = edges == RBOS_GPIO_RISING ? NRFX_GPIOTE_TRIGGER_LOTOHI :
+      edges == RBOS_GPIO_FALLING ? NRFX_GPIOTE_TRIGGER_HITOLO : NRFX_GPIOTE_TRIGGER_TOGGLE,
     .p_in_channel = &channel };
   nrfx_gpiote_handler_config_t handler = { .handler = changed };
   nrfx_gpiote_input_pin_config_t config = { .p_trigger_config = &trigger,
@@ -119,7 +147,15 @@ enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t gen
 #if defined(CONFIG_RBOS_SATURATION_FIXTURE)
   if (pin != RBOS_FIXTURE_PIN)
 #endif
-    nrf_gpio_cfg_input(pin, NRF_GPIO_PIN_PULLUP);
+    {
+      if (edges) port->PIN_CNF[local_pin] = previous;
+      else nrf_gpio_cfg_input(pin, NRF_GPIO_PIN_PULLUP);
+    }
+  watches[i].pin = pin;
+  watches[i].edges = edges;
+  watches[i].previous = previous;
+  watches[i].debounce_ms = debounce_ms;
+  watches[i].sampled = false;
   watches[i].instance = instance;
   watches[i].generation = generation;
   watches[i].channel = channel;
@@ -134,6 +170,17 @@ enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t gen
 #endif
   irq_unlock(key);
   return RBOS_OK;
+}
+
+enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t generation)
+{
+  return watch(context, pin, generation, 0, 0);
+}
+
+enum rbos_status rbos_nrf_gpio_edge_watch(void *context, uint32_t pin, uint32_t generation,
+                                        uint32_t edges, uint32_t debounce_ms)
+{
+  return watch(context, pin, generation, edges, debounce_ms);
 }
 
 enum rbos_status rbos_nrf_button_unwatch(void *context, uint32_t pin, uint32_t generation)
@@ -153,7 +200,11 @@ enum rbos_status rbos_nrf_button_unwatch(void *context, uint32_t pin, uint32_t g
     if (nrfx_gpiote_channel_free(watches[i].instance, watches[i].channel))
       { irq_unlock(key); return RBOS_IO_ERROR; }
     watches[i].active = false;
-    nrf_gpio_cfg_default(pin);
+    if (watches[i].edges) {
+      uint32_t local_pin = pin;
+      NRF_GPIO_Type *port = nrf_gpio_pin_port_decode(&local_pin);
+      port->PIN_CNF[local_pin] = watches[i].previous;
+    } else nrf_gpio_cfg_default(pin);
     irq_unlock(key);
     return RBOS_OK;
   }
