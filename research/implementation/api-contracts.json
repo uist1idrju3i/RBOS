@@ -5,6 +5,7 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "RNG.new": "インスタンス作成を拒否する。",
     "Storage.new": "インスタンス作成を拒否する。",
     "UART#__clock_ms": "待機の経過時間を測る内部時計。",
     "UART#__timeout_ms": "設定済みの待機上限を返す内部処理。",
@@ -16,6 +17,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "RNG": {
+      "keywords": "指定できない。",
+      "effects": "正の長さでは CRACEN の TRNG で seed した PSA 乱数を取得する。",
+      "waiting": "同期呼び出し。待機時間の上限は設けない。",
+      "busy": "エントロピー不足を含む PSA の失敗は RuntimeError。代替値を返さない。",
+      "cancellation": "非同期要求を作らないため取消しはない。",
+      "cleanup": "失敗時には部分結果を返さず、割り当てた String の領域を解放する。",
+      "reuse": "失敗後も呼び直せる。",
+      "abnormal": ["rng-failure"],
+      "lifetime": ["rng-recovery"],
+      "hardware": ["実機での連続取得、BLE と併用した場合の応答時間"]
+    },
     "Storage": {
       "keywords": "なし。",
       "effects": "0..7 のキーに最大24 byte の String を保存する。変更は一度に1件。",
@@ -135,6 +148,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "RNG",
+      "methods": ["RNG.bytes"],
+      "arguments": "整数 0..256。",
+      "returns": "指定した長さのバイナリ String。0 なら backend を呼ばずに空の String。",
+      "suites": ["rng"]
+    },
     {
       "class": "Storage",
       "methods": ["Storage.[]", "Storage.[]=", "Storage.delete", "Storage.ready?"],
@@ -395,6 +415,8 @@
     }
   ],
   "cases": [
+    {"id":"rng-failure","scope":"host_wasm","file":"tests/mruby/rng.rb","marker":"RNG failure returned bytes"},
+    {"id":"rng-recovery","scope":"host_wasm","file":"tests/mruby/rng.rb","marker":"RNG recovery failed"},
     {"id":"storage-corrupt","scope":"host_wasm","file":"tests/mruby/storage.rb","marker":"storage damage spread to another key"},
     {"id":"storage-interrupted","scope":"host_wasm","file":"tests/mruby/storage.rb","marker":"storage old committed value was lost"},
     {
@@ -575,6 +597,11 @@
       "name": "uart",
       "bytecode": ["uart", "uart_worker"],
       "required_pass": ["PASS: UART binary transfers, timeouts and task ownership"]
+    },
+    {
+      "name": "rng",
+      "bytecode": ["rng"],
+      "required_pass": ["PASS: RNG binary bytes and failure recovery"]
     },
     {
       "name": "storage",

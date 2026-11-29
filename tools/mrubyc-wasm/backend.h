@@ -5,6 +5,7 @@
 
 void rbos_wasm_uart_control(bool hold_tx, bool hold_close);
 void rbos_wasm_storage_control(int action);
+void rbos_wasm_rng_fail(bool fail);
 uint32_t rbos_wasm_uart_baud(void);
 void rbos_wasm_uart_clock(int32_t ms);
 

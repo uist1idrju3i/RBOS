@@ -1,0 +1,3 @@
+class RNG
+  def self.bytes: (Integer length) -> String
+end

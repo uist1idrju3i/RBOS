@@ -10,6 +10,8 @@
 
 ### Added
 
+- `RNG.bytes(length)` で、CRACEN の TRNG を乱数源とする PSA の乱数を最大256バイト取得できます。実機動作は未確認です。
+
 - `CONFIG_RBOS_UART=y` で、nRF54L15-DK の UARTE30 を Ruby の UART として使えます。P0.00/P0.01 のループバック手順を追加しました。実機の送受信は未確認です。
 - `CONFIG_RBOS_STORAGE=y` で、nRF54L15-DK の専用 RRAM 領域に Ruby から設定値を保存できます。電源断の復旧と DFU 後の保持は実機未確認です。
 

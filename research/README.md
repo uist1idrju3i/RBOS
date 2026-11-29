@@ -35,6 +35,7 @@ P2 の残る [実機受け入れ手順と log 検査](implementation/p2-acceptan
 [UART の使い方と対応範囲](implementation/uart-api.md)に、UARTE30 の pin と DK のループバック手順を記載しました。
 
 [製品設定の保存](implementation/storage-api.md)に、Ruby API、RRAM の配置、DFU 後の保持条件を記載しました。
+[乱数取得](implementation/rng-api.md)に、Ruby API と CRACEN を利用する条件を記載しました。
 
 P2 の [開発・証拠検査](implementation/development-gates.md)では、BM preflight、[API 契約・試験在庫](implementation/api-contracts.json)、四構成の成果物 verifier、期限付きの条件待機と四段階の完了状態を定めています。
 

@@ -3,6 +3,8 @@
   "file": "tests/mruby/argument_matrix.rb",
   "categories": ["missing","excess","nil","wrong_type","lower","upper","keyword","backend"],
   "methods": {
+    "RNG.bytes": {"missing":{"case":"native-arg-328"},"excess":{"case":"native-arg-329"},"nil":{"case":"native-arg-330"},"wrong_type":{"case":"native-arg-331"},"lower":{"case":"native-arg-332"},"upper":{"case":"native-arg-333"},"keyword":{"case":"native-arg-334"},"backend":{"cases":["native-arg-328","native-arg-329","native-arg-330","native-arg-331","native-arg-332","native-arg-333","native-arg-334"]}},
+    "RNG.new": {"missing":{"case":"native-arg-335"},"excess":{"reason":"引数にかかわらず作成不可。"},"nil":{"reason":"引数にかかわらず作成不可。"},"wrong_type":{"reason":"引数にかかわらず作成不可。"},"lower":{"reason":"数値を取らない。"},"upper":{"reason":"数値を取らない。"},"keyword":{"reason":"引数にかかわらず作成不可。"},"backend":{"case":"native-arg-335"}},
     "Storage.new": {"missing":{"case":"native-arg-327"},"excess":{"reason":"インスタンスは引数によらず作成不可。"},"nil":{"reason":"インスタンスは引数によらず作成不可。"},"wrong_type":{"reason":"インスタンスは引数によらず作成不可。"},"lower":{"reason":"数値を取らない。"},"upper":{"reason":"数値を取らない。"},"keyword":{"reason":"インスタンスは引数によらず作成不可。"},"backend":{"case":"native-arg-327"}},
     "Storage.[]": {"missing":{"case":"native-arg-302"},"excess":{"case":"native-arg-303"},"nil":{"case":"native-arg-304"},"wrong_type":{"case":"native-arg-305"},"lower":{"case":"native-arg-306"},"upper":{"case":"native-arg-307"},"keyword":{"case":"native-arg-308"},"backend":{"case":"native-arg-308"}},
     "Storage.[]=": {"missing":{"case":"native-arg-309"},"excess":{"case":"native-arg-310"},"nil":{"case":"native-arg-311"},"wrong_type":{"case":"native-arg-312"},"lower":{"case":"native-arg-313"},"upper":{"case":"native-arg-314"},"keyword":{"case":"native-arg-315"},"backend":{"case":"native-arg-315"}},
@@ -391,6 +393,14 @@
     }
   },
   "cases": {
+    "native-arg-328": {"method":"RNG.bytes"},
+    "native-arg-329": {"method":"RNG.bytes"},
+    "native-arg-330": {"method":"RNG.bytes"},
+    "native-arg-331": {"method":"RNG.bytes"},
+    "native-arg-332": {"method":"RNG.bytes"},
+    "native-arg-333": {"method":"RNG.bytes"},
+    "native-arg-334": {"method":"RNG.bytes"},
+    "native-arg-335": {"method":"RNG.new"},
     "native-arg-327": {"method":"Storage.new"},
     "native-arg-302": {"method":"Storage.[]"},
     "native-arg-303": {"method":"Storage.[]"},
