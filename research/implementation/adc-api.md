@@ -64,7 +64,7 @@ host では [request lifecycle](../../tools/mrubyc-wasm/test_adc.c)、[nRF adapt
 
 Wasm は [API](../../tests/mruby/adc.rb)、[協調待機](../../tests/mruby/adc_concurrent.rb)、[worker](../../tests/mruby/adc_worker.rb)、[task 終了と VM ID 再利用](../../tests/mruby/adc_lifetime.rb)を runner で実行します。VM ID 再利用 fixture は、[専用 worker](../../tests/mruby/adc_lifetime_worker.rb)を native fixture から実際に生成・終了・削除し、同じ ID の新 task が旧結果を取得しないことを確かめます。これは本体の task 管理 API を拡張するものではありません。
 
-DK では、VDD と電源の実測値、DVDD/AVDD の妥当性、selector 切替え、反復測定、校正効果、IRQ / STOPPED、DMA RAM、BLE 接続中の tick・latency・stack/pool・資源競合を確認します。許容誤差は試験前に電源条件・測定器・仕様から定めます。これらは未確認で、host・Wasm・CI を実機の電気特性や実時間の証拠とは扱いません。P2 全体の完了でもありません。
+[実装・検証状況](status.md)に DK での反復サンプルの数値表示を記録しています。VDD の実測値との比較、DVDD/AVDD の妥当性、selector 切替え・校正、IRQ / STOPPED、DMA RAM、BLE 接続中の tick・latency・stack/pool・資源競合の受け入れは未完了です。許容誤差は試験前に電源条件・測定器・仕様から定めます。
 
 通常・stress の起動自己検査後には、三 rail の `adc rail=... raw=... volts=...` または `error=...` を診断として出します。raw と volts はそれぞれ独立した測定で、同じ sample の二表現ではありません。値を出しただけでは ADC の精度試験や P2 受け入れ PASS にはしません。OOM profile は ADC 診断を実行しません。
 

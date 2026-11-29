@@ -2,6 +2,8 @@
 
 [段階計画](porting-plan.md)の P1「mruby/c を OS の中核として動かす」の実装を振り返ります。基準 commit は `bb6e99b`、初期実装は `92341ee2f340afcb8c630d845367b3b3592d1c9d` です。対象は `bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot` だけです。
 
+本文の system Ruby、固定名の BLE 広告と SLOW の停止は当時の構成です。現行版の C supervisor と広告設定、実機で確認した範囲は [実装・検証状況](status.md)を参照してください。
+
 初期 P1 の build・Wasm 検査は `bb6e99b` の変更を commit 前の作業木で実行しました。生成 banner の commit は親の `92341ee2f340` です。P0 比較の基準は `da063c210a4a37469093098e14e4fb78cd068c05`。[build 再現手順](bm-build.md)に入力、容量、map の帰属方法を記録しました。当初の文書化では保存済み app map/ELF/log を再解析し、DK 証拠だけを追記した PR #27 では build・Wasm 検査を再実行しませんでした。後の追加実装・再検証は closeout 節に分けます。
 
 ## 達成と未達

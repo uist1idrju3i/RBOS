@@ -2,6 +2,8 @@
 
 [調査索引](../README.md) / [実装計画](porting-plan.md) / [実機受け入れ](p2-acceptance.md)
 
+以下は当時の調査・試験記録です。その後の [PR #71](https://github.com/uist1idrju3i/RBOS/pull/71) で Button の IRQ と Float 表示を修正し、DK で基本動作を確認しました。精度・負荷を含む実機受け入れは未完了です。確認範囲は [実装・検証状況](status.md)に記載しています。
+
 ## 対象と結論
 
 native 共通基盤から GPIO/Button・温度・内部三電源 ADC までの調査と実装を記録します。コード実装・host/Wasm・BM build と、実機受け入れは別の状態です。P2 の実機受け入れは未完了で、このセッションでは flash/erase を行っていません。

@@ -1,0 +1,27 @@
+# 実装・検証状況
+
+[調査索引](../README.md) / [段階計画](porting-plan.md) / [受け入れチェックリスト](checklist.md)
+
+基準: main `949214d6095fa020808fb3f89c2531f5365e9e76`、firmware `0.2.0+0`（未公開）。表は現行コードと既存の証拠を照合したものです。古い revision の結果は、その時点の試験範囲に限ります。
+
+`implementation` はコードの有無、`host_wasm` は host/Wasm の検査、`bm_build` は対象 SDK での build と成果物の検査、`real_hardware` は DK での観測を示します。[各検査の合格範囲](development-gates.md#4-時間と完了条件)を参照してください。「未確認」は失敗を、「対象外」は合格を意味しません。
+
+| 項目 | implementation | host_wasm | bm_build | real_hardware |
+|---|---|---|---|---|
+| P0: 固定 SDK・署名・初回準備 | 実装済み | 対象外 | debug/release と再現性の[記録](retrospective-P0.md) | 承認済み P0 条件を達成。erase なしの初回準備と保持は未確認 |
+| P1: VM・tick・公平性・OOM | 実装済み | smoke・Mutex fault | debug/release の[比較](bm-build.md#p1-の-build-結果と-map-比較) | [旧版で承認済み closeout](retrospective-P1.md#新既定-image-の最終-dk-確認と-p1-完了判定)。PR #71 でも P1 自己検査 PASS を観測。現行版の BLE 負荷は未確認 |
+| P2: GPIO/Button・固定長 ring | 実装済み。外部 header GPIO は未実装 | [共有契約、IRQ adapter、寿命と overflow](gpio-button-api.md#検査と実機の境界) | PR #71 の debug で IRQ219/269 の vector を照合 | PR #71 で P2 native setup と SW0〜SW3 の押下・解放を確認。電位、IRQ latency・競合、飽和と負荷は未確認 |
+| P2: ダイ温度・内部三電源 ADC | 実装済み | [契約・fake](api-contracts.json)、ADC の停止・回収 | PR #71 の debug で IRQ213 と Float 設定を照合 | PR #71 で211 sample の数値表示を確認。精度、校正、DMA/停止、BLE 負荷は未確認 |
+| P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
+| P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |
+| P3: WDT30・fatal・reset reason | 実装済み | feed・停滞・halt/reboot の[検査](../../firmware/README.md) | 設定、symbol、署名 image との照合 | timeout、reset reason、debugger halt、release fatal は未確認 |
+| P3: task 間の隔離・将来の認可 | 未実装。旧 system Ruby role は採用せず、native memory の完全 sandbox は対象外 | A2 の試作は製品の隔離試験ではない | 対象外 | 対象外 |
+| P4: const bytecode | 生成、manifest、組込み、配置 gate を実装 | [例外・OOM・RAM 分類](p4-host-acceptance.md) | PR #50 の四 profile で FLASH 内の非 writable section と byte 一致を照合 | pointer/alignment、high-water、OOM 後の復旧は未確認 |
+| P5: app BLE 広告・DLE/ATT MTU | `RBOS_XXXX`、無期限 SLOW、再広告、251/247 と相手の要求への応答を実装 | 名前生成の host 検査 | app の[設定照合](../../firmware/README.md) | 現行版の名前・広告・実効値・消費電力は未確認。旧 P1 の停止観測とは別 |
+| P5: app OS reset・single-bank loader | app は OPEN の reset 専用。loader は `RBOS_DFU`、image は署名を検証。command 認証なし | reset state machine の host 検査 | app/loader 設定と容量を照合 | 旧版の loader 入口のみ[記録](dk-provisioning.md#記録表)。現行 app → loader → 更新後の起動、切断・電源断・不正署名は未確認 |
+| P5/P6: 製造・公開 | 正式 tag と production 承認の署名 workflow、開発鍵拒否を実装。製造と復旧の運用は未完了 | release policy の静的検査 | 試験鍵の release build は本番署名と別 | 固有鍵での release 起動・ERASE_NONE、IRoT/installer・BOOTCONF lock は未確認 |
+| P6: CI・証拠 | Nordic 公式 container の digest 固定、map/hash・第三者 notice の収集、文書と Wasm 検査を実装 | 静的回帰と Wasm CI | 通常 artifact は7日保存。正式 release の長期保管とは別 | DK の長時間試験や実機の証拠保管は未完了。最終ライセンス適合の判断にも CI は代用不可 |
+| P6: 飽和・保持・厳密な上限 | [A7 fixture](a7-fixtures.md)と統計を実装。厳密な上限・個別 task の進行保証は未実装 | fixture の静的検査。実時間は対象外 | fixture を build する経路あり | ring 飽和、保持、長時間負荷、pool/IREP/stack/queue の上限は未確認 |
+| 将来の API・保存・転送 | 外部 pin ADC、PWM/UART/I2C/SPI/NFC、製品 storage、動的 bytecode 転送・reload・認証は未実装 | 対象外 | 対象外 | 対象外 |
+
+現行修正の実機出典は [PR #71 の検査結果](https://github.com/uist1idrju3i/RBOS/pull/71)です。対象は debug/SELFTEST の `4030ef5675f29cf3efe8ffac25c9991194f21df3`、app signed bin の SHA-256 は `056cda6db36a5a70eef6a9be765b3043034ec59ab2b6ee4f32173d82251a0018`。許容区間を使った精度判定や [P2 全体の実機受け入れ](p2-acceptance.md)は完了していません。

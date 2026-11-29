@@ -48,7 +48,7 @@ Wasm fixture は pin 互換、active-low の物理値、mode、driver failure、
 
 既定の `CONFIG_RBOS_PERIPHERAL_EXERCISE` は自己検査後に [Ruby 診断 task](../../firmware/ruby/peripherals.rb)を起動し、LED1を点灯、4 Button を所有して `button index=… level=… count=…` を出します。100巡回ごとに温度と三電源を反復測定します。raw と voltage は別の変換で、同じ一 sample の対ではありません。OOM profile では無効です。製品 Ruby に組み込むときはこの診断 task を置き換えます。
 
-実機の電位、IRQ timing/競合、BLE/tick、stack/pool、ADC/温度の精度は未確認です。build/fake 成功を P2 の実機受け入れ完了とは扱いません。
+[実装・検証状況](status.md)に DK での SW0〜SW3 の押下・解放を記録しています。電位、IRQ timing/競合、BLE/tick、stack/pool は [P2 の実機受け入れ](p2-acceptance.md)で別に確認します。
 
 ## 出典
 
