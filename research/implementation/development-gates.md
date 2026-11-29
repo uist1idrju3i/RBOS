@@ -53,10 +53,10 @@ build の終了値を保持する `pipefail` 環境で全 build log を保存し
 
 ```sh
 tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evidence-directory>" "<build.log>"
-python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-system-off debug
+python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-storage debug --expect-system-off debug
 ```
 
-製品 storage を有効にした成果物の検証には `--expect-storage debug` を追加します。CI の四構成では debug だけが該当します。
+CI では debug だけで製品 storage を有効にするため、上の例では `--expect-storage debug` を指定します。製品 storage が無効な成果物を検証するときは、この引数を省略します。
 
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
