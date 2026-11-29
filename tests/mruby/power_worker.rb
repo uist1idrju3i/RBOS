@@ -1,6 +1,6 @@
 before = NativeFixture.backend_calls
 begin
-  Power.system_off(wake: :button0)
+  Power.system_off(wake: :button1)
   raise "System OFF accepted from worker"
 rescue RuntimeError => error
   raise unless error.message == "System OFF requires the system task"

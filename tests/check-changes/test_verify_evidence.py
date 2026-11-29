@@ -162,6 +162,17 @@ class VerifyEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_RETENTION_FIXTURE"):
             verifier.configuration(enabled + "CONFIG_RBOS_RETENTION_FIXTURE=y\n", "debug")
 
+    def test_system_off_matches_expected_profile(self):
+        setting = "CONFIG_RBOS_SYSTEM_OFF"
+        config = self.root / "firmware/zephyr/.config"
+        with self.assertRaisesRegex(ValueError, setting):
+            self.verify(expect_system_off="debug")
+        config.write_text(config.read_text() + setting + "=y\n")
+        rehash(self.root)
+        self.verify(expect_system_off="debug")
+        with self.assertRaisesRegex(ValueError, setting):
+            self.verify(expect_system_off="release")
+
     def test_disabled_booleans_may_be_omitted_but_required_values_may_not(self):
         exercise = "CONFIG_RBOS_PERIPHERAL_EXERCISE"
         base = CONFIG.replace(exercise + "=y\n", "")

@@ -20,8 +20,8 @@
   },
   "defaults": {
     "Power": {
-      "keywords": "必須の wake: :button0 のみ。他の keyword は拒否する。",
-      "effects": "BLE とタイマーを停止し、Button 0 の押下で再起動する System OFF に入る。",
+      "keywords": "必須の wake: :button1 のみ。他の keyword は拒否する。",
+      "effects": "BLE とタイマーを停止し、Button 1 の押下で再起動する System OFF に入る。",
       "waiting": "処理中の storage・DFU や使用中の DMA を待たず拒否する。",
       "busy": "使用中または権限なしは RuntimeError。無効構成は NotImplementedError。",
       "cancellation": "受理後の取り消しはできない。",
@@ -177,7 +177,7 @@
     {
       "class": "Power",
       "methods": ["Power.system_off"],
-      "arguments": "位置引数なし。必須 keyword wake: :button0。",
+      "arguments": "位置引数なし。必須 keyword wake: :button1。",
       "returns": "実機では成功時に戻らない。Wasm fake は受理を記録し nil を返す。",
       "suites": ["power", "argument_matrix"]
     },
@@ -743,6 +743,7 @@
       ],
       "required_pass": [
         "PASS: P2 diagnostic task repeated samples and cleanup",
+        "PASS: P2 diagnostic skips only the System OFF wake Button",
         "PASS: P2 native setup"
       ]
     },

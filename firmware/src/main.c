@@ -38,6 +38,11 @@ int main(void)
 	rbos_resources_log();
 	mrbc_init(vm_pool, sizeof(vm_pool));
 	rbos_define_classes(rbos_nrf_backend());
+#if defined(CONFIG_RBOS_SYSTEM_OFF) && defined(CONFIG_RBOS_PERIPHERAL_EXERCISE)
+	mrbc_value system_off = mrbc_true_value();
+	if (mrbc_set_global(mrbc_str_to_symid("$rbos_system_off_enabled"), &system_off))
+		mrbc_hal_abort("Cannot configure peripheral diagnostic task\n");
+#endif
 	for (unsigned int i = 0; i < rbos_task_count; ++i) {
 		mrbc_tcb *task = mrbc_create_task(rbos_tasks[i].bytecode, NULL);
 		if (!task) mrbc_hal_abort("Cannot create embedded task\n");

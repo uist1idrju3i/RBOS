@@ -69,7 +69,7 @@ host は feed の完了・期限・再入・起動失敗、WDT adapter、fatal �
 
 P2 の `Temperature.read` は共有 binding と `src/platform/nrf/backend.c` で実装し、S115 の `sd_temp_get` を利用します。既定／stress profile の coordinator は P1 自己検査の後に `temperature c=<Floatの°C>` を一回出します。P1 の PASS/stats 形式は変えません。OOM profile では coordinator を実行しません。[API 契約・同期処理・未確認条件](../research/implementation/temperature-api.md)を参照してください。
 
-P2 は GPIO と Button の [共有 API・DT pin メタデータ・GPIOTE 配送](../research/implementation/gpio-button-api.md)も実装します。既定の `RBOS_PERIPHERAL_EXERCISE` は自己検査の終了後に LED1 を GPIO API で点灯し、4 Button の物理値と count、温度と三電源の反復値を出します。この診断 task が Button を所有するため、製品 Ruby では task を置き換えるかこの設定を無効にしてください。console は UARTE20、pairing/bonding は非対応のままです。
+P2 は GPIO と Button の [共有 API・DT pin メタデータ・GPIOTE 配送](../research/implementation/gpio-button-api.md)も実装します。既定の `RBOS_PERIPHERAL_EXERCISE` は自己検査の終了後に LED1 を GPIO API で点灯し、Button の物理値と count、温度と三電源の反復値を出します。通常は4つの Button を監視しますが、System OFF が有効な場合、復帰用の Button 1 は監視しません。この診断 task が Button を所有するため、製品 Ruby では task を置き換えるかこの設定を無効にしてください。console は UARTE20、pairing/bonding は非対応のままです。
 
 LED0 は C の状態表示専用です。起動中と `mrbc_hal_abort()` の fatal 直前は点灯し、Ruby scheduler の開始直前に消灯します。点滅や WDT は追加しません。極性は `BOARD_LED_ACTIVE_STATE` に従います。正常時の消灯は heartbeat や実行継続の保証ではありません。
 

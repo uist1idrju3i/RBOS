@@ -8,7 +8,7 @@
 #include "power.h"
 
 BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(RBOS_WAKE_BUTTON));
-BUILD_ASSERT(RBOS_WAKE_PIN == 45 && DT_PROP(RBOS_WAKE_BUTTON, active_low));
+BUILD_ASSERT(RBOS_WAKE_PIN == 41 && DT_PROP(RBOS_WAKE_BUTTON, active_low));
 
 void rbos_nrf_power_enter(void)
 {
