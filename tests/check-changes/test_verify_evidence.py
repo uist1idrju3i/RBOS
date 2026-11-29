@@ -173,6 +173,23 @@ class VerifyEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, setting):
             self.verify(expect_system_off="release")
 
+    def test_nfc_matches_expected_profile(self):
+        settings = ("CONFIG_RBOS_NFC", "CONFIG_NFC_T2T_NRFXLIB", "CONFIG_BM_NFC_PLATFORM")
+        config = self.root / "firmware/zephyr/.config"
+        disabled = config.read_text()
+        self.verify(expect_nfc="release")
+        enabled = disabled + "".join(setting + "=y\n" for setting in settings)
+        for setting in settings:
+            with self.subTest(setting=setting), self.assertRaisesRegex(ValueError, setting):
+                config.write_text(enabled.replace(setting + "=y\n", ""))
+                rehash(self.root)
+                self.verify(expect_nfc="debug")
+        config.write_text(enabled)
+        rehash(self.root)
+        self.verify(expect_nfc="debug")
+        with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_NFC"):
+            self.verify(expect_nfc="release")
+
     def test_disabled_booleans_may_be_omitted_but_required_values_may_not(self):
         exercise = "CONFIG_RBOS_PERIPHERAL_EXERCISE"
         base = CONFIG.replace(exercise + "=y\n", "")

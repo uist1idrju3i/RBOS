@@ -131,7 +131,7 @@ jobs:
             args+=(-- -DFILE_SUFFIX=release
               "-DSB_CONFIG_BM_BOOTLOADER_MCUBOOT_SIGNATURE_KEY_FILE=\"$RUNNER_TEMP/keys/rbos-test-release.pem\"")
           elif [ "$VARIANT" = debug ]; then
-            args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/uart.conf;$GITHUB_WORKSPACE/firmware/storage.conf;$GITHUB_WORKSPACE/firmware/system-off.conf"
+            args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/uart.conf;$GITHUB_WORKSPACE/firmware/storage.conf;$GITHUB_WORKSPACE/firmware/system-off.conf;$GITHUB_WORKSPACE/firmware/nfc.conf"
               "-DEXTRA_DTC_OVERLAY_FILE=$GITHUB_WORKSPACE/firmware/boards/gpio-irq.overlay")
           elif [ "$VARIANT" = stress ] || [ "$VARIANT" = oom ]; then
             args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/$VARIANT.conf")
@@ -160,7 +160,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/keys/rbos-test-release.pem"
 
       - name: source・固定 SDK・image・map・IRQ・build log・鍵不在を照合する
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" --profile "$VARIANT" --revision "$GITHUB_SHA" --expect-system-off debug
+        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" --profile "$VARIANT" --revision "$GITHUB_SHA" --expect-system-off debug --expect-nfc debug
 
       - name: 構成の証拠を保存する
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -194,7 +194,7 @@ jobs:
           path: ${{ runner.temp }}/evidence
       - name: 四構成の欠落を拒否し、同じ source・SDK・image 版を再照合する
         shell: bash
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-system-off debug | tee "$RUNNER_TEMP/firmware-verification.json"
+        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-system-off debug --expect-nfc debug | tee "$RUNNER_TEMP/firmware-verification.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware-verification-${{ github.sha }}
