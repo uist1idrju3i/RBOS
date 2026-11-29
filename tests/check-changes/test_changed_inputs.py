@@ -162,7 +162,9 @@ class SummaryTests(unittest.TestCase):
                                       f'"{runner}/keys/rbos-test-release.pem"', args)
                     else:
                         self.assertFalse(any('SIGNATURE_KEY_FILE' in arg for arg in args))
-                    if variant in ['stress', 'oom']:
+                    if variant == 'debug':
+                        self.assertIn('-DEXTRA_CONF_FILE=/repo with space/firmware/uart.conf', args)
+                    elif variant in ['stress', 'oom']:
                         self.assertIn(f'-DEXTRA_CONF_FILE=/repo with space/firmware/{variant}.conf', args)
                     else:
                         self.assertFalse(any('EXTRA_CONF_FILE' in arg for arg in args))
