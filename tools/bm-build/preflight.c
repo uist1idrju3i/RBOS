@@ -10,6 +10,9 @@
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/pwm.h"
 #include "../../src/platform/nrf/pwm_policy.h"
+#if defined(CONFIG_RBOS_STORAGE)
+#include "../../src/platform/nrf/storage.h"
+#endif
 #if defined(CONFIG_RBOS_UART)
 #include "../../src/platform/nrf/uart.h"
 #include "../../src/platform/nrf/uart_policy.h"
@@ -42,7 +45,8 @@ BUILD_ASSERT(IS_ENABLED(CONFIG_NRFX_GPIOTE20) && IS_ENABLED(CONFIG_NRFX_GPIOTE30
              CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS == 4 && IS_ENABLED(CONFIG_NRFX_SAADC),
              "Missing native drivers");
 BUILD_ASSERT(IS_ENABLED(CONFIG_SOFTDEVICE_S115) && IS_ENABLED(CONFIG_LOG_BACKEND_BM_UARTE) &&
-             !IS_ENABLED(CONFIG_GPIO) && !IS_ENABLED(CONFIG_SHELL) && !IS_ENABLED(CONFIG_BM_ZMS),
+             !IS_ENABLED(CONFIG_GPIO) && !IS_ENABLED(CONFIG_SHELL) &&
+             IS_ENABLED(CONFIG_BM_ZMS) == IS_ENABLED(CONFIG_RBOS_STORAGE),
              "Unexpected peripheral owners");
 BUILD_ASSERT(BOARD_CONSOLE_UARTE_PIN_TX == 36 && BOARD_CONSOLE_UARTE_PIN_CTS == 39,
              "Unexpected UARTE20 pins");
@@ -113,6 +117,9 @@ int main(void)
     (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);
     (void)rbos_nrf_pwm_set(NULL, 1000, 500);
     (void)rbos_nrf_pwm_service(NULL, true);
+#if defined(CONFIG_RBOS_STORAGE)
+    rbos_nrf_storage_start();
+#endif
 #if defined(CONFIG_RBOS_UART)
     (void)rbos_nrf_uart_open(NULL, 9600);
     (void)rbos_nrf_uart_close(NULL);

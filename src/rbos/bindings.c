@@ -4,6 +4,7 @@
 #include "rbos/button.h"
 #include "rbos/pwm.h"
 #include "rbos/uart.h"
+#include "rbos/storage.h"
 
 static const struct rbos_backend *device;
 static mrbc_func_t task_run;
@@ -49,6 +50,7 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_button_define(backend);
   rbos_pwm_define(backend);
   rbos_uart_define(backend);
+  rbos_storage_define(backend);
   mrbc_class *task = mrbc_get_class_by_name("Task");
   mrbc_method run;
   if (task && mrbc_find_method(&run, task, mrbc_str_to_symid("run")) &&

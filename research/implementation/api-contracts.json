@@ -5,6 +5,7 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "Storage.new": "インスタンス作成を拒否する。",
     "UART#__clock_ms": "待機の経過時間を測る内部時計。",
     "UART#__timeout_ms": "設定済みの待機上限を返す内部処理。",
     "UART#__tx_status": "flush 用の非待機の完了確認。",
@@ -15,6 +16,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "Storage": {
+      "keywords": "なし。",
+      "effects": "0..7 のキーに最大24 byte の String を保存する。変更は一度に1件。",
+      "waiting": "変更は受理時に戻る。ready? で確定を確認する。",
+      "busy": "マウント・書き込み中の読み書きは RuntimeError。",
+      "cancellation": "受理済みの変更は task の終了で取り消さない。",
+      "cleanup": "完了通知まで native の静的領域で書き込み用データを保持する。",
+      "reuse": "次の起動で BM_ZMS が既存の記録をマウントする。",
+      "abnormal": ["storage-corrupt"],
+      "lifetime": ["storage-interrupted"],
+      "hardware": "実機で書き込み中断、ガベージコレクション時の復旧、署名済み更新後の保持を確認する。"
+    },
     "UART": {
       "keywords": "new の baudrate または baud と timeout のみ。",
       "effects": "UARTE30 を固定 pin の 8N1 で使う。byte 列は文字コード変換しない。",
@@ -122,6 +135,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "Storage",
+      "methods": ["Storage.[]", "Storage.[]=", "Storage.delete", "Storage.ready?"],
+      "arguments": "整数キー 0..7。書き込みは最大24 byte の String。",
+      "returns": "取得は String または nil。代入は値、削除は nil、完了確認は bool。",
+      "suites": ["storage"]
+    },
     {
       "class": "UART",
       "methods": ["UART.new"],
@@ -375,6 +395,8 @@
     }
   ],
   "cases": [
+    {"id":"storage-corrupt","scope":"host_wasm","file":"tests/mruby/storage.rb","marker":"storage damage spread to another key"},
+    {"id":"storage-interrupted","scope":"host_wasm","file":"tests/mruby/storage.rb","marker":"storage old committed value was lost"},
     {
       "id": "uart-input",
       "file": "tests/mruby/uart.rb",
@@ -553,6 +575,11 @@
       "name": "uart",
       "bytecode": ["uart", "uart_worker"],
       "required_pass": ["PASS: UART binary transfers, timeouts and task ownership"]
+    },
+    {
+      "name": "storage",
+      "bytecode": ["storage"],
+      "required_pass": ["PASS: Storage async writes, recovery and binary values"]
     },
     {
       "name": "pwm",

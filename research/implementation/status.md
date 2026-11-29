@@ -15,6 +15,7 @@
 | 外部 pin ADC | DK の P1.12（AIN5）のみ実装。内部 ADC と SAADC を共有 | [契約・fake](adc-api.md#検査と未確認条件)、pin 選択、相互排他、停止・回収 | preflight が pin、IRQ、UART との競合を検査 | 未確認 |
 | PWM | DK の LED3（P1.14）1出力を実装。GPIO と排他 | [契約・fake](pwm-api.md#検査と出典)、設定・停止・再利用 | preflight で DT と PWM20 の所有権を検査 | 波形と BLE 負荷は未確認 |
 | UART | DK の UARTE30 を TX/RX のみで実装。既定で無効 | [契約・fake](uart-api.md)、部分転送・timeout・停止・再利用 | 有効時の preflight で pin と SERIAL30 の所有権を検査 | DK のループバックは未確認 |
+| 製品 storage | DK の専用 RRAM 領域を ZMS で使用。既定で無効 | [契約・fake](storage-api.md)、非同期処理・入出力・中断 | 有効時の preflight で RRAM 領域の非重複を検査 | 電源断・DFU 後の保持は未確認 |
 | P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
 | P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |
 | P3: WDT30・fatal・reset reason | 実装済み | feed・停滞・halt/reboot の[検査](../../firmware/README.md) | 設定、symbol、署名 image との照合 | timeout、reset reason、debugger halt、release fatal は未確認 |

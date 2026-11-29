@@ -36,7 +36,7 @@ MCUboot
 |---|---:|---:|---:|
 | boot | `0x000000` | 31 KiB | `0x007c00` |
 | storage | `0x007c00` | 8 KiB | `0x009c00` |
-| 未使用（整列） | `0x009c00` | 1 KiB | `0x00a000` |
+| 製品 storage（既定は未使用） | `0x009c00` | 1 KiB | `0x00a000` |
 | slot0 | `0x00a000` | 1316 KiB | `0x153000` |
 | slot1 / loader | `0x153000` | 64 KiB | `0x163000` |
 | SoftDevice 画像領域 | `0x163000` | 103 KiB + `0x200` | `0x17ce00` |
@@ -44,7 +44,7 @@ MCUboot
 
 出典: `vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/bm_nrf54l15dk_nrf54l15_cpuapp_s115_softdevice_mcuboot.dts:39-82`。終端は開始とサイズから計算しました。slot1 は第二アプリバンクではありません。
 
-storage の内訳は peer manager 4 KiB と storage0 4 KiB です。初期 bytecode はここへ保存せず firmware に結合します。storage の拡張は将来の OpenBlink 対応で再検討します。出典: 同 DTS の `vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/bm_nrf54l15dk_nrf54l15_cpuapp_s115_softdevice_mcuboot.dts:44-59`。[埋め込み設計](../dfu/embedded-bytecode.md)を参照してください。
+SDK の storage の内訳は peer manager 4 KiB と storage0 4 KiB です。製品 storage はその直後の整列用領域を使います。[製品設定の保存](../implementation/storage-api.md)を参照してください。初期 bytecode はここへ保存せず firmware に結合します。出典: 同 DTS の `vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/bm_nrf54l15dk_nrf54l15_cpuapp_s115_softdevice_mcuboot.dts:44-59`。[埋め込み設計](../dfu/embedded-bytecode.md)を参照してください。
 
 ## SRAM と RAM 予算
 

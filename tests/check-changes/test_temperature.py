@@ -137,6 +137,7 @@ void rbos_pwm_define(const struct rbos_backend *backend) {}
 void rbos_pwm_service(void) {}
 void rbos_uart_define(const struct rbos_backend *backend) {}
 void rbos_uart_service(void) {}
+void rbos_storage_define(const struct rbos_backend *backend) {}
 static int calls;
 static mrbc_class cls;
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {

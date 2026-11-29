@@ -125,9 +125,14 @@ def configuration(text, profile):
                 "CONFIG_NRFX_GPIOTE20": "y", "CONFIG_NRFX_GPIOTE30": "y",
                 "CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS": "4",
                 "CONFIG_LOG_BACKEND_BM_UARTE": "y", "CONFIG_SHELL": "n", "CONFIG_GPIO": "n",
-                "CONFIG_BM_ZMS": "n", "CONFIG_NRF_SDH_DISPATCH_MODEL_SCHED": "y",
+                "CONFIG_BM_ZMS": values.get("CONFIG_RBOS_STORAGE", "n"),
+                "CONFIG_BM_ZMS_DATA_CRC": "y" if values.get("CONFIG_RBOS_STORAGE") == "y" else "n",
+                "CONFIG_NRF_SDH_DISPATCH_MODEL_SCHED": "y",
                 "CONFIG_NRFX_RESERVED_RESOURCES_HEADER": '"rbos_reserved_resources.h"',
                 "CONFIG_RBOS_PERIPHERAL_EXERCISE": "n" if profile == "oom" else "y"}
+    if values.get("CONFIG_RBOS_STORAGE") == "y":
+        required["CONFIG_BM_STORAGE_BACKEND_SD"] = "y"
+        required["CONFIG_RBOS_RETENTION_FIXTURE"] = "n"
     for setting, expected in required.items():
         require(values.get(setting, "n") == expected, "Unexpected configuration: " + setting)
     for key, expected_profile in (("CONFIG_RBOS_TEST_PROFILE_STRESS", "stress"),

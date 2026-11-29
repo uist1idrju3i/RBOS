@@ -17,6 +17,8 @@ DK の LED3（P1.14）1本を [PWM](research/implementation/pwm-api.md) で制�
 
 [UART](research/implementation/uart-api.md) は `CONFIG_RBOS_UART=y` のときだけ DK の P0.00/P0.01 を使います。ループバックでは Board Configurator で VCOM0 を切り離してください。実機の送受信は未確認です。
 
+[製品設定の保存](research/implementation/storage-api.md)は `CONFIG_RBOS_STORAGE=y` のときだけ有効です。最大8件の値を専用の RRAM 領域に保存できます。
+
 GPIO の既定の DeviceTree 許可リストには DK の LED と Button が含まれます（LED0 は C 専用）。外部ヘッダの pin は、回路と資源の競合を確認してから [DeviceTree の許可リスト](research/implementation/gpio-button-api.md)にノードラベル付きの有効な子ノード（`status` は省略または `okay`）として追加できます。
 
 ## 目標/特徴

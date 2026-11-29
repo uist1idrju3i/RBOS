@@ -4,6 +4,7 @@
 #include "rbos/backend.h"
 
 void rbos_wasm_uart_control(bool hold_tx, bool hold_close);
+void rbos_wasm_storage_control(int action);
 uint32_t rbos_wasm_uart_baud(void);
 void rbos_wasm_uart_clock(int32_t ms);
 

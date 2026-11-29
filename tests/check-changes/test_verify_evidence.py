@@ -151,6 +151,17 @@ class VerifyEvidenceTests(unittest.TestCase):
         sizes = verifier.map_sizes(MAP.replace("noinit 0x20004a00", "noinit\n  0x20004a00"))
         self.assertEqual(sizes["ram"], 2048)
 
+    def test_storage_configuration(self):
+        enabled = CONFIG.replace("# CONFIG_BM_ZMS is not set", "CONFIG_BM_ZMS=y")
+        enabled += "CONFIG_RBOS_STORAGE=y\nCONFIG_BM_ZMS_DATA_CRC=y\nCONFIG_BM_STORAGE_BACKEND_SD=y\n"
+        verifier.configuration(enabled, "debug")
+        for setting in ("CONFIG_RBOS_STORAGE", "CONFIG_BM_ZMS", "CONFIG_BM_ZMS_DATA_CRC",
+                        "CONFIG_BM_STORAGE_BACKEND_SD"):
+            with self.subTest(setting=setting), self.assertRaisesRegex(ValueError, "Unexpected configuration"):
+                verifier.configuration(enabled.replace(setting + "=y\n", ""), "debug")
+        with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_RETENTION_FIXTURE"):
+            verifier.configuration(enabled + "CONFIG_RBOS_RETENTION_FIXTURE=y\n", "debug")
+
     def test_disabled_booleans_may_be_omitted_but_required_values_may_not(self):
         exercise = "CONFIG_RBOS_PERIPHERAL_EXERCISE"
         base = CONFIG.replace(exercise + "=y\n", "")
