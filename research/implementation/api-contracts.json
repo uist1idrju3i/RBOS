@@ -15,7 +15,7 @@
       "keywords": "すべて拒否する。検査失敗時は backend を呼ばない。",
       "effects": "pin は物理電位で扱う。DT の active-low で反転しない。出力設定の初期値は low。",
       "waiting": "短い同期処理。協調待機・queue はない。",
-      "busy": "Button が所有する pin の設定・書込みは RuntimeError。system LED0 の物理 pin は backend/board が予約し、全 pin 形式・全 GPIO 操作を RuntimeError（Pin is reserved）として hardware access 前に拒否する。",
+      "busy": "Button が所有する pin の設定・書込みと、PWM が所有する pin の操作は RuntimeError。system LED0 の物理 pin は backend/board が予約し、全 pin 形式・全 GPIO 操作を RuntimeError（Pin is reserved）として hardware access 前に拒否する。",
       "cancellation": "非同期要求を作らないため取消しはない。",
       "cleanup": "GPIO instance は lease を持たず、破棄時に pin 設定を変更しない。",
       "reuse": "Button の同期解放完了後に再利用できる。",
@@ -84,6 +84,24 @@
       ],
       "hardware": [
         "実 IRQ/DMA・STOPPED・精度/校正・BLE/tick・stack/pool"
+      ]
+    },
+    "PWM": {
+      "keywords": "new の frequency または freq と duty のみ。未知 keyword と alias の重複は ArgumentError。",
+      "effects": "LED3 の active-high 出力を PWM20 の一チャネルで制御する。",
+      "waiting": "非待機。進行中の出力更新は停止後に最新設定を適用する。",
+      "busy": "PWM、Button、入出力を設定済みの GPIO と同時に所有できない。RuntimeError。",
+      "cancellation": "close と task 終了は停止を要求する。",
+      "cleanup": "STOPPED 確認まで pin と静的 DMA word を保持する。",
+      "reuse": "停止後に pin の状態を戻す。閉じた instance は新規の所有権に影響しない。",
+      "abnormal": [
+        "pwm-input"
+      ],
+      "lifetime": [
+        "pwm-owner"
+      ],
+      "hardware": [
+        "実効周期、デューティ、停止時の波形、BLE/tick への影響"
       ]
     }
   },
@@ -282,9 +300,42 @@
       "suites": [
         "adc"
       ]
+    },
+    {
+      "class": "PWM",
+      "methods": ["PWM.new"],
+      "arguments": "LED3 の pin: 46 / P1.14 / :led3。frequency/freq は Hz、duty は %。周期なしは出力しない。既定 duty は50%。",
+      "returns": "PWM",
+      "suites": ["pwm"]
+    },
+    {
+      "class": "PWM",
+      "methods": ["PWM#frequency", "PWM#period_us", "PWM#duty", "PWM#pulse_width_us"],
+      "arguments": "Hz と duty は Integer/Float、周期とパルス幅は Integer の µs。周波数または周期の0は停止。周期を超すパルス幅は丸める。",
+      "returns": "nil",
+      "suites": ["pwm"]
+    },
+    {
+      "class": "PWM",
+      "methods": ["PWM#close"],
+      "arguments": "引数なし。繰り返し呼べる。",
+      "returns": "nil",
+      "suites": ["pwm"]
     }
   ],
   "cases": [
+    {
+      "id": "pwm-input",
+      "file": "tests/mruby/pwm.rb",
+      "marker": "PWM rejected arguments touched backend",
+      "scope": "host_wasm"
+    },
+    {
+      "id": "pwm-owner",
+      "file": "tests/mruby/pwm.rb",
+      "marker": "stale PWM handle changed replacement",
+      "scope": "host_wasm"
+    },
     {
       "id": "gpio-input",
       "file": "tests/mruby/gpio.rb",
@@ -434,6 +485,11 @@
       "required_pass": [
         "PASS: ADC termination VM-ID reuse and foreground recovery"
       ]
+    },
+    {
+      "name": "pwm",
+      "bytecode": ["pwm", "pwm_worker"],
+      "required_pass": ["PASS: PWM settings, GPIO exclusion and stop acknowledgment"]
     },
     {
       "name": "gpio",

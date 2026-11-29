@@ -2,6 +2,7 @@
 #include "rbos/native.h"
 #include "rbos/gpio.h"
 #include "rbos/button.h"
+#include "rbos/pwm.h"
 
 static const struct rbos_backend *device;
 
@@ -37,4 +38,5 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_adc_define(backend);
   rbos_gpio_define(backend);
   rbos_button_define(backend);
+  rbos_pwm_define(backend);
 }

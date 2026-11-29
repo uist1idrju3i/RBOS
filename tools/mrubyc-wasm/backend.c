@@ -242,6 +242,55 @@ int rbos_wasm_adc_input(void) { return adc.input.kind; }
 uint32_t rbos_wasm_adc_pin(void) { return adc.input.pin; }
 int rbos_wasm_adc_active(void) { return adc.active; }
 
+static struct {
+  bool open, hold_stop;
+  enum rbos_status status;
+  uint16_t period, pulse;
+} pwm;
+
+static enum rbos_status pwm_validate(void *context, uint32_t pin)
+{
+  (void)context;
+  ++backend_calls;
+  return pin == board_pins[3] ? RBOS_OK : RBOS_RESERVED_PIN;
+}
+
+static enum rbos_status pwm_open(void *context, uint32_t pin)
+{
+  if (pwm_validate(context, pin) != RBOS_OK) return RBOS_RESERVED_PIN;
+  if (pwm.open) return RBOS_BUSY;
+  pwm.open = true;
+  return RBOS_OK;
+}
+
+static enum rbos_status pwm_set(void *context, uint16_t period, uint16_t pulse)
+{
+  (void)context;
+  ++backend_calls;
+  if (!pwm.open || pulse > period) return RBOS_IO_ERROR;
+  if (pwm.status != RBOS_OK) return pwm.status;
+  pwm.period = period;
+  pwm.pulse = pulse;
+  return RBOS_OK;
+}
+
+static bool pwm_service(void *context, bool closing)
+{
+  (void)context;
+  if (!closing || pwm.hold_stop) return false;
+  pwm.open = false;
+  pwm.period = pwm.pulse = 0;
+  return true;
+}
+
+uint16_t rbos_wasm_pwm_period(void) { return pwm.period; }
+uint16_t rbos_wasm_pwm_pulse(void) { return pwm.pulse; }
+void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status)
+{
+  pwm.hold_stop = hold_stop;
+  pwm.status = status;
+}
+
 static struct rbos_backend backend = {
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
@@ -250,6 +299,7 @@ static struct rbos_backend backend = {
   .temperature_read = temperature_read, .uptime_ms = uptime_ms,
   .adc_pin_lookup = adc_pin_lookup, .adc_pin_validate = adc_pin_validate,
   .adc_start = adc_start, .adc_poll = adc_poll, .adc_cancel = adc_cancel,
+  .pwm_validate = pwm_validate, .pwm_open = pwm_open, .pwm_set = pwm_set, .pwm_service = pwm_service,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)

@@ -17,6 +17,53 @@ gpio = GPIO.new(:led1, GPIO::OUT)
 button = Button.new(:sw0)
 adc = ADC.internal(:vdd)
 request = adc.__start(false)
+pwm = PWM.new(:led3)
+
+host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
+host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
+host_argument_case("native-arg-208", TypeError, false) { PWM.new(nil) }
+host_argument_case("native-arg-209", TypeError, false) { PWM.new([]) }
+host_argument_case("native-arg-210", RangeError, false) { PWM.new(-1) }
+host_argument_case("native-arg-211", RangeError, false) { PWM.new(2147483647) }
+host_argument_case("native-arg-212", ArgumentError, true) { PWM.new(46, unexpected: nil) }
+host_argument_case("native-arg-213", ArgumentError, true) { PWM.new(46, unexpected: nil) }
+host_argument_case("native-arg-214", ArgumentError, false) { pwm.frequency() }
+host_argument_case("native-arg-215", ArgumentError, false) { pwm.frequency(0, 0) }
+host_argument_case("native-arg-216", TypeError, false) { pwm.frequency(nil) }
+host_argument_case("native-arg-217", TypeError, false) { pwm.frequency([]) }
+host_argument_case("native-arg-218", RangeError, false) { pwm.frequency(-1) }
+host_argument_case("native-arg-219", RangeError, false) { pwm.frequency(500001) }
+host_argument_case("native-arg-220", ArgumentError, true) { pwm.frequency(0, unexpected: nil) }
+host_argument_case("native-arg-221", ArgumentError, true) { pwm.frequency(0, unexpected: nil) }
+host_argument_case("native-arg-222", ArgumentError, false) { pwm.period_us() }
+host_argument_case("native-arg-223", ArgumentError, false) { pwm.period_us(0, 0) }
+host_argument_case("native-arg-224", TypeError, false) { pwm.period_us(nil) }
+host_argument_case("native-arg-225", TypeError, false) { pwm.period_us([]) }
+host_argument_case("native-arg-226", RangeError, false) { pwm.period_us(1) }
+host_argument_case("native-arg-227", RangeError, false) { pwm.period_us(32768) }
+host_argument_case("native-arg-228", ArgumentError, true) { pwm.period_us(0, unexpected: nil) }
+host_argument_case("native-arg-229", ArgumentError, true) { pwm.period_us(0, unexpected: nil) }
+host_argument_case("native-arg-230", ArgumentError, false) { pwm.duty() }
+host_argument_case("native-arg-231", ArgumentError, false) { pwm.duty(0, 0) }
+host_argument_case("native-arg-232", TypeError, false) { pwm.duty(nil) }
+host_argument_case("native-arg-233", TypeError, false) { pwm.duty([]) }
+host_argument_case("native-arg-234", RangeError, false) { pwm.duty(-1) }
+host_argument_case("native-arg-235", RangeError, false) { pwm.duty(101) }
+host_argument_case("native-arg-236", ArgumentError, true) { pwm.duty(0, unexpected: nil) }
+host_argument_case("native-arg-237", ArgumentError, true) { pwm.duty(0, unexpected: nil) }
+host_argument_case("native-arg-238", ArgumentError, false) { pwm.pulse_width_us() }
+host_argument_case("native-arg-239", ArgumentError, false) { pwm.pulse_width_us(0, 0) }
+host_argument_case("native-arg-240", TypeError, false) { pwm.pulse_width_us(nil) }
+host_argument_case("native-arg-241", TypeError, false) { pwm.pulse_width_us([]) }
+host_argument_case("native-arg-242", RangeError, false) { pwm.pulse_width_us(-1) }
+host_argument_case("native-arg-243", ArgumentError, true) { pwm.pulse_width_us(0, unexpected: nil) }
+host_argument_case("native-arg-244", ArgumentError, true) { pwm.pulse_width_us(0, unexpected: nil) }
+host_argument_case("native-arg-245", ArgumentError, false) { pwm.close(0) }
+host_argument_case("native-arg-246", ArgumentError, false) { pwm.close(nil) }
+host_argument_case("native-arg-247", ArgumentError, false) { pwm.close([]) }
+host_argument_case("native-arg-248", ArgumentError, true) { pwm.close(unexpected: nil) }
+host_argument_case("native-arg-249", ArgumentError, true) { pwm.close(unexpected: nil) }
+pwm.close
 
 host_argument_case("native-arg-1", ArgumentError, false) { Temperature.read(0) }
 host_argument_case("native-arg-2", ArgumentError, false) { Temperature.read(nil) }

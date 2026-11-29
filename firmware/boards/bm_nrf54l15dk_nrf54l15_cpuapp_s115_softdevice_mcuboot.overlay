@@ -29,4 +29,8 @@
 			ain = <5>;
 		};
 	};
+	rbos_pwm_output: rbos-pwm-output {
+		compatible = "rbos,pwm-output";
+		output = <&led3>;
+	};
 };

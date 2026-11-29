@@ -7,7 +7,7 @@ static mrbc_class *gpio_class;
 static mrbc_sym pin_sym;
 static struct {
   uint32_t pin, mode;
-  bool claimed;
+  bool claimed, exclusive;
 } pins[64];
 
 static int state(uint32_t pin)
@@ -71,6 +71,16 @@ bool rbos_gpio_claim(mrbc_vm *vm, uint32_t pin)
   return true;
 }
 
+bool rbos_gpio_claim_output(mrbc_vm *vm, uint32_t pin)
+{
+  int index = state(pin);
+  if (index >= 0 && pins[index].mode && pins[index].mode != RBOS_GPIO_HIGH_Z)
+    return rbos_require_status(vm, RBOS_BUSY);
+  if (!rbos_gpio_claim(vm, pin)) return false;
+  pins[state(pin)].exclusive = true;
+  return true;
+}
+
 void rbos_gpio_release(uint32_t pin)
 {
   int index = state(pin);
@@ -80,7 +90,7 @@ void rbos_gpio_release(uint32_t pin)
 void rbos_gpio_unclaim(uint32_t pin)
 {
   int index = state(pin);
-  if (index >= 0) pins[index].claimed = false;
+  if (index >= 0) pins[index].claimed = pins[index].exclusive = false;
 }
 
 static bool configure(mrbc_vm *vm, uint32_t pin, uint32_t requested, bool constructor)
@@ -163,6 +173,7 @@ static void read_pin(mrbc_vm *vm, mrbc_value v[], int argc, int predicate, bool 
   if (at ? (!class_receiver(vm, &v[0]) || !rbos_gpio_pin(vm, &v[1], &pin)) :
            !receiver(vm, &v[0], &pin)) return;
   int index = state(pin);
+  if (index >= 0 && pins[index].exclusive) { rbos_require_status(vm, RBOS_BUSY); return; }
   if (index < 0 || (!pins[index].claimed && (pins[index].mode == RBOS_GPIO_HIGH_Z))) {
     mrbc_raise(vm, MRBC_CLASS(RuntimeError), "GPIO input is not configured");
     return;

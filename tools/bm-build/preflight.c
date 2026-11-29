@@ -8,6 +8,8 @@
 #include <zephyr/kernel.h>
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
 #include "../../src/platform/nrf/adc_pins.h"
+#include "../../src/platform/nrf/pwm.h"
+#include "../../src/platform/nrf/pwm_policy.h"
 
 #define BANK DT_NODELABEL(rbos_gpio_pins)
 BUILD_ASSERT(!DT_NODE_EXISTS(DT_NODELABEL(gpio0)) &&
@@ -104,6 +106,9 @@ int main(void)
     nrfx_saadc_uninit();
     int32_t temperature;
     (void)sd_temp_get(&temperature);
+    (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);
+    (void)rbos_nrf_pwm_set(NULL, 1000, 500);
+    (void)rbos_nrf_pwm_service(NULL, true);
   }
   return 0;
 }

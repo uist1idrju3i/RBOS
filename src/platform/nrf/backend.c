@@ -7,6 +7,7 @@
 #if defined(CONFIG_RBOS_GPIO)
 #include "gpio.h"
 #include "button.h"
+#include "pwm.h"
 #endif
 #if defined(CONFIG_NRFX_SAADC)
 #include "adc.h"
@@ -38,6 +39,8 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .gpio_write = rbos_nrf_gpio_write,
     .button_watch = rbos_nrf_button_watch, .button_unwatch = rbos_nrf_button_unwatch,
     .event_take = rbos_nrf_event_take, .event_stats = rbos_nrf_event_stats,
+    .pwm_validate = rbos_nrf_pwm_validate, .pwm_open = rbos_nrf_pwm_open,
+    .pwm_set = rbos_nrf_pwm_set, .pwm_service = rbos_nrf_pwm_service,
 #endif
     .temperature_read = temperature_read,
 #if defined(CONFIG_NRFX_SAADC)

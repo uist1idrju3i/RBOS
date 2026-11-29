@@ -58,7 +58,7 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 - argc、type、範囲の検査を共有 C helper に集約し、所有権・エラー値/例外を共通規約にする。Wasm fake で正常・引数なし・nil・誤型・境界・driver failure を検査する。
 - ISR から Ruby へ直接入らない。Button は固定長 ring を介して foreground で通知し、SAADC の専用 mailbox と分離する。ring の overflow は newest を drop し、stats の overflow counter で観測する。Button edge は pin と generation ごとに coalesce して count を残す。console は利用者承認で UARTE20 を維持し、pairing/bonding は非対応のままとする。
 - native API を追加するたびに P1 の map 分類と stack/pool 観測方法で増分を記録する。標本 peak と厳密な上限は区別する。
-- PWM/I2C/UART は要件と pin/IRQ の一覧が揃ってから追加する。
+- [PWM](pwm-api.md) は LED3 の1出力を追加済み。I2C/UART は要件と pin/IRQ の一覧が揃ってから追加する。
 - [SDK component 表](../nrf-bm/component-catalog.md)の backend 候補から必要なものを選ぶ。共有 binding に Nordic header を入れず、製品動作は Ruby へ置く。UART/shell の instance 重複、NFC TIMER24、GRTC の所有を確認する。
 
 **受け入れ条件**: 正常、引数なし、nil、誤型、境界、driver failure、OOM をP6 で整える host test 基盤へ追加する。ハードウェア依存は mock と実機を分けて確認する。

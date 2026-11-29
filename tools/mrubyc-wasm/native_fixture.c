@@ -310,10 +310,25 @@ static void backend_calls(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_backend_calls());
 }
 
+static void pwm_period(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_pwm_period()); }
+static void pwm_pulse(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_pwm_pulse()); }
+static void pwm_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t hold, status;
+  if (!rbos_require_argc(vm, argc, 2, 2) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &hold) ||
+      !rbos_require_integer(vm, &v[2], 0, 7, &status)) return;
+  rbos_wasm_pwm_control(hold != 0, status);
+  SET_NIL_RETURN();
+}
+
 void rbos_wasm_native_fixture_define(void)
 {
   mrbc_class *cls = mrbc_define_class(NULL, "NativeFixture", NULL);
   mrbc_define_method(NULL, cls, "backend_calls", backend_calls);
+  mrbc_define_method(NULL, cls, "pwm_period", pwm_period);
+  mrbc_define_method(NULL, cls, "pwm_pulse", pwm_pulse);
+  mrbc_define_method(NULL, cls, "pwm_control", pwm_control);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);

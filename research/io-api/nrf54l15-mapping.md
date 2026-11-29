@@ -1,6 +1,6 @@
 # nRF54L15-DK の backend と pin の対応
 
-MPIG class と native 機構の初回の対応候補です。現在は [GPIO/Button](../implementation/gpio-button-api.md)と [内部三電源 ADC](../implementation/adc-api.md)を実装済みです。外部 pin ADC・PWM・UART・I2C・SPI と、実機の電気特性・IRQ の受け入れは未完了です。SDK 固定版は [研究索引](../README.md)、board 全体は [既存の board 調査](../nrf-bm/board-integration.md)を参照してください。
+MPIG class と native 機構の対応表です。現在は [GPIO/Button](../implementation/gpio-button-api.md)、[内部三電源と P1.12 の ADC](../implementation/adc-api.md)、[LED3 の PWM](../implementation/pwm-api.md)を実装済みです。UART・I2C・SPI と、実機の電気特性・IRQ の受け入れは未完了です。SDK 固定版は [研究索引](../README.md)、board 全体は [既存の board 調査](../nrf-bm/board-integration.md)を参照してください。
 
 ## SDK から利用する経路
 
@@ -8,12 +8,12 @@ MPIG class と native 機構の初回の対応候補です。現在は [GPIO/But
 |---|---|---|
 | GPIO | gpio_open/config/read/write → nrf_gpio。event 拡張が必要なら bm_gpiote / nrfx_gpiote | port/pin の存在、pull/drive/analog 切替、S115 の資源、割込み event の bounded queue |
 | ADC | adc_open/read_raw/read_voltage → nrfx_saadc | analog input と物理 pin の対応、gain/reference/校正、conversion 完了、V 換算、buffer 寿命 |
-| PWM | pwm_open/set_frequency/set_duty/set_pulse_width → nrfx_pwm | PWM20/21/22 の割当て、channel の周期共有、0 停止・pulse 上限、DMA sequence 寿命 |
+| PWM | pwm_open/set/service → nrf_pwm の HAL | PWM20 のチャネル0のみ、0 停止・pulse 上限、DMA sequence の寿命 |
 | UART | uart_open/read/write/flush → nrfx_uarte、必要時 bm_lpuarte | console/shell との instance・pin 共有。通常 UART と LPUARTE の REQ/RDY 追加信号を混ぜない |
 | I2C | i2c_open/transaction → nrfx_twim | repeated-start TX-RX、NAK / short read、DMA、clock stretch、bus 復旧、serial box の排他 |
 | SPI | spi_open/transfer → nrfx_spim、CS は GPIO | zero dummy byte、mode/first_bit/周波数、TX/RX length、CS を含む transaction の排他 |
 
-上表の関数名は設計例です。現在の [shared registration](../../src/rbos/bindings.c)と [backend 型](../../include/rbos/backend.h)は GPIO/Button・温度・ADC の operation を持ちます。GPIO は nrf_gpio と port の PIN_CNF、Button は nrfx_gpiote、内部 ADC は nrfx_saadc を採用しました。他の行は未実装の候補です。NRFX_PWM / SAADC / SPIM / TWIM / UARTE は `vendor/sdk-nrf-bm/modules/hal_nordic/nrfx/Kconfig:169-170,207-209,229-230,258-259,272-273` に宣言されています。Kconfig があることは全 pin・全 mode の適合保証ではありません。
+上表の関数名は一部が設計例です。[共有登録](../../src/rbos/bindings.c)と [backend 型](../../include/rbos/backend.h)は GPIO/Button・温度・ADC・PWM を扱います。GPIO は nrf_gpio と port の PIN_CNF、Button は nrfx_gpiote、ADC は nrfx_saadc を採用しました。NRFX_PWM / SAADC / SPIM / TWIM / UARTE は `vendor/sdk-nrf-bm/modules/hal_nordic/nrfx/Kconfig:169-170,207-209,229-230,258-259,272-273` に宣言されています。Kconfig があることは全 pin・全 mode の適合保証ではありません。
 
 BM の独自 driver が六 class 分そろっているわけではありません。[driver 調査](../nrf-bm/drivers.md)と `vendor/sdk-nrf-bm/doc/nrf-bm/drivers/bm_nrfx.rst:1-25` は、nrfx を直接使用する場合の IRQ 接続を説明します。S115 が許す IRQ priority・予約資源は [割込み調査](../nrf-bm/softdevice-and-interrupts.md)に従い、ISR から Ruby を呼びません。
 
@@ -40,7 +40,7 @@ BM は `vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/bm_nrf54l15dk_nrf54l051015
 
 - Integer は Nordic の物理識別、String は可読な port 名、Symbol は board の意味を表す役割です。portable application は board label を利用する設計にできます。
 - DT の node label、明示した sw alias、`label` property を同一視しません。GPIO は全表記で物理電気レベルを返し、Symbol だけを active-low で反転しません。現在の許可対象は監査した DK の LED/Button 8 pinです。
-- GPIO の存在・範囲・予約・競合は hardware 操作前に検査します。例外と再設定・解放の時点は [公開契約](../implementation/gpio-button-api.md)に確定済みです。外部 pin ADC の解決は未実装で、内部 rail の factory と混ぜません。
+- GPIO の存在・範囲・予約・競合は hardware 操作前に検査します。例外と再設定・解放の時点は [公開契約](../implementation/gpio-button-api.md)に記載しました。外部 pin ADC の生成は内部 rail の factory と分けています。
 - unit の id と pin の三形式は別の契約です。`:uart30` 等の unit Symbol まで承認済みと拡張解釈しません。
 
 PicoRuby の nrf52 port を nRF54L15 の完成 backend として再利用できるとは確認していません。[community の差異](community-comparison.md)と [rrt0 待機案](rrt0-integration.md)を踏まえ、実機で DMA・IRQ・latency・RAM・競合を試験する必要があります。

@@ -3,6 +3,10 @@
 
 #include "rbos/backend.h"
 
+uint16_t rbos_wasm_pwm_period(void);
+uint16_t rbos_wasm_pwm_pulse(void);
+void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status);
+
 const struct rbos_backend *rbos_wasm_backend(void);
 unsigned int rbos_wasm_backend_calls(void);
 void rbos_wasm_gpio_status(enum rbos_status status);

@@ -54,6 +54,10 @@ struct rbos_backend {
   enum rbos_status (*adc_poll)(void *context, uint32_t token, struct rbos_adc_sample *sample);
   /* Nonblocking. Keep polling until STOP is acknowledged; never reuse early. */
   void (*adc_cancel)(void *context, uint32_t token);
+  enum rbos_status (*pwm_validate)(void *context, uint32_t pin);
+  enum rbos_status (*pwm_open)(void *context, uint32_t pin);
+  enum rbos_status (*pwm_set)(void *context, uint16_t period, uint16_t pulse);
+  bool (*pwm_service)(void *context, bool closing);
 };
 
 #endif
