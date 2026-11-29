@@ -10,16 +10,13 @@
  	zms_write_step_t step;		       /* The current step the operation is at. */
 --- a/bm_zms.c
 +++ b/bm_zms.c
-@@ -550,6 +550,7 @@
- 	case ZMS_OP_WRITE_GC_DONE_EMPTY_SECTOR:
+@@ -551,4 +551,5 @@
  		if (cur_op.op_code == ZMS_OP_WRITE) {
  			cur_op.data = cur_op.app_data;
 +			cur_op.data_len = cur_op.app_data_len;
  			zms_verify_space(&cur_op);
  			if (cur_op.step == ZMS_OP_WRITE_EXECUTE) {
- 				cur_op.gc.step = ZMS_OP_WRITE_GC_NONE;
-@@ -2148,6 +2148,7 @@
- 	cur_write_op.data_len = len;
+@@ -2149,4 +2150,5 @@
  	cur_write_op.data = data;
  	cur_write_op.app_data = data;
 +	cur_write_op.app_data_len = len;
