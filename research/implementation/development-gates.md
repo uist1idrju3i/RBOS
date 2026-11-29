@@ -17,7 +17,7 @@ tools/bm-build/preflight.sh "<workspace>" "<new-build-directory>"
 - `check-workspace.sh` で [固定 module](../../tools/bm-build/modules.txt) の path・SHA・clean な作業状態を照合します。
 - 通常 firmware と同じ Kconfig・board overlay を使い、生成 DT の Zephyr GPIO/GPIOTE node の削除、RBOS pin metadata、LED/Button alias と極性を検査します。
 - S115、DPPI/PPIB/GRTC、GPIOTE20/30、SAADC、UARTE20、IRQ 番号・優先度、shell/NFC 無効を compile-time assertion で照合します。
-- `preflight.c` が固定 SDK の GPIO/GPIOTE/SAADC と S115 温度 API を compile/link します。GPIO の設定保存は port decode と `PIN_CNF` を使い、存在しない helper を仮定しません。
+- `preflight.c` が固定 SDK の GPIO/GPIOTE/SAADC、S115 温度 API、PSA 乱数 API を compile/link します。GPIO の設定保存には port decode と `PIN_CNF` を使います。乱数は PSA の初期化と CRACEN CTR_DRBG の設定・リンクを確認します。
 
 これは VM を含まない検査用 application です。生成 image を DK に書き込んではいけません。probe は実 peripheral を動かす試験ではなく、通常 backend の build と実機検査を置き換えません。SDK API や予約を追加する場合は、この probe も同じ変更で更新します。
 
@@ -56,6 +56,8 @@ tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evide
 python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION"
 ```
 
+製品 storage を有効にした成果物の検証には `--expect-storage debug` を追加します。CI の四構成では debug だけが該当します。
+
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
 bytecode manifest の schema 2 では UART の bytecode が必須です。schema 1 の証拠は、UART 導入前と導入直後のどちらも引き続き検査できます。
@@ -73,7 +75,7 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>" --expect-storage debug
 ```
 
 `--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。

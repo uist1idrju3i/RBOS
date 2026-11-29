@@ -171,6 +171,7 @@ emcc -O1 -Wall -Wextra -Wno-unused-parameter \
   "$build/mrubyc/hal/emscripten/hal.c" \
   "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" -o "$build/binding-oom.js"
 python3 "$root/tools/mrubyc-wasm/check-allocations.py" "$build"
+timeout 15s node "$build/binding-oom.js" rng-failure 0
 
 for profile in stress fault; do
   for source in "$root"/firmware/ruby/"$profile"/*.rb; do

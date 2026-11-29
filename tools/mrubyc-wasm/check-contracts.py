@@ -121,7 +121,8 @@ def validate(inventory, root=ROOT, surface=None):
             require(variable in classes, "Unresolved binding class: " + variable)
             klass = classes[variable]
             name = klass + "#" + method
-            require(klass in internal or name in public_names or name in inventory["internal_methods"],
+            require(klass in internal or name in public_names or name in inventory["internal_methods"]
+                    or f"{klass}.{method}" in inventory["internal_methods"],
                     "Binding missing RBS/contract: " + name)
             if klass in internal:
                 native_methods.add(klass + ("." if method == "new" else "#") + method)

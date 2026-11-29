@@ -5,6 +5,7 @@
 #include "backend.h"
 #include "rbos/gpio.h"
 #include "rbos/uart.h"
+#include "rbos/storage.h"
 
 static const uint32_t board_pins[] = { 73, 42, 71, 46, 45, 41, 40, 4 };
 static struct { uint32_t mode, level; } gpio[96];
@@ -407,7 +408,59 @@ void rbos_wasm_uart_control(bool hold_tx, bool hold_close)
 
 uint32_t rbos_wasm_uart_baud(void) { return uart.baud; }
 
+struct storage_record {
+  uint8_t data[RBOS_STORAGE_RECORD_MAX], size;
+};
+static struct storage_record storage_records[RBOS_STORAGE_KEYS], pending_storage;
+static uint8_t storage_key;
+static enum rbos_status storage_state;
+
+static enum rbos_status storage_status(void *context)
+{
+  ++backend_calls;
+  return storage_state;
+}
+
+static enum rbos_status storage_read(void *context, uint8_t key, uint8_t *record, uint8_t *size)
+{
+  ++backend_calls;
+  *size = storage_records[key].size;
+  memcpy(record, storage_records[key].data, *size);
+  return RBOS_OK;
+}
+
+static enum rbos_status storage_write(void *context, uint8_t key, const uint8_t *record, uint8_t size)
+{
+  ++backend_calls;
+  storage_key = key;
+  pending_storage.size = size;
+  if (size) memcpy(pending_storage.data, record, size);
+  storage_state = RBOS_PENDING;
+  return RBOS_OK;
+}
+
+void rbos_wasm_storage_control(int action)
+{
+  if (action == 0 && storage_state == RBOS_PENDING) storage_records[storage_key] = pending_storage;
+  if (action == 3 && storage_records[storage_key].size) storage_records[storage_key].data[0] = 0;
+  storage_state = action == 2 ? RBOS_IO_ERROR : RBOS_OK;
+}
+
+static bool rng_failed;
+
+void rbos_wasm_rng_fail(bool fail) { rng_failed = fail; }
+
+static enum rbos_status rng_bytes(void *context, uint8_t *data, uint16_t size)
+{
+  (void)context;
+  ++backend_calls;
+  if (rng_failed) return RBOS_IO_ERROR;
+  for (uint16_t i = 0; i < size; ++i) data[i] = i;
+  return RBOS_OK;
+}
+
 static struct rbos_backend backend = {
+  .rng_bytes = rng_bytes,
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
   .button_watch = button_watch, .button_unwatch = button_unwatch,
@@ -419,6 +472,7 @@ static struct rbos_backend backend = {
   .uart_open = uart_open, .uart_rx_available = uart_rx_available, .uart_rx_take = uart_rx_take,
   .uart_tx = uart_tx, .uart_tx_status = uart_tx_status, .uart_tx_cancel = uart_tx_cancel,
   .uart_close = uart_close,
+  .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)

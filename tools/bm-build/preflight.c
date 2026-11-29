@@ -3,6 +3,7 @@
 #include <nrfx_gpiote.h>
 #include <nrfx_saadc.h>
 #include <nrf_soc.h>
+#include <psa/crypto.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/irq.h>
 #include <zephyr/kernel.h>
@@ -10,6 +11,9 @@
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/pwm.h"
 #include "../../src/platform/nrf/pwm_policy.h"
+#if defined(CONFIG_RBOS_STORAGE)
+#include "../../src/platform/nrf/storage.h"
+#endif
 #if defined(CONFIG_RBOS_UART)
 #include "../../src/platform/nrf/uart.h"
 #include "../../src/platform/nrf/uart_policy.h"
@@ -42,8 +46,13 @@ BUILD_ASSERT(IS_ENABLED(CONFIG_NRFX_GPIOTE20) && IS_ENABLED(CONFIG_NRFX_GPIOTE30
              CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS == 4 && IS_ENABLED(CONFIG_NRFX_SAADC),
              "Missing native drivers");
 BUILD_ASSERT(IS_ENABLED(CONFIG_SOFTDEVICE_S115) && IS_ENABLED(CONFIG_LOG_BACKEND_BM_UARTE) &&
-             !IS_ENABLED(CONFIG_GPIO) && !IS_ENABLED(CONFIG_SHELL) && !IS_ENABLED(CONFIG_BM_ZMS),
+             !IS_ENABLED(CONFIG_GPIO) && !IS_ENABLED(CONFIG_SHELL) &&
+             IS_ENABLED(CONFIG_BM_ZMS) == IS_ENABLED(CONFIG_RBOS_STORAGE),
              "Unexpected peripheral owners");
+BUILD_ASSERT(IS_ENABLED(CONFIG_PSA_CRYPTO_SYS_INIT) &&
+             IS_ENABLED(CONFIG_PSA_ACCEL_GENERATE_RANDOM) &&
+             IS_ENABLED(CONFIG_PSA_USE_CRACEN_CTR_DRBG_DRIVER),
+             "RNG requires the PSA CRACEN CTR_DRBG");
 BUILD_ASSERT(BOARD_CONSOLE_UARTE_PIN_TX == 36 && BOARD_CONSOLE_UARTE_PIN_CTS == 39,
              "Unexpected UARTE20 pins");
 BUILD_ASSERT(RBOS_ADC_PIN == NRF_PIN_PORT_TO_PIN_NUMBER(12, 1) &&
@@ -110,9 +119,14 @@ int main(void)
     nrfx_saadc_uninit();
     int32_t temperature;
     (void)sd_temp_get(&temperature);
+    uint8_t random;
+    (void)psa_generate_random(&random, sizeof(random));
     (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);
     (void)rbos_nrf_pwm_set(NULL, 1000, 500);
     (void)rbos_nrf_pwm_service(NULL, true);
+#if defined(CONFIG_RBOS_STORAGE)
+    rbos_nrf_storage_start();
+#endif
 #if defined(CONFIG_RBOS_UART)
     (void)rbos_nrf_uart_open(NULL, 9600);
     (void)rbos_nrf_uart_close(NULL);

@@ -163,7 +163,8 @@ class SummaryTests(unittest.TestCase):
                     else:
                         self.assertFalse(any('SIGNATURE_KEY_FILE' in arg for arg in args))
                     if variant == 'debug':
-                        self.assertIn('-DEXTRA_CONF_FILE=/repo with space/firmware/uart.conf', args)
+                        self.assertIn('-DEXTRA_CONF_FILE=/repo with space/firmware/uart.conf;'
+                                      '/repo with space/firmware/storage.conf', args)
                     elif variant in ['stress', 'oom']:
                         self.assertIn(f'-DEXTRA_CONF_FILE=/repo with space/firmware/{variant}.conf', args)
                     else:

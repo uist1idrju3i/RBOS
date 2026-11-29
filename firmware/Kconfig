@@ -56,6 +56,12 @@ config RBOS_SATURATION_FIXTURE
 	select NRFX_GPPI
 	default n
 
+config RBOS_STORAGE
+	bool "RBOS product key-value storage"
+	depends on SOFTDEVICE_S115
+	select BM_ZMS
+	select BM_ZMS_DATA_CRC
+
 config RBOS_RETENTION_FIXTURE
 	bool "A7 storage0 retention fixture"
 	depends on !RBOS_TEST_PROFILE_OOM && !RBOS_FAULT_WDT

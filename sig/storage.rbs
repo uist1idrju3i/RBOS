@@ -1,0 +1,6 @@
+class Storage
+  def self.[]: (Integer key) -> String?
+  def self.[]=: (Integer key, String value) -> String
+  def self.delete: (Integer key) -> nil
+  def self.ready?: () -> bool
+end

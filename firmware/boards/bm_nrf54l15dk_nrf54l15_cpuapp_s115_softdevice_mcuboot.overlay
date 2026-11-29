@@ -1,3 +1,12 @@
+&cpuapp_rram {
+	partitions {
+		rbos_product_storage: partition@9c00 {
+			label = "rbos-product-storage";
+			reg = <0x9c00 0x400>;
+		};
+	};
+};
+
 / {
 	model = "RBOS nRF54L15 DK S115";
 	aliases {

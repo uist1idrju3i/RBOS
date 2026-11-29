@@ -78,6 +78,50 @@ end
 
 check_uart_arguments
 
+def check_storage_arguments
+  host_argument_case("native-arg-327", TypeError, true) { Storage.new() }
+
+  host_argument_case("native-arg-302", ArgumentError, true) { Storage.[]() }
+  host_argument_case("native-arg-303", ArgumentError, true) { Storage.[](0, 1) }
+  host_argument_case("native-arg-304", TypeError, true) { Storage.[](nil) }
+  host_argument_case("native-arg-305", TypeError, true) { Storage.[]('0') }
+  host_argument_case("native-arg-306", RangeError, true) { Storage.[](-1) }
+  host_argument_case("native-arg-307", RangeError, true) { Storage.[](8) }
+  host_argument_case("native-arg-308", ArgumentError, true) { Storage.[](0, bad: true) }
+  host_argument_case("native-arg-309", ArgumentError, true) { Storage.[]=(0) }
+  host_argument_case("native-arg-310", ArgumentError, true) { Storage.[]=(0, '', 1) }
+  host_argument_case("native-arg-311", TypeError, true) { Storage.[]=(0, nil) }
+  host_argument_case("native-arg-312", TypeError, true) { Storage.[]=(0, 1) }
+  host_argument_case("native-arg-313", RangeError, true) { Storage.[]=(-1, '') }
+  host_argument_case("native-arg-314", RangeError, true) { Storage.[]=(0, 'a' * 25) }
+  storage_arguments = [0, '']
+  host_argument_case("native-arg-315", ArgumentError, true) { Storage.[]=(*storage_arguments, bad: true) }
+  host_argument_case("native-arg-316", ArgumentError, true) { Storage.delete() }
+  host_argument_case("native-arg-317", ArgumentError, true) { Storage.delete(0, 1) }
+  host_argument_case("native-arg-318", TypeError, true) { Storage.delete(nil) }
+  host_argument_case("native-arg-319", TypeError, true) { Storage.delete('0') }
+  host_argument_case("native-arg-320", RangeError, true) { Storage.delete(-1) }
+  host_argument_case("native-arg-321", RangeError, true) { Storage.delete(8) }
+  host_argument_case("native-arg-322", ArgumentError, true) { Storage.delete(0, bad: true) }
+  host_argument_case("native-arg-323", ArgumentError, true) { Storage.ready?(0) }
+  host_argument_case("native-arg-324", ArgumentError, true) { Storage.ready?(nil) }
+  host_argument_case("native-arg-325", ArgumentError, true) { Storage.ready?([]) }
+  host_argument_case("native-arg-326", ArgumentError, true) { Storage.ready?(bad: true) }
+end
+
+check_storage_arguments
+def check_rng_arguments
+  host_argument_case("native-arg-328", ArgumentError, true) { RNG.bytes() }
+  host_argument_case("native-arg-329", ArgumentError, true) { RNG.bytes(1, 2) }
+  host_argument_case("native-arg-330", TypeError, true) { RNG.bytes(nil) }
+  host_argument_case("native-arg-331", TypeError, true) { RNG.bytes("1") }
+  host_argument_case("native-arg-332", RangeError, true) { RNG.bytes(-1) }
+  host_argument_case("native-arg-333", RangeError, true) { RNG.bytes(257) }
+  host_argument_case("native-arg-334", ArgumentError, true) { RNG.bytes(1, unexpected: nil) }
+  host_argument_case("native-arg-335", TypeError, true) { RNG.new() }
+end
+check_rng_arguments
+
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
 host_argument_case("native-arg-208", TypeError, false) { PWM.new(nil) }
