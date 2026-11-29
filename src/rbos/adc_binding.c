@@ -90,8 +90,18 @@ static void adc_new(mrbc_vm *vm, mrbc_value v[], int argc)
       return;
     }
     break;
+  case MRBC_TT_SYMBOL: {
+    const char *label = mrbc_symid_to_str(v[1].sym_id);
+    enum rbos_status status = rbos_adc_pin_lookup(&adc, label, &pin);
+    if (status == RBOS_INVALID_PIN) {
+      mrbc_raise(vm, MRBC_CLASS(ArgumentError), "Unknown board pin");
+      return;
+    }
+    if (!rbos_require_status(vm, status)) return;
+    break;
+  }
   default:
-    mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Integer or String pin");
+    mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Integer, String or Symbol pin");
     return;
   }
   if (pin > INT32_MAX) {

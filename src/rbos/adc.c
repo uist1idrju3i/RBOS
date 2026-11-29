@@ -1,11 +1,22 @@
 #include <limits.h>
 #include "rbos/adc.h"
 
+static bool external_supported(const struct rbos_backend *b)
+{
+  return b && b->adc_pin_validate && b->adc_start && b->adc_poll && b->adc_cancel && b->uptime_ms;
+}
+
+enum rbos_status rbos_adc_pin_lookup(const struct rbos_adc *adc, const char *label, uint32_t *pin)
+{
+  const struct rbos_backend *b = adc->backend;
+  if (!external_supported(b) || !b->adc_pin_lookup) return RBOS_UNSUPPORTED;
+  return label ? b->adc_pin_lookup(b->context, label, pin) : RBOS_INVALID_PIN;
+}
+
 enum rbos_status rbos_adc_pin_validate(const struct rbos_adc *adc, uint32_t pin)
 {
   const struct rbos_backend *b = adc->backend;
-  return b && b->adc_pin_validate && b->adc_start && b->adc_poll && b->adc_cancel &&
-    b->uptime_ms ? b->adc_pin_validate(b->context, pin) : RBOS_UNSUPPORTED;
+  return external_supported(b) ? b->adc_pin_validate(b->context, pin) : RBOS_UNSUPPORTED;
 }
 
 enum rbos_status rbos_adc_start(struct rbos_adc *adc, struct rbos_adc_input input)

@@ -24,7 +24,9 @@
 	};
 	rbos_adc_pins: rbos-adc-pins {
 		compatible = "rbos,adc-pins";
-		pin = <44>;
-		ain = <5>;
+		adc_ext0: adc-ext0 {
+			pin = <44>;
+			ain = <5>;
+		};
 	};
 };

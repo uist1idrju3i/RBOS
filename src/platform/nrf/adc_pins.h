@@ -3,8 +3,9 @@
 
 #include <zephyr/devicetree.h>
 
-#define RBOS_ADC_PIN DT_PROP(DT_NODELABEL(rbos_adc_pins), pin)
-#define RBOS_ADC_AIN DT_PROP(DT_NODELABEL(rbos_adc_pins), ain)
+#define RBOS_ADC_NODE DT_CHILD(DT_NODELABEL(rbos_adc_pins), adc_ext0)
+#define RBOS_ADC_PIN DT_PROP(RBOS_ADC_NODE, pin)
+#define RBOS_ADC_AIN DT_PROP(RBOS_ADC_NODE, ain)
 #define RBOS_ADC_UART_CONFLICT (IS_ENABLED(CONFIG_BM_SW_LPUARTE) || \
   IS_ENABLED(CONFIG_NRF_SW_LPUART) || IS_ENABLED(CONFIG_NRFX_UARTE21) || \
   DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(uart21)))

@@ -26,11 +26,12 @@ class NRFGPIOTests(unittest.TestCase):
 #define STRINGIFY(x) STRINGIFY_(x)
 """,
             "zephyr/devicetree.h": """#define DT_NODELABEL(n) n
+#define DT_CHILD(n,c) c
 #define DT_ALIAS(n) n
 #define DT_PROP_(n,p) DT_##n##_##p
 #define DT_PROP(n,p) DT_PROP_(n,p)
 #define DT_rbos_gpio_pins_port_pin_counts {7,16,11}
-#define DT_rbos_adc_pins_pin 44
+#define DT_adc_ext0_pin 44
 #define DT_led0_pin 73
 #define DT_led1_pin 42
 #define DT_led2_pin 71

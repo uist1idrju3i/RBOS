@@ -45,6 +45,7 @@ struct rbos_backend {
   /* Borrow the output until return, and write it only on RBOS_OK. */
   enum rbos_status (*temperature_read)(void *context, int32_t *quarter_celsius);
   uint32_t (*uptime_ms)(void *context);
+  enum rbos_status (*adc_pin_lookup)(void *context, const char *label, uint32_t *pin);
   enum rbos_status (*adc_pin_validate)(void *context, uint32_t pin);
   /* A failed start owns no resources. Never retain caller output pointers. */
   enum rbos_status (*adc_start)(void *context, struct rbos_adc_input input, uint32_t token);

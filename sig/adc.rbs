@@ -1,6 +1,6 @@
 class ADC
   def self.internal: (:dvdd | :avdd | :vdd) -> ADC
-  def self.new: (Integer | String pin) -> ADC
+  def self.new: (Integer | String | Symbol pin) -> ADC
   def read_voltage: () -> Float
   alias read read_voltage
   def read_raw: () -> Integer

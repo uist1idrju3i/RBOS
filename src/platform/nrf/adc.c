@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <string.h>
 #include <bm/bm_irq.h>
 #include <cmsis_core.h>
 #include <hal/nrf_gpio.h>
@@ -25,6 +26,7 @@ static struct {
 BUILD_ASSERT(NRFX_IRQ_NUMBER_GET(NRF_SAADC) == 213);
 BUILD_ASSERT(NRFX_SAADC_REF_INTERNAL_VALUE == 900);
 BUILD_ASSERT(sizeof(nrf_saadc_value_t) == sizeof(int16_t));
+BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(RBOS_ADC_NODE));
 BUILD_ASSERT(RBOS_ADC_PIN == 44 && RBOS_ADC_AIN == NRFX_ANALOG_EXTERNAL_AIN5);
 BUILD_ASSERT(!RBOS_ADC_UART_CONFLICT);
 
@@ -75,6 +77,22 @@ static void release(void)
   }
   state.owned = false;
   state.events = 0;
+}
+
+enum rbos_status rbos_nrf_adc_pin_lookup(void *context, const char *label, uint32_t *pin)
+{
+  (void)context;
+  if (!label || !pin) return RBOS_IO_ERROR;
+#define ADC_LABEL_ENTRY(name) STRINGIFY(name),
+  static const char *const labels[] = { DT_FOREACH_NODELABEL(RBOS_ADC_NODE, ADC_LABEL_ENTRY) NULL };
+#undef ADC_LABEL_ENTRY
+  for (const char *const *name = labels; *name; ++name) {
+    if (strcmp(label, *name) == 0) {
+      *pin = RBOS_ADC_PIN;
+      return RBOS_OK;
+    }
+  }
+  return RBOS_INVALID_PIN;
 }
 
 enum rbos_status rbos_nrf_adc_pin_validate(void *context, uint32_t pin)

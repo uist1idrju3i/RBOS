@@ -31,11 +31,18 @@ static inline void irq_unlock(unsigned int key) { (void)key; }
             "zephyr/irq.h": """#define ISR_DIRECT_DECLARE(fn) static int fn(void)
 """,
             "zephyr/devicetree.h": """#define DT_NODELABEL(n) n
-#define DT_NODE_HAS_STATUS_OKAY(n) 0
+#define DT_CHILD(n,c) c
+#define DT_NODE_HAS_STATUS_OKAY_(n) DT_okay_##n
+#define DT_NODE_HAS_STATUS_OKAY(n) DT_NODE_HAS_STATUS_OKAY_(n)
+#define DT_okay_adc_ext0 1
+#define DT_okay_uart21 0
+#define DT_FOREACH_NODELABEL(n,F) F(n)
+#define STRINGIFY_(x) #x
+#define STRINGIFY(x) STRINGIFY_(x)
 #define DT_PROP_(n,p) DT_##n##_##p
 #define DT_PROP(n,p) DT_PROP_(n,p)
-#define DT_rbos_adc_pins_pin 44
-#define DT_rbos_adc_pins_ain 5
+#define DT_adc_ext0_pin 44
+#define DT_adc_ext0_ain 5
 #define DT_rbos_gpio_pins_port_pin_counts {7,16,11}
 """,
             "hal/nrf_gpio.h": """#ifndef TEST_NRF_GPIO_H
@@ -249,6 +256,9 @@ int main(void) {
   assert(rbos_nrf_adc_poll(0, 14, &out) == RBOS_IO_ERROR && !initialized);
 
   const struct rbos_adc_input external = { .kind = RBOS_ADC_EXTERNAL, .pin = 44 };
+  uint32_t resolved = 0;
+  assert(rbos_nrf_adc_pin_lookup(0, "adc_ext0", &resolved) == RBOS_OK && resolved == 44);
+  assert(rbos_nrf_adc_pin_lookup(0, "led1", &resolved) == RBOS_INVALID_PIN && resolved == 44);
   assert(rbos_nrf_adc_pin_validate(0, 37) == RBOS_INVALID_PIN);
   assert(rbos_nrf_adc_pin_validate(0, UINT32_MAX) == RBOS_INVALID_PIN);
   assert(rbos_nrf_adc_pin_validate(0, 43) == RBOS_RESERVED_PIN);

@@ -180,6 +180,16 @@ static enum rbos_status adc_pin_validate(void *context, uint32_t pin)
   return pin == 44 ? RBOS_OK : RBOS_RESERVED_PIN;
 }
 
+static enum rbos_status adc_pin_lookup(void *context, const char *label, uint32_t *pin)
+{
+  ++backend_calls;
+  (void)context;
+  if (!label || !pin) return RBOS_IO_ERROR;
+  if (strcmp(label, "adc_ext0") != 0) return RBOS_INVALID_PIN;
+  *pin = 44;
+  return RBOS_OK;
+}
+
 static enum rbos_status adc_start(void *context, struct rbos_adc_input input, uint32_t token)
 {
   ++backend_calls;
@@ -237,7 +247,7 @@ static struct rbos_backend backend = {
   .button_watch = button_watch, .button_unwatch = button_unwatch,
   .event_take = event_take, .event_stats = event_stats,
   .temperature_read = temperature_read, .uptime_ms = uptime_ms,
-  .adc_pin_validate = adc_pin_validate,
+  .adc_pin_lookup = adc_pin_lookup, .adc_pin_validate = adc_pin_validate,
   .adc_start = adc_start, .adc_poll = adc_poll, .adc_cancel = adc_cancel,
 };
 

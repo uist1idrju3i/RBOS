@@ -22,7 +22,8 @@ check_adc_error(ArgumentError) { ADC.new }
 check_adc_error(RuntimeError) { ADC.new(45) }
 check_adc_error(RuntimeError) { ADC.new("P1.11") }
 check_adc_error(ArgumentError) { ADC.new("P1.12\0") }
-check_adc_error(TypeError) { ADC.new(:p1_12) }
+check_adc_error(ArgumentError) { ADC.new(:p1_12) }
+check_adc_error(ArgumentError) { ADC.new(:led1) }
 check_adc_error(TypeError) { RBOSADCRequest.new }
 raise 'ADC invalid input reached backend' unless NativeFixture.adc_calls == before
 
@@ -40,7 +41,13 @@ adc = ADC.internal(:vdd, **{})
 before = NativeFixture.adc_calls
 external = ADC.new(44, **{})
 external_string = ADC.new("P1.12")
+external_label = ADC.new(:adc_ext0)
 raise 'ADC constructor started a measurement' unless NativeFixture.adc_calls == before
+[external, external_string, external_label].each do |input|
+  NativeFixture.adc_configure(1024, 0, 0, 0)
+  raise 'External ADC input did not read' unless input.read_raw == 1024
+  raise 'External ADC pin mapping' unless NativeFixture.adc_input == 3 && NativeFixture.adc_pin == 44
+end
 [-32768, -1, 0, 1, 4095, 32767].each do |raw|
   NativeFixture.adc_configure(raw, 0, 0, 0)
   raise 'External ADC signed raw' unless external.dup.read_raw == raw

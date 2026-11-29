@@ -254,7 +254,7 @@
       "methods": [
         "ADC.new"
       ],
-      "arguments": "DK の P1.12 のみ。Integer 44 または String P1.12。追加引数・未知 keyword は拒否。",
+      "arguments": "DK の P1.12 のみ。Integer 44、String P1.12、DT ノードラベル Symbol :adc_ext0。追加引数・未知 keyword は拒否。",
       "returns": "ADC。引数や pin の検査に応じて ArgumentError、TypeError、RangeError、RuntimeError。外部 ADC 非対応 backend は NotImplementedError。",
       "suites": [
         "adc"
