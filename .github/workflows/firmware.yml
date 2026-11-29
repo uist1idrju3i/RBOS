@@ -57,6 +57,13 @@ jobs:
           cache-workspace: 'true'
       - name: 最小 BM application で API・生成 DT・資源・IRQ を先に照合する
         run: tools/bm-build/preflight.sh "$BM_WORKSPACE" "$RUNNER_TEMP/bm-preflight"
+      - name: セクター回収を挟む ZMS の書き込みと削除を検査する
+        env:
+          ZEPHYR_TOOLCHAIN_VARIANT: host
+        run: |
+          cd "$BM_WORKSPACE"
+          west build --no-sysbuild -b native_sim/native/64 "$GITHUB_WORKSPACE/tools/bm-build/zms-regression" -d "$RUNNER_TEMP/bm-zms-regression"
+          timeout 30 "$RUNNER_TEMP/bm-zms-regression/zephyr/zephyr.exe"
 
   build:
     needs: [changes, preflight]
@@ -159,7 +166,11 @@ jobs:
         run: rm -f "$RUNNER_TEMP/keys/rbos-test-release.pem"
 
       - name: source・固定 SDK・image・map・IRQ・build log・鍵不在を照合する
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" --profile "$VARIANT" --revision "$GITHUB_SHA"
+        run: |
+          args=()
+          if [[ "$VARIANT" == debug ]]; then args+=(--expect-storage debug); fi
+          python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" \
+            --profile "$VARIANT" --revision "$GITHUB_SHA" "${args[@]}"
 
       - name: 構成の証拠を保存する
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -192,7 +203,7 @@ jobs:
           pattern: firmware-evidence-*-${{ github.sha }}
           path: ${{ runner.temp }}/evidence
       - name: 四構成の欠落を拒否し、同じ source・SDK・image 版を再照合する
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" | tee "$RUNNER_TEMP/firmware-verification.json"
+        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-storage debug | tee "$RUNNER_TEMP/firmware-verification.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware-verification-${{ github.sha }}
