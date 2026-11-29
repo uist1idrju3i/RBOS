@@ -92,3 +92,30 @@ ADC の取消し・idle 回収、Button の setup・再利用・通知、periphe
 | real_hardware | 実機手順の全項目に証拠がある | build 成功による代用 |
 
 checker は担当外の段階を `NOT_RUN` / `NOT_EVALUATED` とします。`check-p2-log.py` の診断が PASS でも、精度・stress・pool/stack・SDH 回復等を別途確認するため `real_hardware` は `INCOMPLETE` のままです。全体の受け入れは [P2 実機手順](p2-acceptance.md)で判断します。
+
+## DK 試験の証拠をまとめる
+
+試験ごとに使用した HEX、ソースの完全な commit SHA、書き込み前に記録した HEX の SHA-256、シリアルログを手元に保存します。試験名には機器の識別情報を使いません。ログ原本は公開せず、共有前に機密情報がないか確認します。
+
+試験一覧を次の形式で保存します。例は未実施の試験です。実施後は `inputs` に、`revision`、`image`、`image_sha256`、`log` を持つオブジェクトを入れます。パスは一覧ファイルを基準に指定します。
+
+```json
+{
+  "schema": 1,
+  "trials": [
+    {"id": "debug-boot", "kind": "selftest", "inputs": []},
+    {"id": "adc-reference", "kind": "p2", "inputs": []}
+  ]
+}
+```
+
+- `selftest`、`stress`、`oom` は既存の P1 判定を使います。stress は完全接続の負荷窓が合計300秒以上必要です。
+- `p2` は、必要に応じて試験項目の `limits` と `p1_12` に [P2 実機手順](p2-acceptance.md#log-の検査)の各 JSON オブジェクトを入れます。
+- `saturation` は一件、`retention` は seed、verify の順に二件の入力を指定します。それぞれ [A7 fixture の手順](a7-fixtures.md)に従います。
+- `wdt` は一つのログに複数回の app 起動と各起動の reset reason を記録し、2回目以降に watchdog のビット（DOG0 または DOG1）が出たかを検査します。これは [WDT fault の試験](../../firmware/README.md#wdt-fault-検査)の一部で、timeout の精度や reason の clear は別に確認します。
+
+```sh
+python3 tools/bm-build/check-dk-evidence.py trials.json > dk-report.json
+```
+
+結果には HEX とログの SHA-256、各試験の判定を記録します。入力が空の試験は `NOT_RUN` です。一覧にある全試験のログ検査が PASS なら終了値0、失敗・未実施・判定不足があれば1、ファイルを読めない場合や HEX の SHA-256 が一致しない場合は2です。ハッシュは指定したファイルの照合に使い、実際に書き込んだ image の証明にはなりません。実機受け入れはこの集約結果だけで完了としません。
