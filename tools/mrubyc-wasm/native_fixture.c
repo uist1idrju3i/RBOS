@@ -313,6 +313,15 @@ static void backend_calls(mrbc_vm *vm, mrbc_value v[], int argc)
 static void pwm_period(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_pwm_period()); }
 static void uart_baud(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_uart_baud()); }
 
+static void uart_clock(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t ms;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], -1, 1000, &ms)) return;
+  rbos_wasm_uart_clock(ms);
+  SET_NIL_RETURN();
+}
+
 static void uart_control(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t hold_tx, hold_close;
@@ -342,6 +351,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "pwm_control", pwm_control);
   mrbc_define_method(NULL, cls, "pwm_service", adc_service);
   mrbc_define_method(NULL, cls, "uart_baud", uart_baud);
+  mrbc_define_method(NULL, cls, "uart_clock", uart_clock);
   mrbc_define_method(NULL, cls, "uart_control", uart_control);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);

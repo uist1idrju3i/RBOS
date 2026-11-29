@@ -49,6 +49,16 @@ NativeFixture.uart_control(0, 0)
 raise 'UART cancelled TX leaked into RX' unless uart.bytes_available == 0
 uart.close
 
+uart = UART.new(30, timeout: 5)
+NativeFixture.uart_control(1, 0)
+NativeFixture.uart_clock(0)
+raise 'UART deadline fixture failed to queue data' unless uart.write('late') == 4
+$uart_read_waiting = true
+raise 'UART read consumed bytes at the deadline' unless uart.read(4) == ''
+raise 'UART late bytes disappeared' unless uart.read_nonblock(4) == 'late'
+NativeFixture.uart_clock(-1)
+uart.close
+
 $uart_worker_ready = true
 100.times do
   break if $old_uart

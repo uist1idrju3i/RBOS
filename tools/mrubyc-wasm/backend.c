@@ -167,11 +167,15 @@ static struct {
   int active, cancelling;
 } adc = { .raw = 1024 };
 
+static int32_t uart_fixture_clock = -1;
+
+void rbos_wasm_uart_clock(int32_t ms) { uart_fixture_clock = ms; }
+
 static uint32_t uptime_ms(void *context)
 {
   ++backend_calls;
   (void)context;
-  return (uint32_t)emscripten_get_now();
+  return uart_fixture_clock < 0 ? (uint32_t)emscripten_get_now() : (uint32_t)uart_fixture_clock;
 }
 
 static enum rbos_status adc_pin_validate(void *context, uint32_t pin)

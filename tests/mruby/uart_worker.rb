@@ -2,6 +2,9 @@ unless $old_uart
   sleep_ms(1) until $uart_unblock
   $uart_unblocked = true
   NativeFixture.uart_control(0, 0)
+  sleep_ms(1) until $uart_read_waiting
+  NativeFixture.uart_clock(5)
+  NativeFixture.uart_control(0, 0)
 end
 sleep_ms(1) until $uart_worker_ready
 Task.get.name = 'uart_worker'
