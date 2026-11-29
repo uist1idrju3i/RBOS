@@ -28,7 +28,8 @@ BUILD_ASSERT(DT_PROP(DT_NODELABEL(led0), pin) == 73 &&
 BUILD_ASSERT(DT_PROP(DT_ALIAS(sw0), active_low) && DT_PROP(DT_ALIAS(sw1), active_low) &&
              DT_PROP(DT_ALIAS(sw2), active_low) && DT_PROP(DT_ALIAS(sw3), active_low),
              "Unexpected Button polarity");
-BUILD_ASSERT(GPIOTE20_0_IRQn == 218 && GPIOTE30_0_IRQn == 268 &&
+BUILD_ASSERT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE20) + NRF_GPIOTE_IRQ_GROUP == 219 &&
+             NRFX_IRQ_NUMBER_GET(NRF_GPIOTE30) + NRF_GPIOTE_IRQ_GROUP == 269 &&
              NRFX_IRQ_NUMBER_GET(NRF_SAADC) == 213, "Unexpected peripheral IRQs");
 BUILD_ASSERT(IS_ENABLED(CONFIG_NRFX_GPIOTE20) && IS_ENABLED(CONFIG_NRFX_GPIOTE30) &&
              CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS == 4 && IS_ENABLED(CONFIG_NRFX_SAADC),
@@ -64,8 +65,8 @@ static nrf_saadc_value_t buffer[1];
 
 int main(void)
 {
-  BM_IRQ_DIRECT_CONNECT(GPIOTE20_0_IRQn, 7, preflight_gpiote20, 0);
-  BM_IRQ_DIRECT_CONNECT(GPIOTE30_0_IRQn, 7, preflight_gpiote30, 0);
+  BM_IRQ_DIRECT_CONNECT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE20) + NRF_GPIOTE_IRQ_GROUP, 7, preflight_gpiote20, 0);
+  BM_IRQ_DIRECT_CONNECT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE30) + NRF_GPIOTE_IRQ_GROUP, 7, preflight_gpiote30, 0);
   BM_IRQ_DIRECT_CONNECT(NRFX_IRQ_NUMBER_GET(NRF_SAADC), 7, preflight_saadc, 0);
   /* Link the audited SDK operations without running a hardware exercise. */
   if (exercise) {

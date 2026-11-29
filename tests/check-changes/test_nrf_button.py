@@ -40,6 +40,8 @@ void nrf_gpio_cfg_default(uint32_t);
 #define NRF_GPIO_PIN_PULLUP 1
 #define NRF_GPIOTE20 20
 #define NRF_GPIOTE30 30
+#define NRF_GPIOTE_IRQ_GROUP 1
+#define NRFX_IRQ_NUMBER_GET(n) ((n)==20?218:268)
 #define NRFX_GPIOTE_TRIGGER_TOGGLE 3
 typedef uint32_t nrfx_gpiote_pin_t;
 typedef int nrfx_gpiote_trigger_t;
@@ -76,7 +78,7 @@ static int (*vectors[2])(void);
 unsigned int irq_lock(void) { return lock_depth++; }
 void irq_unlock(unsigned int previous) { assert(lock_depth==previous+1); lock_depth=previous; }
 void connect_irq(unsigned int irq, int (*fn)(void)) {
-  assert(lock_depth && (irq==218 || irq==268)); vectors[irq==268]=fn;
+  assert(lock_depth && (irq==219 || irq==269)); vectors[irq==269]=fn;
 }
 NRF_GPIO_Type *nrf_gpio_pin_port_decode(uint32_t *pin) {
   unsigned int port=*pin/32; *pin%=32; return &ports[port];

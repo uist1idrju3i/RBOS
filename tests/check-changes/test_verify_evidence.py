@@ -77,7 +77,7 @@ def fixture(root, profile="debug"):
     image = bytearray(4096)
     struct.pack_into("<IIHHII", image, 0, 0x96F3B83D, 0, 512, 0, 3584, 0)
     struct.pack_into("<BBHI", image, 20, 0, 1, 4, 0)
-    for irq, pointer in ((213, 0xad01), (218, 0xad21), (268, 0xad41)):
+    for irq, pointer in ((213, 0xad01), (219, 0xad21), (269, 0xad41)):
         struct.pack_into("<I", image, 0x240 + irq * 4, pointer)
     (app / "zephyr.signed.bin").write_bytes(image)
     (root / "rbos-git.txt").write_text(REVISION + "\n")

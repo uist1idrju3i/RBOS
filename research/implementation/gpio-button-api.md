@@ -36,7 +36,7 @@ Button は MPIG 外の RBOS 拡張です。[RBS](../../sig/button.rbs)に以下�
 
 ## IRQ と bounded 配送
 
-P1 Button0..2 は GPIOTE20、P0 Button3 は GPIOTE30 を使い、watch ごとに IN channel を nrfx allocator から確保します。各 instance の IRQ0（218/268、NVIC priority7）を BM の直接割込みで接続します。PORT/SENSE の低精度 event と DPPI は使いません。unwatch は IRQ を serialize して trigger を止め、pin/handler と channel を解除します。
+P1 Button0..2 は GPIOTE20、P0 Button3 は GPIOTE30 を使い、watch ごとに IN channel を nrfx allocator から確保します。各 instance の IRQ1（219/269、NVIC priority7）を BM の直接割込みで接続します。PORT/SENSE の低精度 event と DPPI は使いません。unwatch は IRQ を serialize して trigger を止め、pin/handler と channel を解除します。
 
 callback は pin・物理値・generation を16件の固定 ring へ置くだけで、Ruby・割当て・参照カウント・task を操作しません。同一 pin **かつ generation** の未配送 event は最新レベルへまとめ、観測した callback 数を count に加算します。リングの満杯時は新着を drop して overflow を数えます。foreground は1回に最大16件を取り出し、4 watch の固定 mailbox へ配送します。count が INT_MAX を超える追加 batch は drop し、delivery_overflow を数えます。古い generation は破棄します。
 

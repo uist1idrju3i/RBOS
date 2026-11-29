@@ -15,7 +15,7 @@ verify_supervisor = runpy.run_path(str(HERE / 'check-supervisor.py'))['verify']
 verify_watchdog = runpy.run_path(str(HERE / 'check-watchdog.py'))['verify']
 verify_notices = runpy.run_path(str(HERE / 'third-party-notices.py'))['verify']
 PROFILES = ("debug", "release", "stress", "oom")
-IRQS = {213: "saadc_irq", 218: "button_irq20", 268: "button_irq30"}
+IRQS = {213: "saadc_irq", 219: "button_irq20", 269: "button_irq30"}
 HEX = r"0x[0-9a-fA-F]+"
 
 

@@ -80,8 +80,8 @@ enum rbos_status rbos_nrf_button_watch(void *context, uint32_t pin, uint32_t gen
   if (!nrfx_gpiote_init_check(instance)) {
     if (nrfx_gpiote_init(instance, 7)) { irq_unlock(key); return RBOS_IO_ERROR; }
   }
-  BM_IRQ_DIRECT_CONNECT(GPIOTE20_0_IRQn, 7, button_irq20, 0);
-  BM_IRQ_DIRECT_CONNECT(GPIOTE30_0_IRQn, 7, button_irq30, 0);
+  BM_IRQ_DIRECT_CONNECT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE20) + NRF_GPIOTE_IRQ_GROUP, 7, button_irq20, 0);
+  BM_IRQ_DIRECT_CONNECT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE30) + NRF_GPIOTE_IRQ_GROUP, 7, button_irq30, 0);
   uint8_t channel;
   if (nrfx_gpiote_channel_alloc(instance, &channel)) { irq_unlock(key); return RBOS_BUSY; }
   uint32_t local_pin = pin;
