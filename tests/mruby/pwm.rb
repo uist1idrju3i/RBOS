@@ -79,9 +79,19 @@ end
 raise 'PWM worker did not run' unless $old_pwm
 pwm_error(RuntimeError) { $old_pwm.duty(50) }
 worker = Task.get('pwm_worker')
+NativeFixture.pwm_control(1, 0)
 worker.terminate
 worker.rewind
 worker.run
+100.times do
+  break if $pwm_worker_busy
+  sleep_ms(1)
+end
+raise 'PWM restart did not report busy before stop' unless $pwm_worker_busy
+raise 'PWM output changed before stop' unless NativeFixture.pwm_period == 1000
+pwm_error(RuntimeError) { GPIO.write_at(:led3, 1) }
+NativeFixture.pwm_control(0, 0)
+$pwm_worker_retry = true
 100.times do
   break if $pwm_worker_restarted
   sleep_ms(1)
