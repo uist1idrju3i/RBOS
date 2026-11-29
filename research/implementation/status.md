@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | P0: 固定 SDK・署名・初回準備 | 実装済み | 対象外 | debug/release と再現性の[記録](retrospective-P0.md) | 承認済み P0 条件を達成。erase なしの初回準備と保持は未確認 |
 | P1: VM・tick・公平性・OOM | 実装済み | smoke・Mutex fault | debug/release の[比較](bm-build.md#p1-の-build-結果と-map-比較) | [旧版で承認済み closeout](retrospective-P1.md#新既定-image-の最終-dk-確認と-p1-完了判定)。PR #71 でも P1 自己検査 PASS を観測。現行版の BLE 負荷は未確認 |
-| P2: GPIO/Button・固定長 ring | 実装済み。既定の DT 許可リストは DK の LED/Button 計8本（LED0 は C 専用）。外部ヘッダは有効な pin を DT に追加して利用できる | [共有契約、IRQ adapter、寿命と overflow](gpio-button-api.md#検査と実機の境界) | PR #71 の debug で IRQ219/269 の vector を照合。外部ヘッダを追加した一般用途の構成は未確認 | PR #71 で P2 native setup と SW0〜SW3 の押下・解放を確認。外部ヘッダ、電位、IRQ latency・競合、飽和と負荷は未確認 |
+| P2: GPIO/Button・固定長 ring | 実装済み。既定の DT 許可リストは DK の LED/Button 計8本（LED0 は C 専用）。外部ヘッダの pin はノードラベル付きの有効な子ノード（status が `okay`）として許可リストに追加する | [共有契約、IRQ adapter、寿命と overflow](gpio-button-api.md#検査と実機の境界) | PR #71 の debug で IRQ219/269 の vector を照合。外部ヘッダを追加した一般用途の構成は未確認 | PR #71 で P2 native setup と SW0〜SW3 の押下・解放を確認。外部ヘッダ、電位、IRQ latency・競合、飽和と負荷は未確認 |
 | P2: ダイ温度・内部三電源 ADC | 実装済み | [契約・fake](api-contracts.json)、ADC の停止・回収 | PR #71 の debug で IRQ213 と Float 設定を照合 | PR #71 で211 sample の数値表示を確認。精度、校正、DMA/停止、BLE 負荷は未確認 |
 | P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
 | P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |

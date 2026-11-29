@@ -12,7 +12,7 @@ pin は `port*32+pin` の Integer、厳密な `P<port>.<pin>` の String、Devic
 
 BM board は元の GPIO/GPIOTE DT node を削除します。Zephyr GPIO driver は復活させず、[overlay](../../firmware/boards/bm_nrf54l15dk_nrf54l15_cpuapp_s115_softdevice_mcuboot.overlay)の `rbos,gpio-bank` を pin メタデータとして使います。文字列の `label` property ではなく node label を列挙します。既定の公開対象は LED1..3（42/71/46）と Button0..3（45/41/40/4）の7 pinだけです。0.2.0では LED0 を C の状態表示専用に予約し、`BOARD_PIN_LED_0` に解決する全 pin 形式の GPIO 操作と Button の取得を `RuntimeError: Pin is reserved` として hardware access 前に拒否します。その他の存在する pin も reserved とし、Integer/String にも適用します。UARTE20 の TX と HWFC 有効時の CTS は、メタデータに追加されても保護します。
 
-外部ヘッダの pin も、board 管理者が回路・所有者・console/clock/debug/reset/NFC 等の競合を確認し、DT の許可集合へ追加すれば使用できます。一般用途の外部ヘッダを追加した構成の BM build と実機動作は未確認です。[A7 飽和 fixture](a7-fixtures.md)の専用 pin 割り当ては一般用途の検証とは別です。この許可集合は P3 の task 別認可や native memory sandbox ではありません。
+外部ヘッダの pin も、board 管理者が回路・所有者・console/clock/debug/reset/NFC 等の競合を確認し、`rbos_gpio_pins` の下にノードラベル付きの有効な子ノード（status が `okay`）として追加すれば使用できます。ラベルのない子ノードは許可リストに入らず、Integer や String で物理 pin を指定しても使えません。一般用途の外部ヘッダを追加した構成の BM build と実機動作は未確認です。[A7 飽和 fixture](a7-fixtures.md)の専用 pin 割り当ては一般用途の検証とは別です。この許可集合は P3 の task 別認可や native memory sandbox ではありません。
 
 ## mode と共有状態
 
