@@ -110,14 +110,17 @@ def check_storage_arguments
 end
 
 check_storage_arguments
-host_argument_case("native-arg-328", ArgumentError, true) { RNG.bytes() }
-host_argument_case("native-arg-329", ArgumentError, true) { RNG.bytes(1, 2) }
-host_argument_case("native-arg-330", TypeError, true) { RNG.bytes(nil) }
-host_argument_case("native-arg-331", TypeError, true) { RNG.bytes("1") }
-host_argument_case("native-arg-332", RangeError, true) { RNG.bytes(-1) }
-host_argument_case("native-arg-333", RangeError, true) { RNG.bytes(257) }
-host_argument_case("native-arg-334", ArgumentError, true) { RNG.bytes(1, unexpected: nil) }
-host_argument_case("native-arg-335", TypeError, true) { RNG.new() }
+def check_rng_arguments
+  host_argument_case("native-arg-328", ArgumentError, true) { RNG.bytes() }
+  host_argument_case("native-arg-329", ArgumentError, true) { RNG.bytes(1, 2) }
+  host_argument_case("native-arg-330", TypeError, true) { RNG.bytes(nil) }
+  host_argument_case("native-arg-331", TypeError, true) { RNG.bytes("1") }
+  host_argument_case("native-arg-332", RangeError, true) { RNG.bytes(-1) }
+  host_argument_case("native-arg-333", RangeError, true) { RNG.bytes(257) }
+  host_argument_case("native-arg-334", ArgumentError, true) { RNG.bytes(1, unexpected: nil) }
+  host_argument_case("native-arg-335", TypeError, true) { RNG.new() }
+end
+check_rng_arguments
 
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
