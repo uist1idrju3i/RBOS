@@ -13,7 +13,7 @@ mruby/c の VM と rrt0 task scheduler を中核に、Nordic nRF54L15-DK 上で�
 **P1 は承認済み closeout 条件に対して完了です。** quantum 1 tick の新既定 image `ef8514585aa2` で、公平性を含む自己検査10項目と完全接続400.140059秒の stress が PASS しました。[最終実機証拠と判定の範囲](research/implementation/retrospective-P1.md#新既定-image-の最終-dk-確認と-p1-完了判定)と [checklist](research/implementation/checklist.md#p1-vm-と時間)に記録しています。
 P2 の GPIO/Button、`Temperature.read`、内部三電源の `ADC.internal` は実装済みです。[PR #71](https://github.com/uist1idrju3i/RBOS/pull/71) の debug image で P1/P2 の自己検査、SW0〜SW3 の押下・解放、温度と三電源の数値表示を確認しました。温度・電圧の精度、BLE 接続中の負荷試験、release 実機は未確認です。外部 pin ADC は未実装です。実装と検査の範囲は [実装・検証状況](research/implementation/status.md)を参照してください。
 
-GPIO の既定の DeviceTree 許可リストには DK の LED と Button が含まれます（LED0 は C 専用）。外部ヘッダの pin は、回路と資源の競合を確認してから [DeviceTree の許可リスト](research/implementation/gpio-button-api.md)にノードラベル付きの有効な子ノード（status が `okay`）として追加できます。
+GPIO の既定の DeviceTree 許可リストには DK の LED と Button が含まれます（LED0 は C 専用）。外部ヘッダの pin は、回路と資源の競合を確認してから [DeviceTree の許可リスト](research/implementation/gpio-button-api.md)にノードラベル付きの有効な子ノード（`status` は省略または `okay`）として追加できます。
 
 ## 目標/特徴
 

@@ -48,7 +48,7 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 
 - 利用者の決定により P1 から移管: peripheral を使い始める前に peripheral/DPPI/IRQ の完全な予約表を照合し、SDH 配送 model・SD RAM usage・BM queue 容量を SDK 仕様・設定・map・実測で確認する。
 
-- LED/Button/GPIO の許可 pin は DT メタデータで定め、C backend で解決します。既定のリストは DK の LED と Button で、LED0 は C 専用です。外部ヘッダの pin は回路と資源の競合を確認してから DT の許可リストにノードラベル付きの有効な子ノード（status が `okay`）として追加できます。[GPIO/Button 契約](gpio-button-api.md)には、物理値、caller-task 配送と generation/lease、検証済みの範囲を記載しています。
+- LED/Button/GPIO の許可 pin は DT メタデータで定め、C backend で解決します。既定のリストは DK の LED と Button で、LED0 は C 専用です。外部ヘッダの pin は回路と資源の競合を確認してから DT の許可リストにノードラベル付きの有効な子ノード（`status` は省略または `okay`）として追加できます。[GPIO/Button 契約](gpio-button-api.md)には、物理値、caller-task 配送と generation/lease、検証済みの範囲を記載しています。
 - ダイ温度の読み出しを native API として追加する。利用者承認により backend は S115 公式の `sd_temp_get` を使う。MPSL が TEMP を予約するため、旧案の nrfx_temp/register 直接操作は採用せず、TEMP IRQ215も app で接続しない。0.25°C単位の値を約50 µsの同期 API で取得する仕様で、換算・校正と精度条件、他 Ruby task・BLE/tick への影響を確認する。BM board は `&temp` を削除しており、DT 駆動や OpenBlink の [Zephyr sensor API による温度 HAL](https://github.com/OpenBlink/openblink-demo-mdbt50q-db-40/blob/d6efc07877ebac6bd55519b8458be4629bef80c3/src/drv/hal/die_temperature.c)は流用しない。
 - 温度 API の契約は、利用者承認済みの `Temperature.read`、Float °C、取得失敗時の RuntimeError と同期経路にする。[契約と実装・検査の境界](temperature-api.md)を参照する。実機の受け入れは未完了。
 - DVDD・AVDD・VDD の ADC 読み出しを追加する。nRF54L15 の SAADC 内部入力 `NRF_SAADC_INPUT_DVDD` / `NRF_SAADC_INPUT_AVDD` / `NRF_SAADC_INPUT_VDD` を使う。DVDD と AVDD は内部 0.9 V のデジタル／アナログ電源、VDD は主電源であり、外部 analog pin 三本の測定とは区別する。
