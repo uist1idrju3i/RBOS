@@ -3,6 +3,7 @@
 #include <emscripten.h>
 
 #include "backend.h"
+#include "rbos/ble.h"
 #include "rbos/gpio.h"
 #include "rbos/uart.h"
 #include "rbos/storage.h"
@@ -553,6 +554,73 @@ const uint8_t *rbos_wasm_nfc_ndef(uint16_t *size)
 
 void rbos_wasm_nfc_fail(bool failure) { nfc_failure = failure; }
 
+static struct {
+  uint8_t name[RBOS_BLE_NAME_MAX], manufacturer[RBOS_BLE_NAME_WITH_MANUFACTURER_BUDGET];
+  uint8_t value[RBOS_BLE_VALUE_MAX], sent[RBOS_BLE_VALUE_MAX];
+  uint8_t name_size, manufacturer_size, value_size, sent_size;
+  unsigned flags;
+  bool queued;
+} ble;
+
+void rbos_wasm_ble_control(unsigned flags)
+{
+  ble.flags = flags;
+  if (!(flags & 1) || (flags & 8)) ble.queued = false;
+}
+
+const uint8_t *rbos_wasm_ble_data(unsigned field, uint8_t *size)
+{
+  switch (field) {
+  case 0: *size = ble.name_size; return ble.name;
+  case 1: *size = ble.manufacturer_size; return ble.manufacturer;
+  case 2: *size = ble.value_size; return ble.value;
+  default: *size = ble.sent_size; return ble.sent;
+  }
+}
+
+static enum rbos_status ble_advertise(const uint8_t *name, uint8_t name_size,
+                                      const uint8_t *manufacturer, uint8_t manufacturer_size)
+{
+  ++backend_calls;
+  if (ble.flags & 4) return RBOS_IO_ERROR;
+  memcpy(ble.name, name, name_size);
+  if (manufacturer_size) memcpy(ble.manufacturer, manufacturer, manufacturer_size);
+  ble.name_size = name_size;
+  ble.manufacturer_size = manufacturer_size;
+  return RBOS_OK;
+}
+
+static enum rbos_status ble_close(void)
+{
+  ++backend_calls;
+  if (ble.flags & 4) return RBOS_IO_ERROR;
+  ble.name_size = ble.manufacturer_size = ble.value_size = 0;
+  return RBOS_OK;
+}
+
+static enum rbos_status ble_set_value(const uint8_t *value, uint8_t size)
+{
+  ++backend_calls;
+  if (ble.flags & 4) return RBOS_IO_ERROR;
+  memcpy(ble.value, value, size);
+  ble.value_size = size;
+  return RBOS_OK;
+}
+
+static bool ble_connected(void) { ++backend_calls; return (ble.flags & 1) != 0; }
+static bool ble_subscribed(void) { ++backend_calls; return (ble.flags & 3) == 3; }
+
+static enum rbos_status ble_notify(void)
+{
+  ++backend_calls;
+  if (ble.flags & 4) return RBOS_IO_ERROR;
+  if ((ble.flags & 3) != 3 || ble.queued || (ble.flags & 16)) return RBOS_BUSY;
+  memcpy(ble.sent, ble.value, ble.value_size);
+  ble.sent_size = ble.value_size;
+  ble.queued = true;
+  return RBOS_OK;
+}
+
 static struct rbos_backend backend = {
   .rng_bytes = rng_bytes,
   .monotonic_us = monotonic_us,
@@ -571,6 +639,9 @@ static struct rbos_backend backend = {
   .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
   .system_off = system_off,
   .nfc_start = nfc_start, .nfc_stop = nfc_stop,
+  .ble_advertise = ble_advertise, .ble_close = ble_close,
+  .ble_set_value = ble_set_value, .ble_notify = ble_notify,
+  .ble_connected = ble_connected, .ble_subscribed = ble_subscribed,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)

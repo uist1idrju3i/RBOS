@@ -78,6 +78,13 @@ struct rbos_backend {
   /* Borrow NDEF until successful stop. Failed start retains no payload. */
   enum rbos_status (*nfc_start)(void *context, const uint8_t *ndef, uint16_t size);
   enum rbos_status (*nfc_stop)(void *context);
+  enum rbos_status (*ble_advertise)(const uint8_t *name, uint8_t name_size,
+                                   const uint8_t *manufacturer, uint8_t manufacturer_size);
+  enum rbos_status (*ble_close)(void);
+  enum rbos_status (*ble_set_value)(const uint8_t *data, uint8_t size);
+  enum rbos_status (*ble_notify)(void);
+  bool (*ble_connected)(void);
+  bool (*ble_subscribed)(void);
 };
 
 #endif

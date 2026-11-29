@@ -10,6 +10,10 @@
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/clock.h"
+#if defined(CONFIG_RBOS_BLE)
+#include "ble_runtime.h"
+#include "ble_peripheral.h"
+#endif
 #if defined(CONFIG_RBOS_NFC)
 #include "../../src/platform/nrf/nfc.h"
 #endif
@@ -143,6 +147,14 @@ int main(void)
     int32_t temperature;
     (void)sd_temp_get(&temperature);
     (void)rbos_nrf_monotonic_us(NULL);
+#if defined(CONFIG_RBOS_BLE)
+    const uint8_t zero = 0;
+    (void)rbos_ble_init();
+    (void)rbos_nrf_ble_advertise((const uint8_t *)"RBOS", 4, NULL, 0);
+    (void)rbos_nrf_ble_set_value(&zero, 1);
+    (void)rbos_nrf_ble_notify();
+    (void)rbos_nrf_ble_close();
+#endif
 #if defined(CONFIG_RBOS_NFC)
     static const uint8_t ndef[] = {0xd1, 1, 4, 'U', 0, 'x', ':', 'a'};
     (void)rbos_nrf_nfc_start(NULL, ndef, sizeof(ndef));
