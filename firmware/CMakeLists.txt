@@ -5,6 +5,11 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(rbos)
 zephyr_include_directories(include)
 
+if(CONFIG_RBOS_STORAGE)
+  include(cmake/bm-zms.cmake)
+  rbos_patch_bm_zms()
+endif()
+
 if(NOT DEFINED SYSBUILD)
   message(FATAL_ERROR "This must be built with sysbuild.")
 endif()
