@@ -20,6 +20,7 @@ CONFIG = {
     "CONFIG_LOG_BACKEND_BM_UARTE": 1,
     "CONFIG_SHELL": 0,
     "CONFIG_NFC_T2T_NRFXLIB": 0,
+    "CONFIG_RBOS_NFC": 0,
     "CONFIG_NFC_T4T_NRFXLIB": 0,
     "CONFIG_RBOS_LOG_LEVEL": 3,
     "CONFIG_RBOS_SERVICE_INTERVAL_MS": 10,
@@ -120,6 +121,10 @@ class ResourceTests(unittest.TestCase):
 
     def test_larger_heap_is_allowed(self):
         result = self.compile(config={"CONFIG_BM_SCHEDULER_BUF_SIZE": 1024})
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_nfc_requires_rbos_opt_in(self):
+        result = self.compile(config={"CONFIG_NFC_T2T_NRFXLIB": 1, "CONFIG_RBOS_NFC": 1})
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_grtc_conflicts(self):

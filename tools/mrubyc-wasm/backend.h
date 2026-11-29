@@ -9,6 +9,8 @@ void rbos_wasm_rng_fail(bool fail);
 void rbos_wasm_clock_set_us(uint64_t us);
 void rbos_wasm_system_off_busy(bool busy);
 unsigned int rbos_wasm_system_off_requests(void);
+const uint8_t *rbos_wasm_nfc_ndef(uint16_t *size);
+void rbos_wasm_nfc_fail(bool failure);
 uint32_t rbos_wasm_uart_baud(void);
 void rbos_wasm_uart_clock(int32_t ms);
 

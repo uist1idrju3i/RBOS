@@ -10,6 +10,9 @@
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/clock.h"
+#if defined(CONFIG_RBOS_NFC)
+#include "../../src/platform/nrf/nfc.h"
+#endif
 #if defined(CONFIG_RBOS_SYSTEM_OFF)
 #include "../../src/platform/nrf/power.h"
 #endif
@@ -86,7 +89,8 @@ BUILD_ASSERT((NRFX_DPPI00_CHANNELS_USED & SD_DPPIC00_CHANNELS_USED) == SD_DPPIC0
                  (SD_PPIB00_CHANNELS_USED | SD_PPIB10_CHANNELS_USED) &&
              (NRFX_PPIB_INTERCONNECT_11_21_CHANNELS_USED & (SD_PPIB11_CHANNELS_USED | SD_PPIB21_CHANNELS_USED)) ==
                  (SD_PPIB11_CHANNELS_USED | SD_PPIB21_CHANNELS_USED), "Missing SoftDevice reservations");
-BUILD_ASSERT(!IS_ENABLED(CONFIG_NFC_T2T_NRFXLIB) && !IS_ENABLED(CONFIG_NFC_T4T_NRFXLIB) &&
+BUILD_ASSERT((IS_ENABLED(CONFIG_NFC_T2T_NRFXLIB) == IS_ENABLED(CONFIG_RBOS_NFC)) &&
+             !IS_ENABLED(CONFIG_NFC_T4T_NRFXLIB) && !DT_NODE_EXISTS(DT_NODELABEL(nfct)) &&
              BM_IRQ_OFFSET == 2 && __NVIC_PRIO_BITS == 3 &&
              CONFIG_ZERO_LATENCY_LEVELS == 1 && CONFIG_BM_TIMER_IRQ_PRIO >= 2 &&
              CONFIG_BM_TIMER_IRQ_PRIO <= 7 && CONFIG_LOG_BACKEND_BM_UARTE_IRQ_PRIO >= 2 &&
@@ -139,6 +143,11 @@ int main(void)
     int32_t temperature;
     (void)sd_temp_get(&temperature);
     (void)rbos_nrf_monotonic_us(NULL);
+#if defined(CONFIG_RBOS_NFC)
+    static const uint8_t ndef[] = {0xd1, 1, 4, 'U', 0, 'x', ':', 'a'};
+    (void)rbos_nrf_nfc_start(NULL, ndef, sizeof(ndef));
+    (void)rbos_nrf_nfc_stop(NULL);
+#endif
     uint8_t random;
     (void)psa_generate_random(&random, sizeof(random));
     (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);

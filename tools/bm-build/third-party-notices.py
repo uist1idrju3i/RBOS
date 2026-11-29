@@ -64,6 +64,8 @@ def classify(member, image, mrubyc_objects):
         return "mrubyc" if member.split("(")[1][:-1] in mrubyc_objects else None
     if member.startswith("zephyr/"):
         return "zephyr"
+    if Path(member.split("(")[0]).name == "libnfc_t2t.a":
+        return "nrfxlib-nfc"
     for prefix, component in (("modules/hal_nordic/", "nrfx"), ("modules/mcuboot/", "mcuboot"),
                               ("modules/nrf-bm/", "sdk-nrf-bm"), ("modules/zcbor/", "zcbor")):
         if member.startswith(prefix):

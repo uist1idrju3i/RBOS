@@ -17,6 +17,7 @@ endif()
 
 target_sources(app PRIVATE ../src/platform/nrf/clock.c)
 target_sources_ifdef(CONFIG_RBOS_SYSTEM_OFF app PRIVATE ../src/platform/nrf/power.c)
+target_sources_ifdef(CONFIG_RBOS_NFC app PRIVATE ../src/platform/nrf/nfc.c)
 zephyr_get(RBOS_PREFLIGHT SYSBUILD LOCAL)
 if(RBOS_PREFLIGHT)
   target_include_directories(app PRIVATE ../include)

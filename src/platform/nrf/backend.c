@@ -7,6 +7,9 @@
 #include <zephyr/sys/util.h>
 #include "backend.h"
 #include "clock.h"
+#if defined(CONFIG_RBOS_NFC)
+#include "nfc.h"
+#endif
 #if defined(CONFIG_RBOS_SYSTEM_OFF)
 #include "power.h"
 #endif
@@ -68,6 +71,9 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .temperature_read = temperature_read,
     .rng_bytes = rng_bytes,
     .monotonic_us = rbos_nrf_monotonic_us,
+#if defined(CONFIG_RBOS_NFC)
+    .nfc_start = rbos_nrf_nfc_start, .nfc_stop = rbos_nrf_nfc_stop,
+#endif
 #if defined(CONFIG_RBOS_SYSTEM_OFF)
     .system_off = rbos_nrf_system_off,
 #endif
