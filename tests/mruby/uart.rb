@@ -53,18 +53,6 @@ NativeFixture.uart_control(0, 0)
 raise 'UART cancelled TX leaked into RX' unless uart.bytes_available == 0
 uart.close
 
-[4, 6].each do |arrival|
-  uart = UART.new(30, timeout: 5)
-  NativeFixture.uart_control(1, 0)
-  NativeFixture.uart_clock(0)
-  raise 'UART deadline fixture failed to queue data' unless uart.write('bytes!') == 6
-  $uart_arrival = arrival
-  raise 'UART read missed bytes buffered at the final sample' unless uart.read(5) == 'bytes'
-  raise 'UART read consumed beyond its requested count' unless uart.read_nonblock(1) == '!'
-  NativeFixture.uart_clock(-1)
-  uart.close
-end
-
 $uart_worker_ready = true
 100.times do
   break if $old_uart
@@ -100,4 +88,28 @@ NativeFixture.uart_control(0, 0)
 uart = UART.new(30)
 raise 'UART retained stale data across owners' unless uart.bytes_available == 0
 uart.close
+
+class UART
+  def sleep_ms(ms)
+    $uart_sleeps += 1
+    raise 'UART kept waiting after the final sample' unless $uart_sleeps == 1
+    NativeFixture.uart_clock($uart_arrival)
+    NativeFixture.uart_control(0, 0)
+    NativeFixture.uart_clock(5) if $uart_arrival < 5
+  end
+end
+
+[4, 6].each do |arrival|
+  uart = UART.new(30, timeout: 5)
+  NativeFixture.uart_control(1, 0)
+  NativeFixture.uart_clock(0)
+  raise 'UART deadline fixture failed to queue data' unless uart.write('bytes!') == 6
+  $uart_arrival = arrival
+  $uart_sleeps = 0
+  raise 'UART read missed bytes buffered at the final sample' unless uart.read(5) == 'bytes'
+  raise 'UART read did not wait for the test input' unless $uart_sleeps == 1
+  raise 'UART read consumed beyond its requested count' unless uart.read_nonblock(1) == '!'
+  NativeFixture.uart_clock(-1)
+  uart.close
+end
 puts 'PASS: UART binary transfers, timeouts and task ownership'

@@ -2,12 +2,6 @@ unless $old_uart
   sleep_ms(1) until $uart_unblock
   $uart_unblocked = true
   NativeFixture.uart_control(0, 0)
-  [4, 6].each do |arrival|
-    sleep_ms(1) until $uart_arrival == arrival
-    NativeFixture.uart_clock(arrival)
-    NativeFixture.uart_control(0, 0)
-    NativeFixture.uart_clock(5) if arrival < 5
-  end
 end
 sleep_ms(1) until $uart_worker_ready
 Task.get.name = 'uart_worker'
