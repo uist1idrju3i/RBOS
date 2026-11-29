@@ -109,7 +109,7 @@ def modules(text, manifest=None):
     return result
 
 
-def configuration(text, profile, expect_storage=False):
+def configuration(text, profile, expect_system_off=None, *, expect_storage=False):
     values = {}
     for line in text.splitlines():
         if line.startswith("CONFIG_") and "=" in line:
@@ -134,6 +134,8 @@ def configuration(text, profile, expect_storage=False):
     if expect_storage:
         required["CONFIG_BM_STORAGE_BACKEND_SD"] = "y"
         required["CONFIG_RBOS_RETENTION_FIXTURE"] = "n"
+    if expect_system_off is not None:
+        required["CONFIG_RBOS_SYSTEM_OFF"] = "y" if profile == expect_system_off else "n"
     for setting, expected in required.items():
         require(values.get(setting, "n") == expected, "Unexpected configuration: " + setting)
     for key, expected_profile in (("CONFIG_RBOS_TEST_PROFILE_STRESS", "stress"),
@@ -159,7 +161,7 @@ def log_sizes(text):
 
 
 def verify(root, revision, version, profile, expected_modules, baseline=None, expected_sizes=None,
-           *, expect_storage=False):
+           expect_system_off=None, *, expect_storage=False):
     count = checksums(root)
     require((root / "rbos-git.txt").read_text().splitlines() == [revision],
             "Source revision mismatch or dirty source tree")
@@ -167,7 +169,8 @@ def verify(root, revision, version, profile, expected_modules, baseline=None, ex
     require(actual == expected_modules, "Fixed west module paths/revisions mismatch")
     app = root / "firmware/zephyr"
     bytecode = verify_bytecode(root / "firmware/bytecode", revision, profile)
-    config = configuration((app / ".config").read_text(), profile, expect_storage)
+    config = configuration((app / ".config").read_text(), profile, expect_system_off,
+                           expect_storage=expect_storage)
     mapping = (app / "zephyr.map").read_text()
     sizes = map_sizes(mapping)
     image = (app / "zephyr.signed.bin").read_bytes()
@@ -229,6 +232,8 @@ def main(argv=None):
     parser.add_argument("--modules", type=Path, default=HERE / "modules.txt")
     parser.add_argument("--baseline", type=Path, help="Verified checksums and map delta, not hardware evidence")
     parser.add_argument("--expected-sizes", type=Path, help="JSON: profile -> memory key -> bytes")
+    parser.add_argument("--expect-system-off", choices=PROFILES,
+                        help="Require System OFF in this profile only")
     args = parser.parse_args(argv)
     if args.profile and any(profile != args.profile for profile in args.expect_storage):
         parser.error("--expect-storage must match --profile")
@@ -254,7 +259,7 @@ def main(argv=None):
             if args.expected_sizes:
                 require(profile in expected_sizes, "Missing expected sizes for profile: " + profile)
             results[profile] = verify(root, args.revision, version, profile, expected_modules,
-                                      baseline, expected_sizes.get(profile),
+                                      baseline, expected_sizes.get(profile), args.expect_system_off,
                                       expect_storage=profile in args.expect_storage)
         report = {"status": "PASS", "profiles": results,
                   "completion": {"implementation": "NOT_EVALUATED", "host_wasm": "NOT_EVALUATED",

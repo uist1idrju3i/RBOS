@@ -12,6 +12,8 @@ static struct { uint32_t mode, level; } gpio[96];
 static enum rbos_status gpio_status;
 static unsigned int gpio_calls;
 static unsigned int backend_calls;
+static bool system_off_busy;
+static unsigned int system_off_requests;
 static uint32_t watched[96];
 static struct rbos_event_queue events;
 
@@ -474,6 +476,18 @@ static enum rbos_status rng_bytes(void *context, uint8_t *data, uint16_t size)
   return RBOS_OK;
 }
 
+static enum rbos_status system_off(void *context)
+{
+  (void)context;
+  ++backend_calls;
+  if (system_off_busy) return RBOS_BUSY;
+  ++system_off_requests;
+  return RBOS_OK;
+}
+
+void rbos_wasm_system_off_busy(bool busy) { system_off_busy = busy; }
+unsigned int rbos_wasm_system_off_requests(void) { return system_off_requests; }
+
 static struct rbos_backend backend = {
   .rng_bytes = rng_bytes,
   .monotonic_us = monotonic_us,
@@ -489,6 +503,7 @@ static struct rbos_backend backend = {
   .uart_tx = uart_tx, .uart_tx_status = uart_tx_status, .uart_tx_cancel = uart_tx_cancel,
   .uart_close = uart_close,
   .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
+  .system_off = system_off,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)

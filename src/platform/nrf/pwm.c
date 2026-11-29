@@ -11,6 +11,11 @@ static struct {
 
 static uint16_t dma_value __aligned(4);
 
+bool rbos_nrf_pwm_busy(void)
+{
+  return output.running || output.stopping;
+}
+
 enum rbos_status rbos_nrf_pwm_validate(void *context, uint32_t pin)
 {
   (void)context;

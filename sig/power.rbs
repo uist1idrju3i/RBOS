@@ -1,0 +1,3 @@
+class Power
+  def self.system_off: (wake: :button1) -> nil
+end

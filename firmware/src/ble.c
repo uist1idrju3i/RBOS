@@ -79,6 +79,11 @@ static void on_adv_event(struct ble_adv *adv, const struct ble_adv_evt *evt)
 	if (evt->evt_type == BLE_ADV_EVT_ERROR) LOG_ERR("Advertising error %#x", evt->error.reason);
 }
 
+uint32_t rbos_ble_stop_advertising(void)
+{
+	return ble_adv_stop(&advertising);
+}
+
 int rbos_ble_init(void)
 {
 	int err = nrf_sdh_enable_request();

@@ -5,6 +5,7 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "Power.new": "インスタンス作成を拒否する。",
     "Clock.new": "インスタンス作成を拒否する。",
     "RNG.new": "インスタンス作成を拒否する。",
     "Storage.new": "インスタンス作成を拒否する。",
@@ -18,6 +19,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "Power": {
+      "keywords": "必須の wake: :button1 のみ。他の keyword は拒否する。",
+      "effects": "BLE とタイマーを停止し、Button 1 の押下で再起動する System OFF に入る。",
+      "waiting": "処理中の storage・DFU や使用中の DMA を待たず拒否する。",
+      "busy": "使用中または権限なしは RuntimeError。無効構成は NotImplementedError。",
+      "cancellation": "受理後の取り消しはできない。",
+      "cleanup": "拒否時は wake の SENSE を設定しない。受理後は Ruby に戻らない。",
+      "reuse": "拒否後は再試行できる。受理後は起床時に新規起動する。",
+      "abnormal": ["power-input", "power-busy", "power-permission"],
+      "lifetime": ["power-fake-return"],
+      "hardware": ["System OFF の電流、Button wake、OFF reset reason、BLE・storage・WDT30 との連携"]
+    },
     "Clock": {
       "keywords": "指定できない。引数エラーでは時計を読まない。",
       "effects": "既存の GRTC を読み取る。時刻設定、割り込み、資源予約は行わない。",
@@ -161,6 +174,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "Power",
+      "methods": ["Power.system_off"],
+      "arguments": "位置引数なし。必須 keyword wake: :button1。",
+      "returns": "実機では成功時に戻らない。Wasm fake は受理を記録し nil を返す。",
+      "suites": ["power", "argument_matrix"]
+    },
     {
       "class": "Clock",
       "methods": ["Clock.monotonic_ms", "Clock.monotonic_us"],
@@ -435,6 +455,10 @@
     }
   ],
   "cases": [
+    {"id":"power-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-350"},
+    {"id":"power-busy","scope":"host_wasm","file":"tests/mruby/power.rb","marker":"Busy request was recorded"},
+    {"id":"power-permission","scope":"host_wasm","file":"tests/mruby/power_worker.rb","marker":"Unauthorized System OFF reached backend"},
+    {"id":"power-fake-return","scope":"host_wasm","file":"tests/mruby/power.rb","marker":"System OFF fake recorded an unexpected request count"},
     {"id":"clock-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-339"},
     {"id":"clock-repeat","scope":"host_wasm","file":"tests/mruby/clock.rb","marker":"Clock reading changed a frozen counter"},
     {"id":"rng-failure","scope":"host_wasm","file":"tests/mruby/rng.rb","marker":"RNG failure returned bytes"},
@@ -631,6 +655,12 @@
       "required_pass": ["PASS: Clock millisecond floor and wide microsecond precision"]
     },
     {
+      "name": "power",
+      "bytecode": ["power", "power_worker"],
+      "required_pass": ["PASS: System OFF busy rejection and fake return",
+                        "PASS: System OFF denied to another task without backend access"]
+    },
+    {
       "name": "storage",
       "bytecode": ["storage"],
       "required_pass": ["PASS: Storage async writes, recovery and binary values"]
@@ -676,6 +706,7 @@
       ],
       "required_pass": [
         "PASS: P2 diagnostic task repeated samples and cleanup",
+        "PASS: P2 diagnostic skips only the System OFF wake Button",
         "PASS: P2 native setup"
       ]
     },

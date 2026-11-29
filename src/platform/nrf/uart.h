@@ -11,4 +11,5 @@ enum rbos_status rbos_nrf_uart_tx_status(void *context);
 void rbos_nrf_uart_tx_cancel(void *context);
 bool rbos_nrf_uart_close(void *context);
 
+bool rbos_nrf_uart_busy(void);
 #endif

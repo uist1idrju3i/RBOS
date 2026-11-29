@@ -168,6 +168,17 @@ class VerifyEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_STORAGE"):
             self.verify(expect_storage=True)
 
+    def test_system_off_matches_expected_profile(self):
+        setting = "CONFIG_RBOS_SYSTEM_OFF"
+        config = self.root / "firmware/zephyr/.config"
+        with self.assertRaisesRegex(ValueError, setting):
+            self.verify(expect_system_off="debug")
+        config.write_text(config.read_text() + setting + "=y\n")
+        rehash(self.root)
+        self.verify(expect_system_off="debug")
+        with self.assertRaisesRegex(ValueError, setting):
+            self.verify(expect_system_off="release")
+
     def test_disabled_booleans_may_be_omitted_but_required_values_may_not(self):
         exercise = "CONFIG_RBOS_PERIPHERAL_EXERCISE"
         base = CONFIG.replace(exercise + "=y\n", "")
@@ -258,6 +269,34 @@ class VerifyEvidenceTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             self.assertEqual(verifier.main(args), 0)
         self.assertEqual(json.loads(output.getvalue())["completion"]["real_hardware"], "NOT_RUN")
-        (base / ("firmware-evidence-oom-" + REVISION) / "build.log").unlink()
+
+        debug = base / ("firmware-evidence-debug-" + REVISION)
+        config = debug / "firmware/zephyr/.config"
+        original = config.read_text()
+        enabled = original.replace("# CONFIG_BM_ZMS is not set", "CONFIG_BM_ZMS=y")
+        enabled += ("CONFIG_RBOS_STORAGE=y\nCONFIG_BM_ZMS_DATA_CRC=y\n"
+                    "CONFIG_BM_STORAGE_BACKEND_SD=y\nCONFIG_RBOS_SYSTEM_OFF=y\n")
+        expectations = args + ["--expect-storage", "debug", "--expect-system-off", "debug"]
+        config.write_text(enabled)
+        rehash(debug)
         with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verifier.main(expectations), 0)
+        for setting in ("CONFIG_RBOS_STORAGE", "CONFIG_RBOS_SYSTEM_OFF"):
+            with self.subTest(disabled=setting):
+                config.write_text(enabled.replace(setting + "=y\n", "# " + setting + " is not set\n"))
+                rehash(debug)
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(verifier.main(expectations), 1)
+                self.assertIn(setting, json.loads(output.getvalue())["error"])
+        config.write_text(original)
+        rehash(debug)
+
+        oom = base / ("firmware-evidence-oom-" + REVISION)
+        missing_log = oom / "build.log"
+        missing_log.unlink()
+        rehash(oom)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
             self.assertEqual(verifier.main(args), 1)
+        self.assertIn(f"No such file or directory: '{missing_log}'", json.loads(output.getvalue())["error"])

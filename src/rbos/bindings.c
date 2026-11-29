@@ -7,6 +7,7 @@
 #include "rbos/storage.h"
 #include "rbos/rng.h"
 #include "rbos/clock.h"
+#include "rbos/power.h"
 
 static const struct rbos_backend *device;
 static mrbc_func_t task_run;
@@ -55,6 +56,7 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_storage_define(backend);
   rbos_rng_define(backend);
   rbos_clock_define(backend);
+  rbos_power_define(backend);
   mrbc_class *task = mrbc_get_class_by_name("Task");
   mrbc_method run;
   if (task && mrbc_find_method(&run, task, mrbc_str_to_symid("run")) &&

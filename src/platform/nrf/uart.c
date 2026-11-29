@@ -188,6 +188,11 @@ void rbos_nrf_uart_tx_cancel(void *context)
   irq_unlock(key);
 }
 
+bool rbos_nrf_uart_busy(void)
+{
+  return uart.open;
+}
+
 bool rbos_nrf_uart_close(void *context)
 {
   (void)context;

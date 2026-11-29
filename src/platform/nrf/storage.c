@@ -48,6 +48,11 @@ void rbos_nrf_storage_start(void)
   if (bm_zms_mount(&fs, &config) < 0) atomic_set(&state, RBOS_IO_ERROR);
 }
 
+bool rbos_nrf_storage_busy(void)
+{
+  return atomic_get(&state) == RBOS_PENDING || bm_storage_is_busy(&fs.zms_bm_storage);
+}
+
 enum rbos_status rbos_nrf_storage_status(void *context)
 {
   (void)context;

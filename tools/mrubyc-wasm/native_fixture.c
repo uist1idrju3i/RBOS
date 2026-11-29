@@ -370,6 +370,21 @@ static void pwm_control(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_NIL_RETURN();
 }
 
+static void power_busy(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t busy;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &busy)) return;
+  rbos_wasm_system_off_busy(busy);
+  SET_NIL_RETURN();
+}
+
+static void power_requests(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  SET_INT_RETURN(rbos_wasm_system_off_requests());
+}
+
 void rbos_wasm_native_fixture_define(void)
 {
   mrbc_class *cls = mrbc_define_class(NULL, "NativeFixture", NULL);
@@ -384,6 +399,8 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "storage_control", storage_control);
   mrbc_define_method(NULL, cls, "rng_fail", rng_fail);
   mrbc_define_method(NULL, cls, "clock_set_us", clock_set_us);
+  mrbc_define_method(NULL, cls, "power_busy", power_busy);
+  mrbc_define_method(NULL, cls, "power_requests", power_requests);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);

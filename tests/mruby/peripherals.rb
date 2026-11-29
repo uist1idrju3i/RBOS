@@ -49,3 +49,21 @@ end
   raise 'P2 diagnostic termination leaked watch' unless NativeFixture.button_generation(pin) == 0
 end
 puts 'PASS: P2 diagnostic task repeated samples and cleanup'
+
+$rbos_system_off_enabled = true
+NativeFixture.peripherals_spawn
+begin
+  deadline = NativeFixture.adc_time + 1000
+  while NativeFixture.button_generation(4) == 0
+    raise 'P2 diagnostic setup timeout with System OFF' if NativeFixture.adc_time > deadline
+    sleep_ms(1)
+  end
+  raise 'P2 diagnostic watched the wake Button' unless NativeFixture.button_generation(41) == 0
+  [45, 40, 4].each do |pin|
+    raise 'P2 diagnostic omitted an unreserved Button' if NativeFixture.button_generation(pin) == 0
+  end
+ensure
+  NativeFixture.peripherals_delete
+  NativeFixture.adc_service
+end
+puts 'PASS: P2 diagnostic skips only the System OFF wake Button'

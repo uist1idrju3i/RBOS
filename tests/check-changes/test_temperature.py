@@ -164,6 +164,7 @@ void rbos_uart_service(void) {}
 void rbos_storage_define(const struct rbos_backend *backend) {}
 void rbos_rng_define(const struct rbos_backend *backend) {}
 void rbos_clock_define(const struct rbos_backend *backend) {}
+void rbos_power_define(const struct rbos_backend *backend) {}
 static int calls;
 static mrbc_class cls;
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {
