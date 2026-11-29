@@ -11,6 +11,10 @@ config RBOS_BLE_NAME_PREFIX
 	  Names must fit legacy advertising with the three-byte Flags field.
 	  Empty or overlong prefixes are rejected during BLE initialization.
 
+config RBOS_BLE
+	bool "Ruby advertising and read/notify GATT service"
+	depends on SOFTDEVICE_S115 && NRF_SDH_BLE_VS_UUID_COUNT >= 3
+
 config RBOS_WDT
 	bool "Foreground progress watchdog"
 	default y
@@ -40,6 +44,20 @@ config RBOS_GPIO
 	bool "RBOS board GPIO and Button API"
 	default y
 
+config RBOS_SYSTEM_OFF
+	bool "Allow the embedded system task to enter System OFF"
+	depends on RBOS_GPIO && NRF_SDH_DISPATCH_MODEL_SCHED
+	select POWEROFF
+	select REBOOT
+
+config RBOS_NFC
+	bool "Use NFCT as a read-only NFC Type 2 Tag"
+	depends on SOFTDEVICE_S115 && NFC_T2T_NRFXLIB
+
+config RBOS_UART
+	bool "Reserve UARTE30 and P0.00/P0.01 for the application UART"
+	depends on NRFX_UARTE
+
 config RBOS_PERIPHERAL_EXERCISE
 	bool "Run the P2 LED/Button diagnostic task after selftests"
 	default y
@@ -51,6 +69,12 @@ config RBOS_SATURATION_FIXTURE
 	select NRFX_TIMER
 	select NRFX_GPPI
 	default n
+
+config RBOS_STORAGE
+	bool "RBOS product key-value storage"
+	depends on SOFTDEVICE_S115
+	select BM_ZMS
+	select BM_ZMS_DATA_CRC
 
 config RBOS_RETENTION_FIXTURE
 	bool "A7 storage0 retention fixture"

@@ -1,0 +1,7 @@
+description: RBOS single PWM output metadata
+compatible: "rbos,pwm-output"
+
+properties:
+  output:
+    type: phandle
+    required: true

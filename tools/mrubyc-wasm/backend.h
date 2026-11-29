@@ -3,11 +3,29 @@
 
 #include "rbos/backend.h"
 
+void rbos_wasm_uart_control(bool hold_tx, bool hold_close);
+void rbos_wasm_storage_control(int action);
+void rbos_wasm_rng_fail(bool fail);
+void rbos_wasm_clock_set_us(uint64_t us);
+void rbos_wasm_system_off_busy(bool busy);
+unsigned int rbos_wasm_system_off_requests(void);
+const uint8_t *rbos_wasm_nfc_ndef(uint16_t *size);
+void rbos_wasm_nfc_fail(bool failure);
+void rbos_wasm_ble_control(unsigned flags);
+const uint8_t *rbos_wasm_ble_data(unsigned field, uint8_t *size);
+uint32_t rbos_wasm_uart_baud(void);
+void rbos_wasm_uart_clock(int32_t ms);
+
+uint16_t rbos_wasm_pwm_period(void);
+uint16_t rbos_wasm_pwm_pulse(void);
+void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status);
+
 const struct rbos_backend *rbos_wasm_backend(void);
 unsigned int rbos_wasm_backend_calls(void);
 void rbos_wasm_gpio_status(enum rbos_status status);
 unsigned int rbos_wasm_gpio_calls(void);
 void rbos_wasm_gpio_level(uint32_t pin, uint32_t level);
+void rbos_wasm_gpio_edge(uint32_t level, uint32_t ms);
 uint32_t rbos_wasm_gpio_mode(uint32_t pin);
 uint32_t rbos_wasm_button_generation(uint32_t pin);
 void rbos_wasm_button_edge(uint32_t pin, uint32_t level, uint32_t generation);

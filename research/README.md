@@ -31,6 +31,18 @@ GPIO/Button: [物理 pin・mode・foreground 配送・寿命と検査の境界](
 
 P2 の残る [実機受け入れ手順と log 検査](implementation/p2-acceptance.md)。flash 承認、事前の許容区間、Button、反復測定、SD RAM/queue と5分 stress の証拠を分けて確認します。
 
+[PWM の使い方と対応範囲](implementation/pwm-api.md)に、LED3 の制御と GPIO との排他を記載しました。
+[UART の使い方と対応範囲](implementation/uart-api.md)に、UARTE30 の pin と DK のループバック手順を記載しました。
+
+[製品設定の保存](implementation/storage-api.md)に、Ruby API、RRAM の配置、DFU 後の保持条件を記載しました。
+[乱数取得](implementation/rng-api.md)に、Ruby API と CRACEN を利用する条件を記載しました。
+[単調時刻](implementation/clock-api.md)に、時計の分解能と既存の task 待機との使い分けを記載しました。
+
+[System OFF](implementation/system-off-api.md)に、Button 1 による復帰と停止を拒否する条件を記載しました。
+
+[NFC Type 2 タグ](implementation/nfc-api.md)に、Ruby API、アンテナの予約、設定とライセンスを記載しました。
+[BLE 広告と GATT](implementation/ble-api.md)に、Ruby API、通知の上限と MCUmgr との共存条件を記載しました。
+
 P2 の [開発・証拠検査](implementation/development-gates.md)では、BM preflight、[API 契約・試験在庫](implementation/api-contracts.json)、四構成の成果物 verifier、期限付きの条件待機と四段階の完了状態を定めています。
 
 後続の `ruby-idiomatic` / `io-api-guideline` skill に先立つ調査です。skill 本体・RuboCop・六 class の実装は今回追加していません。

@@ -10,6 +10,19 @@
 
 ### Added
 
+- `RNG.bytes(length)` で、CRACEN の TRNG を乱数源とする PSA の乱数を最大256バイト取得できます。実機動作は未確認です。
+- `Clock.monotonic_ms` と `Clock.monotonic_us` で、GRTC の単調時刻を読み取れます。実機での精度は未確認です。
+- DK の System OFF と Button 1 復帰を選べる `Power.system_off(wake: :button1)` を追加しました。既定では無効です。
+- System OFF を有効にすると、Button 1（P1.09）は復帰専用になります。既存の Ruby コードでも `GPIO` や `Button` から指定すると `RuntimeError: Pin is reserved` になります。
+- DT で登録した外部入力に `GPIO#irq`、`irq_poll`、`irq_close` を追加しました。CI のピンは DK の P1.11 です。実機は未確認です。
+- `firmware/nfc.conf` を追加すると、DK を読み取り専用の NFC Type 2 タグとして使えます。`NFC.start` で URI またはテキストを設定し、`NFC.stop` で停止します。実機は未確認です。
+- `firmware/ble.conf` を追加すると、Ruby から BLE 広告の名前と manufacturer data を設定し、独自の GATT characteristic の値を読み取り・通知用に公開できます。実機は未確認です。
+
+- `CONFIG_RBOS_UART=y` で、nRF54L15-DK の UARTE30 を Ruby の UART として使えます。P0.00/P0.01 のループバック手順を追加しました。実機の送受信は未確認です。
+- `CONFIG_RBOS_STORAGE=y` で、nRF54L15-DK の専用 RRAM 領域に Ruby から設定値を保存できます。固定版 ZMS の補正により、セクター回収を挟んだ書き込みや削除でも元の記録長を使います。電源断の復旧と DFU 後の保持は実機未確認です。
+
+- nRF54L15-DK の LED3（P1.14）を PWM で制御できるようにしました。初回は1出力のみで、同じ pin を PWM と GPIO で同時には使えません。実機の波形は未確認です。
+
 - DK 試験のログ検査をまとめて実行し、試験ごとのソース commit、HEX とログの SHA-256、未実施を含む判定を一つの報告書に記録できるようにしました。
 
 - DK の P2 ログ検査で、試験時に指定した基準電圧と許容区間を使って P1.12 の外部 ADC を検査できるようにしました。オプションを指定しない場合は、従来のログもそのまま検査できます。

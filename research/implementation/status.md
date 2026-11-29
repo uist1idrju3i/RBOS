@@ -13,7 +13,15 @@
 | P2: GPIO/Button・固定長 ring | 実装済み。既定の DT 許可リストは DK の LED/Button 計8本（LED0 は C 専用）。外部ヘッダの pin はノードラベル付きの有効な子ノード（`status` は省略または `okay`）として許可リストに追加する | [共有契約、IRQ adapter、寿命と overflow](gpio-button-api.md#検査と実機の境界) | PR #71 の debug で IRQ219/269 の vector を照合。外部ヘッダを追加した一般用途の構成は未確認 | PR #71 で P2 native setup と SW0〜SW3 の押下・解放を確認。外部ヘッダ、電位、IRQ latency・競合、飽和と負荷は未確認 |
 | P2: ダイ温度・内部三電源 ADC | 実装済み | [契約・fake](api-contracts.json)、ADC の停止・回収 | PR #71 の debug で IRQ213 と Float 設定を照合 | PR #71 で211 sample の数値表示を確認。精度、校正、DMA/停止、BLE 負荷は未確認 |
 | 外部 pin ADC | DK の P1.12（AIN5）のみ実装。内部 ADC と SAADC を共有 | [契約・fake](adc-api.md#検査と未確認条件)、pin 選択、相互排他、停止・回収 | preflight が pin、IRQ、UART との競合を検査 | 未確認 |
+| PWM | DK の LED3（P1.14）1出力を実装。GPIO と排他 | [契約・fake](pwm-api.md#検査と出典)、設定・停止・再利用 | preflight で DT と PWM20 の所有権を検査 | 波形と BLE 負荷は未確認 |
+| UART | DK の UARTE30 を TX/RX のみで実装。既定で無効 | [契約・fake](uart-api.md)、部分転送・timeout・停止・再利用 | 有効時の preflight で pin と SERIAL30 の所有権を検査 | DK のループバックは未確認 |
+| 製品 storage | DK の専用 RRAM 領域を ZMS で使用。既定で無効 | [契約・fake](storage-api.md)、非同期処理・入出力・中断 | 有効時の preflight で RRAM 領域の非重複を検査 | 電源断・DFU 後の保持は未確認 |
+| RNG | [`RNG.bytes`](rng-api.md) を実装。既存の PSA と CRACEN を利用 | 長さ、バイナリ値、backend の失敗と再試行 | CRACEN の PSA 設定をコンパイル時に検査 | 取得と BLE 併用時の応答時間は未確認 |
+| 単調時刻 | [`Clock.monotonic_ms` / `monotonic_us`](clock-api.md) を実装。既存の GRTC を読む | 丸め、32 bit を超える値、引数の拒否 | 64 bit・1 MHz の構成とリンクを検査 | 精度と BLE・低消費電力状態での動作は未確認 |
 | P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
+| System OFF | [Button 1 による復帰](system-off-api.md)。既定では無効 | 呼出し元と引数、busy、fake の記録を検査 | opt-in で GPIO と停止処理のリンクを検査 | 消費電流、Button wake と reset reason は未確認 |
+| GPIO の外部割込み | [DT で登録した入力を購読](gpio-button-api.md#外部-gpio-の割込み) | エッジ選択、debounce、通知の破棄、解除を検査 | CI debug と preflight に P1.11 の fixture | 捕捉率と電気特性は未確認 |
+| NFC Type 2 タグ | [読み取り専用の URI・テキスト](nfc-api.md)。既定では無効 | NDEF のバイト列、上限、所有権と task 終了を検査 | preflight で T2T ライブラリと NFCT handler を照合 | アンテナ、読み取りと BLE 併用は未確認 |
 | P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |
 | P3: WDT30・fatal・reset reason | 実装済み | feed・停滞・halt/reboot の[検査](../../firmware/README.md) | 設定、symbol、署名 image との照合 | timeout、reset reason、debugger halt、release fatal は未確認 |
 | P3: task 間の隔離・将来の認可 | 未実装。旧 system Ruby role は採用せず、native memory の完全 sandbox は対象外 | A2 の試作は製品の隔離試験ではない | 対象外 | 対象外 |
@@ -23,6 +31,6 @@
 | P5/P6: 製造・公開 | 正式 tag と production 承認の署名 workflow、開発鍵拒否を実装。製造と復旧の運用は未完了 | release policy の静的検査 | 試験鍵の release build は本番署名と別 | 固有鍵での release 起動・ERASE_NONE、IRoT/installer・BOOTCONF lock は未確認 |
 | P6: CI・証拠 | Nordic 公式 container の digest 固定、map/hash・第三者 notice の収集、文書と Wasm 検査を実装 | 静的回帰と Wasm CI | 通常 artifact は7日保存。正式 release の長期保管とは別 | DK の長時間試験や実機の証拠保管は未完了。最終ライセンス適合の判断にも CI は代用不可 |
 | P6: 飽和・保持・厳密な上限 | [A7 fixture](a7-fixtures.md)と統計を実装。厳密な上限・個別 task の進行保証は未実装 | fixture の静的検査。実時間は対象外 | fixture を build する経路あり | ring 飽和、保持、長時間負荷、pool/IREP/stack/queue の上限は未確認 |
-| 将来の API・保存・転送 | PWM/UART/I2C/SPI/NFC、製品 storage、動的 bytecode 転送・reload・認証は未実装 | 対象外 | 対象外 | 対象外 |
+| 将来の API・保存・転送 | I2C/SPI、動的 bytecode 転送・reload・認証は未実装 | 対象外 | 対象外 | 対象外 |
 
 現行修正の実機出典は [PR #71 の検査結果](https://github.com/uist1idrju3i/RBOS/pull/71)です。対象は debug/SELFTEST の `4030ef5675f29cf3efe8ffac25c9991194f21df3`、app signed bin の SHA-256 は `056cda6db36a5a70eef6a9be765b3043034ec59ab2b6ee4f32173d82251a0018`。許容区間を使った精度判定や [P2 全体の実機受け入れ](p2-acceptance.md)は完了していません。

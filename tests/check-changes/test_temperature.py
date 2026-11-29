@@ -41,14 +41,30 @@ static inline uint32_t __get_FAULTMASK(void) { return faultmask; }
             "nrf_error.h": "#define NRF_SUCCESS 0\n",
             "nrf_sdm.h": "#include <stdint.h>\nuint32_t sd_softdevice_is_enabled(uint8_t *enabled);\n",
             "nrf_soc.h": "#include <stdint.h>\nuint32_t sd_temp_get(int32_t *value);\n",
+            "psa/crypto.h": """#include <stddef.h>
+#include <stdint.h>
+#define PSA_SUCCESS 0
+#define PSA_ERROR_INSUFFICIENT_ENTROPY -148
+int psa_generate_random(uint8_t *data, size_t size);
+""",
+            "zephyr/sys/util.h": "#define BUILD_ASSERT(condition) _Static_assert(condition, #condition)\n"
+                                 "#define IS_ENABLED(config) config\n",
         }
         program = r"""#include <assert.h>
 #include <stdint.h>
+#include <psa/crypto.h>
 #include "rbos/backend.h"
 const struct rbos_backend *rbos_nrf_backend(void);
+uint64_t rbos_nrf_monotonic_us(void *context) { return 0; }
 uint32_t ipsr, primask, basepri, faultmask;
 static int enabled = 1, state_error, temp_error, queries, readings;
 static int32_t sample = -1;
+static int rng_result;
+int psa_generate_random(uint8_t *data, size_t size) {
+  assert(size == 256);
+  if (rng_result == PSA_SUCCESS) data[255] = 42;
+  return rng_result;
+}
 uint32_t sd_softdevice_is_enabled(uint8_t *value) {
   ++queries;
   *value = enabled;
@@ -89,14 +105,23 @@ int main(void) {
     assert(output == sample);
   }
   assert(queries == 10 && readings == 8);
+  uint8_t random[256] = {0};
+  rng_result = PSA_ERROR_INSUFFICIENT_ENTROPY;
+  assert(backend->rng_bytes(backend->context, random, sizeof(random)) == RBOS_IO_ERROR);
+  rng_result = PSA_SUCCESS;
+  assert(backend->rng_bytes(backend->context, random, sizeof(random)) == RBOS_OK);
+  assert(random[255] == 42);
 }
 """
         self.compile_and_run(headers, program, ["src/platform/nrf/backend.c"],
-                             ["-DCONFIG_SOFTDEVICE_S115=1"])
+                             ["-DCONFIG_SOFTDEVICE_S115=1", "-DCONFIG_PSA_CRYPTO_SYS_INIT=1",
+                              "-DCONFIG_PSA_ACCEL_GENERATE_RANDOM=1",
+                              "-DCONFIG_PSA_USE_CRACEN_CTR_DRBG_DRIVER=1"])
 
     def test_float_disabled_binding_rejects_before_backend(self):
         headers = {"mrubyc.h": r"""#ifndef FAKE_MRUBYC_H
 #define FAKE_MRUBYC_H
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 typedef int32_t mrbc_int_t;
@@ -106,6 +131,12 @@ typedef struct { int tt; mrbc_int_t i; } mrbc_value;
 typedef struct { const char *error; const char *message; } mrbc_vm;
 typedef struct { int unused; } mrbc_class;
 typedef void (*callback)(mrbc_vm *, mrbc_value *, int);
+typedef callback mrbc_func_t;
+typedef struct { bool c_func; mrbc_func_t func; int sym_id; } mrbc_method;
+static inline mrbc_class *mrbc_get_class_by_name(const char *name) { return NULL; }
+static inline int mrbc_str_to_symid(const char *name) { return 0; }
+static inline const char *mrbc_symid_to_str(int id) { return NULL; }
+static inline bool mrbc_find_method(mrbc_method *method, mrbc_class *cls, int id) { return false; }
 #define MRBC_CLASS(name) #name
 #define mrbc_type(value) ((value).tt)
 #define mrbc_integer(value) ((value).i)
@@ -126,6 +157,18 @@ static callback read_method, new_method;
 void rbos_adc_define(const struct rbos_backend *backend) {}
 void rbos_gpio_define(const struct rbos_backend *backend) {}
 void rbos_button_define(const struct rbos_backend *backend) {}
+void rbos_pwm_define(const struct rbos_backend *backend) {}
+void rbos_pwm_service(void) {}
+void rbos_uart_define(const struct rbos_backend *backend) {}
+void rbos_uart_service(void) {}
+void rbos_nfc_service(void) {}
+void rbos_nfc_define(const struct rbos_backend *backend) { (void)backend; }
+void rbos_ble_service(void) {}
+void rbos_ble_define(const struct rbos_backend *backend) { (void)backend; }
+void rbos_storage_define(const struct rbos_backend *backend) {}
+void rbos_rng_define(const struct rbos_backend *backend) {}
+void rbos_clock_define(const struct rbos_backend *backend) {}
+void rbos_power_define(const struct rbos_backend *backend) {}
 static int calls;
 static mrbc_class cls;
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {

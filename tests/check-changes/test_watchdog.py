@@ -34,20 +34,36 @@ int nrfx_wdt_stop(nrfx_wdt_t *);
 ''',
             'hal/nrf_reset.h': '''#include <stdint.h>
 #define NRF_RESET ((void *)42)
+#define RESET_RESETREAS_OFF_Msk (1u << 8)
 uint32_t nrf_reset_resetreas_get(void *);
 void nrf_reset_resetreas_clear(void *,uint32_t);
 ''',
-            'zephyr/logging/log.h': '''extern int logged;
+            'zephyr/logging/log.h': '''void mock_log(const char *fmt, ...);
 #define LOG_MODULE_REGISTER(...)
-#define LOG_INF(fmt,value) do { (void)(value); logged=1; } while(0)
+#define LOG_INF(...) mock_log(__VA_ARGS__)
 ''',
         }
         program = r'''
 #include <assert.h>
 #include <errno.h>
 #include <nrfx_wdt.h>
+#include <stdarg.h>
+#include <string.h>
 #include "rbos/watchdog.h"
-int logged;
+static int logged, wake_logged;
+static uint32_t reason = 0x123;
+void mock_log(const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  if (!strcmp(fmt, "reset reason=0x%08x")) {
+    assert(va_arg(args, unsigned int) == reason);
+    ++logged;
+  } else {
+    assert(!strcmp(fmt, "System OFF wake") && logged);
+    ++wake_logged;
+  }
+  va_end(args);
+}
 static bool running;
 static int init_error, alloc_error, enabled, feeds, stopped;
 bool nrf_wdt_started_check(void *p) { assert(p==(void *)30); return running; }
@@ -61,8 +77,8 @@ int nrfx_wdt_channel_alloc(nrfx_wdt_t *p,int *channel) { (void)p; *channel=3; re
 void nrfx_wdt_enable(nrfx_wdt_t *p) { (void)p; ++enabled; }
 void nrfx_wdt_channel_feed(const nrfx_wdt_t *p,int channel) { (void)p; assert(channel==3); ++feeds; }
 int nrfx_wdt_stop(nrfx_wdt_t *p) { (void)p; ++stopped; return 0; }
-uint32_t nrf_reset_resetreas_get(void *p) { assert(p==(void *)42); return 0x123; }
-void nrf_reset_resetreas_clear(void *p,uint32_t bits) { assert(p==(void *)42 && logged && bits==0x123); }
+uint32_t nrf_reset_resetreas_get(void *p) { assert(p==(void *)42); return reason; }
+void nrf_reset_resetreas_clear(void *p,uint32_t bits) { assert(p==(void *)42 && logged && bits==reason); }
 int main(void) {
   rbos_wdt_feed(); rbos_wdt_stop(); assert(feeds==0 && stopped==0);
   running=true; assert(rbos_wdt_start()==-EBUSY); running=false;
@@ -74,6 +90,10 @@ int main(void) {
   rbos_wdt_stop();
   assert(stopped==(CONFIG_RBOS_FATAL_REBOOT ? 0 : 1));
   rbos_reset_reason_log(); assert(logged);
+  assert(wake_logged==1);
+  reason=0x23;
+  rbos_reset_reason_log();
+  assert(logged==2 && wake_logged==1);
 }
 '''
         for reboot in (0, 1):

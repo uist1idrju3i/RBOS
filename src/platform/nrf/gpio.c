@@ -7,6 +7,12 @@
 #include "gpio.h"
 #include "button.h"
 #include "adc_pins.h"
+#if defined(CONFIG_RBOS_NFC)
+#include "nfc.h"
+#endif
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+#include "power.h"
+#endif
 
 #define PIN(node) DT_PROP(node, pin)
 #define ENTRY(name, node) { name, PIN(node) }
@@ -37,6 +43,12 @@ enum rbos_status rbos_nrf_pin_validate(void *context, uint32_t pin)
   static const uint8_t count[] = DT_PROP(DT_NODELABEL(rbos_gpio_pins), port_pin_counts);
   BUILD_ASSERT(ARRAY_SIZE(count) == 3, "nRF54L15 pin metadata requires three ports");
   if (port >= 3 || bit >= count[port] || !nrf_gpio_pin_present_check(pin)) return RBOS_INVALID_PIN;
+#if defined(CONFIG_RBOS_NFC)
+  if (pin == RBOS_NFC_PIN_1 || pin == RBOS_NFC_PIN_2) return RBOS_RESERVED_PIN;
+#endif
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+  if (pin == RBOS_WAKE_PIN) return RBOS_RESERVED_PIN;
+#endif
   if (pin == BOARD_PIN_LED_0 || pin == RBOS_ADC_PIN) return RBOS_RESERVED_PIN;
   /* Only explicitly reviewed DT pins are released. Other pins need an
      electrical/owner review before use, including clocks, NFC and debug. */

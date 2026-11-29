@@ -30,6 +30,11 @@ BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(RBOS_ADC_NODE));
 BUILD_ASSERT(RBOS_ADC_PIN == 44 && RBOS_ADC_AIN == NRFX_ANALOG_EXTERNAL_AIN5);
 BUILD_ASSERT(!RBOS_ADC_UART_CONFLICT);
 
+bool rbos_nrf_adc_busy(void)
+{
+  return state.owned;
+}
+
 static bool foreground(void)
 {
   return !__get_IPSR() && !__get_PRIMASK() && !__get_BASEPRI() && !__get_FAULTMASK();

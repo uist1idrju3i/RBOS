@@ -1,3 +1,12 @@
+&cpuapp_rram {
+	partitions {
+		rbos_product_storage: partition@9c00 {
+			label = "rbos-product-storage";
+			reg = <0x9c00 0x400>;
+		};
+	};
+};
+
 / {
 	model = "RBOS nRF54L15 DK S115";
 	aliases {
@@ -28,5 +37,14 @@
 			pin = <44>;
 			ain = <5>;
 		};
+	};
+	rbos_pwm_output: rbos-pwm-output {
+		compatible = "rbos,pwm-output";
+		output = <&led3>;
+	};
+	rbos_uart_port: rbos-uart-port {
+		compatible = "rbos,uart-port";
+		tx-pin = <0>;
+		rx-pin = <1>;
 	};
 };

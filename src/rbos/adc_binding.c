@@ -5,6 +5,10 @@
 #include "rbos/gpio.h"
 #include "rbos/native.h"
 #include "rbos/button.h"
+#include "rbos/pwm.h"
+#include "rbos/uart.h"
+#include "rbos/nfc.h"
+#include "rbos/ble.h"
 
 extern const uint8_t rbos_adc_bytecode[];
 static struct rbos_adc adc;
@@ -17,6 +21,10 @@ static bool voltage;
 void rbos_bindings_service(void)
 {
   rbos_button_service();
+  rbos_pwm_service();
+  rbos_uart_service();
+  rbos_nfc_service();
+  rbos_ble_service();
   rbos_adc_service(&adc);
   if (!adc.active) mrbc_decref_empty(&lease);
 }

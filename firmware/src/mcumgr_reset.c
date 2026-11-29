@@ -70,6 +70,11 @@ void rbos_mcumgr_notification_sent(uint16_t handle)
 	if (pending && handle == reset_handle) notification_sent = true;
 }
 
+bool rbos_mcumgr_busy(void)
+{
+	return pending || connected_handle != BLE_CONN_HANDLE_INVALID;
+}
+
 void rbos_mcumgr_poll(void)
 {
 	if (!pending) return;

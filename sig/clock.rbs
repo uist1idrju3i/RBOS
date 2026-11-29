@@ -1,0 +1,4 @@
+class Clock
+  def self.monotonic_ms: () -> Float
+  def self.monotonic_us: () -> Float
+end

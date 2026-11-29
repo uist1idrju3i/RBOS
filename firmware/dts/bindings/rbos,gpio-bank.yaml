@@ -12,3 +12,6 @@ child-binding:
       required: true
     active-low:
       type: boolean
+    edge-input:
+      type: boolean
+      description: Reviewed external input that may use a GPIOTE channel.

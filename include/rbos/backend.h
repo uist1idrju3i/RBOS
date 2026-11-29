@@ -16,6 +16,7 @@ enum rbos_status {
 };
 
 enum rbos_adc_kind { RBOS_ADC_DVDD, RBOS_ADC_AVDD, RBOS_ADC_VDD, RBOS_ADC_EXTERNAL };
+enum rbos_gpio_edge { RBOS_GPIO_RISING = 1, RBOS_GPIO_FALLING = 2 };
 
 struct rbos_adc_input {
   enum rbos_adc_kind kind;
@@ -39,6 +40,8 @@ struct rbos_backend {
   /* Watch/unwatch are synchronous and IRQ-serialized. Failed watch owns nothing;
      successful unwatch guarantees no further producer for this generation. */
   enum rbos_status (*button_watch)(void *context, uint32_t pin, uint32_t generation);
+  enum rbos_status (*gpio_edge_watch)(void *context, uint32_t pin, uint32_t generation,
+                                     uint32_t edges, uint32_t debounce_ms);
   enum rbos_status (*button_unwatch)(void *context, uint32_t pin, uint32_t generation);
   bool (*event_take)(void *context, struct rbos_event *event);
   void (*event_stats)(void *context, struct rbos_event_stats *stats);
@@ -54,6 +57,34 @@ struct rbos_backend {
   enum rbos_status (*adc_poll)(void *context, uint32_t token, struct rbos_adc_sample *sample);
   /* Nonblocking. Keep polling until STOP is acknowledged; never reuse early. */
   void (*adc_cancel)(void *context, uint32_t token);
+  enum rbos_status (*pwm_validate)(void *context, uint32_t pin);
+  enum rbos_status (*pwm_open)(void *context, uint32_t pin);
+  enum rbos_status (*pwm_set)(void *context, uint16_t period, uint16_t pulse);
+  bool (*pwm_service)(void *context, bool closing);
+  enum rbos_status (*uart_open)(void *context, uint32_t baud);
+  enum rbos_status (*uart_rx_available)(void *context, uint16_t *count);
+  void (*uart_rx_take)(void *context, uint8_t *data, uint16_t count);
+  /* TX copies caller bytes before returning; PENDING accepts no bytes. */
+  enum rbos_status (*uart_tx)(void *context, const uint8_t *data, uint16_t count);
+  enum rbos_status (*uart_tx_status)(void *context);
+  void (*uart_tx_cancel)(void *context);
+  bool (*uart_close)(void *context);
+  enum rbos_status (*storage_status)(void *context);
+  enum rbos_status (*storage_read)(void *context, uint8_t key, uint8_t *record, uint8_t *size);
+  enum rbos_status (*storage_write)(void *context, uint8_t key, const uint8_t *record, uint8_t size);
+  enum rbos_status (*rng_bytes)(void *context, uint8_t *data, uint16_t size);
+  uint64_t (*monotonic_us)(void *context);
+  enum rbos_status (*system_off)(void *context);
+  /* Borrow NDEF until successful stop. Failed start retains no payload. */
+  enum rbos_status (*nfc_start)(void *context, const uint8_t *ndef, uint16_t size);
+  enum rbos_status (*nfc_stop)(void *context);
+  enum rbos_status (*ble_advertise)(const uint8_t *name, uint8_t name_size,
+                                   const uint8_t *manufacturer, uint8_t manufacturer_size);
+  enum rbos_status (*ble_close)(void);
+  enum rbos_status (*ble_set_value)(const uint8_t *data, uint8_t size);
+  enum rbos_status (*ble_notify)(void);
+  bool (*ble_connected)(void);
+  bool (*ble_subscribed)(void);
 };
 
 #endif

@@ -47,5 +47,6 @@ void rbos_reset_reason_log(void)
 {
 	uint32_t reason = nrf_reset_resetreas_get(NRF_RESET);
 	LOG_INF("reset reason=0x%08x", (unsigned int)reason);
+	if (reason & RESET_RESETREAS_OFF_Msk) LOG_INF("System OFF wake");
 	nrf_reset_resetreas_clear(NRF_RESET, reason);
 }

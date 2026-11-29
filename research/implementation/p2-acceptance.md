@@ -15,7 +15,7 @@ GPIO/Button・温度・三電源 ADC の実装と host/Wasm/build の検査は�
 
 ## 既定 debug image
 
-- P1 の自己検査が完了し、`PASS: P2 native setup` が出ることを確認します。診断 task は4 Button を所有するため、同じ pin を別の Ruby から再設定しないでください。
+- 4つの Button を検査するため、System OFF を無効にした image を使用します。P1 の自己検査が完了し、`PASS: P2 native setup` が出ることを確認します。診断 task が所有する pin を別の Ruby から再設定しないでください。
 - GPIO 操作には LED1 を使い、`GPIO.read` / `write` の物理0/1が実測と一致することを確認します。LED は active-high、Button は押下時0です。LED0 は C の状態表示専用です。
 - Button0..3 を一つずつ、押下・解放それぞれ100 ms以上保持して操作します。`button index=0..3 level=0/1 count=…` の両レベルと正の count を確認します。チャタリングは複数 edge になり、debounce ではありません。
 - 100巡回ごとの `temperature c=…` と三電源の `adc rail=… raw=… volts=…` を3組以上保存します。100巡回は厳密な1秒周期の保証ではありません。raw は signed 16-bit で、single-ended 12-bit の理想的な正方向の範囲は0–4095です。raw と volts は別々の測定なので、同じ一 sample として換算誤差を比較しません。

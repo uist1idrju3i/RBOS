@@ -162,10 +162,19 @@ class SummaryTests(unittest.TestCase):
                                       f'"{runner}/keys/rbos-test-release.pem"', args)
                     else:
                         self.assertFalse(any('SIGNATURE_KEY_FILE' in arg for arg in args))
-                    if variant in ['stress', 'oom']:
+                    if variant == 'debug':
+                        self.assertIn('-DEXTRA_CONF_FILE=/repo with space/firmware/uart.conf;'
+                                      '/repo with space/firmware/storage.conf;'
+                                      '/repo with space/firmware/system-off.conf;'
+                                      '/repo with space/firmware/nfc.conf', args)
+                        self.assertIn('-DEXTRA_DTC_OVERLAY_FILE=/repo with space/firmware/boards/gpio-irq.overlay',
+                                      args)
+                    elif variant in ['stress', 'oom']:
                         self.assertIn(f'-DEXTRA_CONF_FILE=/repo with space/firmware/{variant}.conf', args)
                     else:
                         self.assertFalse(any('EXTRA_CONF_FILE' in arg for arg in args))
+                    if variant != 'debug':
+                        self.assertFalse(any('EXTRA_DTC_OVERLAY_FILE' in arg for arg in args))
 
     def test_required_names_and_summary_results(self):
         agent = (ROOT / '.github/workflows/agent-docs.yml').read_text()

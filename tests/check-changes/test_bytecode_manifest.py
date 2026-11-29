@@ -25,7 +25,7 @@ class BytecodeManifestTests(unittest.TestCase):
         return manifest_tool['verify'](self.root, REVISION, 'debug')
 
     def test_all_profiles(self):
-        for profile, count in [('debug', 7), ('release', 7), ('stress', 9), ('oom', 4)]:
+        for profile, count in [('debug', 8), ('release', 8), ('stress', 10), ('oom', 5)]:
             root = Path(self.directory.name) / profile
             make_bytecode_bundle(root, REVISION, profile)
             self.assertEqual(manifest_tool['verify'](root, REVISION, profile)['blobs'], count)
@@ -35,7 +35,7 @@ class BytecodeManifestTests(unittest.TestCase):
             with self.subTest(tasks=tasks), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 manifest = make_bytecode_bundle(root, REVISION, tasks=tasks)
-                self.assertEqual(manifest_tool['verify'](root, REVISION, 'debug')['blobs'], len(tasks) + 3)
+                self.assertEqual(manifest_tool['verify'](root, REVISION, 'debug')['blobs'], len(tasks) + 4)
                 manifest['blobs'].pop()
                 (root / 'manifest.json').write_text(json.dumps(manifest))
                 with self.assertRaisesRegex(ValueError, 'missing/duplicate blobs'):
@@ -43,6 +43,16 @@ class BytecodeManifestTests(unittest.TestCase):
         for tasks in [None, 'system.rb', [1], ['../escape.rb'], ['system.rb', 'system.rb']]:
             with self.subTest(tasks=tasks), self.assertRaises(ValueError):
                 manifest_tool['inventory'](tasks)
+
+    def test_legacy_uart_and_pre_uart_artifacts(self):
+        for uart in (False, True):
+            root = Path(self.directory.name) / f'legacy-{uart}'
+            make_bytecode_bundle(root, REVISION, schema=1, uart=uart)
+            self.assertEqual(manifest_tool['verify'](root, REVISION, 'debug')['blobs'], 7 + uart)
+        root = Path(self.directory.name) / 'missing-uart'
+        make_bytecode_bundle(root, REVISION, uart=False)
+        with self.assertRaisesRegex(ValueError, 'missing/duplicate blobs'):
+            manifest_tool['verify'](root, REVISION, 'debug')
 
     def test_every_required_field(self):
         for section in [(), ('compiler',), ('revisions',), ('blobs', 0),
@@ -62,7 +72,7 @@ class BytecodeManifestTests(unittest.TestCase):
     def test_bundle_replaces_profile_output(self):
         base = Path(self.directory.name)
         build, repo, output = base / 'build', base / 'repo', base / 'output'
-        for profile, count in [('stress', 9), ('debug', 7), ('oom', 4)]:
+        for profile, count in [('stress', 10), ('debug', 8), ('oom', 5)]:
             with self.subTest(profile=profile):
                 stage = base / profile
                 manifest = make_bytecode_bundle(stage, REVISION, profile)
@@ -128,7 +138,7 @@ class BytecodeManifestTests(unittest.TestCase):
         self.assertEqual(record['compiler'], second['compiler'])
 
     def test_empty_duplicate_wrong_profile_and_metadata(self):
-        for field, value in [('schema', 2), ('schema', True), ('profile', 'oom'), ('blobs', []), ('blobs', None)]:
+        for field, value in [('schema', 3), ('schema', True), ('profile', 'oom'), ('blobs', []), ('blobs', None)]:
             changed = copy.deepcopy(self.manifest)
             changed[field] = value
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
@@ -198,7 +208,7 @@ class BytecodeManifestTests(unittest.TestCase):
         name = 'src/rbos/adc.rb'
         (self.root / 'inputs' / name).write_bytes(b'')
         changed['blobs'][0]['inputs'][0] = manifest_tool['descriptor'](name, b'')
-        self.assertEqual(self.verify(changed)['blobs'], 7)
+        self.assertEqual(self.verify(changed)['blobs'], 8)
 
     def test_compile_records_actual_arguments(self):
         base = Path(self.directory.name)

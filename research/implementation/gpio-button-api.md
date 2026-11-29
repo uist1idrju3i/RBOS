@@ -40,7 +40,33 @@ P1 Button0..2 は GPIOTE20、P0 Button3 は GPIOTE30 を使い、watch ごとに
 
 callback は pin・物理値・generation を16件の固定 ring へ置くだけで、Ruby・割当て・参照カウント・task を操作しません。同一 pin **かつ generation** の未配送 event は最新レベルへまとめ、観測した callback 数を count に加算します。リングの満杯時は新着を drop して overflow を数えます。foreground は1回に最大16件を取り出し、4 watch の固定 mailbox へ配送します。count が INT_MAX を超える追加 batch は drop し、delivery_overflow を数えます。古い generation は破棄します。
 
-debounce、個々の edge の時刻・順番、電気的な全 edge の捕捉は保証しません。GPIOTE が IRQ 前にまとめた edge は count から復元できません。API の error/返り値検査は hardware access より先に行います。
+Button の debounce、個々の edge の時刻・順番、電気的な全 edge の捕捉は保証しません。GPIOTE が IRQ 前にまとめた edge は count から復元できません。API の error/返り値検査は hardware access より先に行います。
+
+## 外部 GPIO の割込み
+
+MPIG は GPIO の割込みを規定していません。RBOS では `GPIO#irq(trigger:, debounce_ms: 0)` で購読し、`irq_poll` と `irq_close` を使います。DK の既定構成には外部入力を追加しません。未改造 DK のヘッダーでは P1.11 が候補です。CI と BM preflight は [gpio-irq.overlay](../../firmware/boards/gpio-irq.overlay) を使い、`:gpio_irq0`（P1.11）を `edge-input` として登録します。この overlay は製品にも明示して追加できます。Button 用のピンは外部 GPIO の割込みには使えません。
+
+`trigger:` は物理的な立ち上がり `GPIO::RISING`、立ち下がり `GPIO::FALLING`、または両方の OR です。`GPIO.new` で入力に設定し、必要に応じて `PULL_UP` または `PULL_DOWN` を指定します。購読と解除は pull 設定を変えません。`debounce_ms:` は 0〜2147483647 の整数です。最初の対象エッジを通し、その後は前回通したエッジから指定時間が経つまで対象エッジを捨てます。安定した電位を時間経過後に再検査する方式ではありません。
+
+`irq_poll` は待たずに `nil` または `[最後に観測した電位, 件数]` を返します。IRQ 内では Ruby や callback を実行せず、Button と同じ固定長のキューへ積みます。キューでは同じピンと世代の通知をまとめ、満杯でまとめられないときは最新の通知を捨てます。全体の破棄件数は `Button.stats` から確認できます。Ruby で待つ場合は `sleep_ms` を挟み、通知の処理も Ruby task 上で行います。
+
+```ruby
+input = GPIO.new(:gpio_irq0, GPIO::IN | GPIO::PULL_UP)
+input.irq(trigger: GPIO::FALLING, debounce_ms: 10)
+begin
+  loop do
+    event = input.irq_poll
+    puts event[1] if event
+    sleep_ms(1)
+  end
+ensure
+  input.irq_close
+end
+```
+
+購読を開いた GPIO オブジェクトと task だけが購読を読み出し、閉じられます。明示解除、オブジェクト破棄、task 終了で枠を返し、旧世代の通知は捨てます。解除済みの `irq_close` は `nil`、`irq_poll` は `RuntimeError` です。購読中の再設定、同じピンの二重購読、資源枯渇は `RuntimeError` です。GPIOTE channel は購読1件につき1本を使い、Button と外部 GPIO を合わせて最大4件です。チャンネルの割当てに失敗した場合も購読を拒否します。
+
+DK の PWM 出力 P1.14、ADC P1.12、アプリ UART P0.00/P0.01 と CI のピンは重なりません。P1.11 を TX にする UARTE21 は RBOS の構成で無効です。既存のピン検証、DT の競合ガード、GPIO/PWM の所有を使うため、これらの用途と同時には使えません。外部入力の電気特性、割込みの捕捉率、BLE 動作中の通知、debounce の実測は DK 実機で未確認です。
 
 ## 検査と実機の境界
 

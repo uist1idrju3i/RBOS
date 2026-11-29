@@ -103,6 +103,16 @@ static void gpio_mode(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_gpio_mode(pin));
 }
 
+static void gpio_edge(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t level, ms;
+  if (!rbos_require_argc(vm, argc, 2, 2) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &level) ||
+      !rbos_require_integer(vm, &v[2], 0, INT32_MAX, &ms)) return;
+  rbos_wasm_gpio_edge(level, ms);
+  SET_NIL_RETURN();
+}
+
 static void adc_done(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   SET_BOOL_RETURN(adc_worker && adc_worker->state == TASKSTATE_DORMANT);
@@ -310,10 +320,140 @@ static void backend_calls(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_backend_calls());
 }
 
+static void pwm_period(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_pwm_period()); }
+static void uart_baud(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_uart_baud()); }
+
+static void uart_clock(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t ms;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], -1, 1000, &ms)) return;
+  rbos_wasm_uart_clock(ms);
+  SET_NIL_RETURN();
+}
+
+static void uart_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t hold_tx, hold_close;
+  if (!rbos_require_argc(vm, argc, 2, 2) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &hold_tx) ||
+      !rbos_require_integer(vm, &v[2], 0, 1, &hold_close)) return;
+  rbos_wasm_uart_control(hold_tx, hold_close);
+  SET_NIL_RETURN();
+}
+static void clock_set_us(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t seconds, us;
+  if (!rbos_require_argc(vm, argc, 2, 2) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, INT32_MAX, &seconds) ||
+      !rbos_require_integer(vm, &v[2], 0, 999999, &us)) return;
+  rbos_wasm_clock_set_us((uint64_t)seconds * 1000000 + us);
+  SET_NIL_RETURN();
+}
+
+static void rng_fail(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t fail;
+  if (!rbos_require_argc(vm, argc, 1, 1) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &fail)) return;
+  rbos_wasm_rng_fail(fail != 0);
+  SET_NIL_RETURN();
+}
+
+static void storage_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t action;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 3, &action)) return;
+  rbos_wasm_storage_control(action);
+  SET_NIL_RETURN();
+}
+
+static void pwm_pulse(mrbc_vm *vm, mrbc_value v[], int argc) { SET_INT_RETURN(rbos_wasm_pwm_pulse()); }
+static void pwm_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t hold, status;
+  if (!rbos_require_argc(vm, argc, 2, 2) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &hold) ||
+      !rbos_require_integer(vm, &v[2], 0, 7, &status)) return;
+  rbos_wasm_pwm_control(hold != 0, status);
+  SET_NIL_RETURN();
+}
+
+static void power_busy(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t busy;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &busy)) return;
+  rbos_wasm_system_off_busy(busy);
+  SET_NIL_RETURN();
+}
+
+static void power_requests(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  SET_INT_RETURN(rbos_wasm_system_off_requests());
+}
+
+static void nfc_payload(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  uint16_t size;
+  const uint8_t *data = rbos_wasm_nfc_ndef(&size);
+  if (!data) { SET_NIL_RETURN(); return; }
+  mrbc_value result = mrbc_string_new(vm, data, size);
+  if (mrbc_type(result) == MRBC_TT_STRING) SET_RETURN(result);
+}
+
+static void nfc_fail(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t fail;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &fail)) return;
+  rbos_wasm_nfc_fail(fail != 0);
+  SET_NIL_RETURN();
+}
+
+static void ble_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t flags;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 31, &flags)) return;
+  rbos_wasm_ble_control(flags);
+  SET_NIL_RETURN();
+}
+
+static void ble_data(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t field;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 3, &field)) return;
+  uint8_t size;
+  const uint8_t *data = rbos_wasm_ble_data(field, &size);
+  mrbc_value result = mrbc_string_new(vm, data, size);
+  if (mrbc_type(result) == MRBC_TT_STRING) SET_RETURN(result);
+}
+
 void rbos_wasm_native_fixture_define(void)
 {
   mrbc_class *cls = mrbc_define_class(NULL, "NativeFixture", NULL);
   mrbc_define_method(NULL, cls, "backend_calls", backend_calls);
+  mrbc_define_method(NULL, cls, "pwm_period", pwm_period);
+  mrbc_define_method(NULL, cls, "pwm_pulse", pwm_pulse);
+  mrbc_define_method(NULL, cls, "pwm_control", pwm_control);
+  mrbc_define_method(NULL, cls, "pwm_service", adc_service);
+  mrbc_define_method(NULL, cls, "uart_baud", uart_baud);
+  mrbc_define_method(NULL, cls, "uart_clock", uart_clock);
+  mrbc_define_method(NULL, cls, "uart_control", uart_control);
+  mrbc_define_method(NULL, cls, "storage_control", storage_control);
+  mrbc_define_method(NULL, cls, "rng_fail", rng_fail);
+  mrbc_define_method(NULL, cls, "clock_set_us", clock_set_us);
+  mrbc_define_method(NULL, cls, "power_busy", power_busy);
+  mrbc_define_method(NULL, cls, "power_requests", power_requests);
+  mrbc_define_method(NULL, cls, "nfc_payload", nfc_payload);
+  mrbc_define_method(NULL, cls, "nfc_fail", nfc_fail);
+  mrbc_define_method(NULL, cls, "ble_control", ble_control);
+  mrbc_define_method(NULL, cls, "ble_data", ble_data);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);
@@ -325,6 +465,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "gpio_calls", gpio_calls);
   mrbc_define_method(NULL, cls, "gpio_level", gpio_level);
   mrbc_define_method(NULL, cls, "gpio_mode", gpio_mode);
+  mrbc_define_method(NULL, cls, "gpio_edge", gpio_edge);
   mrbc_define_method(NULL, cls, "adc_spawn", adc_spawn);
   mrbc_define_method(NULL, cls, "adc_delete", adc_delete);
   mrbc_define_method(NULL, cls, "adc_done", adc_done);

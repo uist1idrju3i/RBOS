@@ -1,0 +1,9 @@
+class PWM
+  def self.new: (Integer | String | Symbol pin, ?frequency: Integer | Float, ?freq: Integer | Float, ?duty: Integer | Float) -> PWM
+
+  def frequency: (Integer | Float hz) -> nil
+  def period_us: (Integer microseconds) -> nil
+  def duty: (Integer | Float percent) -> nil
+  def pulse_width_us: (Integer microseconds) -> nil
+  def close: () -> nil
+end
