@@ -69,6 +69,11 @@ struct rbos_backend {
   enum rbos_status (*uart_tx_status)(void *context);
   void (*uart_tx_cancel)(void *context);
   bool (*uart_close)(void *context);
+  enum rbos_status (*i2c_open)(uint32_t frequency);
+  enum rbos_status (*i2c_start)(uint8_t address, const uint8_t *tx, uint16_t tx_count,
+                               uint16_t rx_count);
+  enum rbos_status (*i2c_poll)(uint8_t *rx, uint16_t *count);
+  void (*i2c_close)(void);
   enum rbos_status (*storage_status)(void *context);
   enum rbos_status (*storage_read)(void *context, uint8_t key, uint8_t *record, uint8_t *size);
   enum rbos_status (*storage_write)(void *context, uint8_t key, const uint8_t *record, uint8_t size);

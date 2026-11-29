@@ -27,7 +27,7 @@ int64_t NOINSTR k_uptime_get(void) { return ticks; }
 static void NOINSTR tick(void)
 {
   ++ticks;
-  mrbc_tick();
+  rbos_supervisor_tick();
 #ifdef RBOS_SUPERVISOR_CONTROL
   if (!strcmp(mode, "spin") && ticks == 500) {
     assert(calls == 0 && idle_calls == 0);

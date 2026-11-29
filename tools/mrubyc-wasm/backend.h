@@ -3,6 +3,10 @@
 
 #include "rbos/backend.h"
 
+void rbos_wasm_i2c_control(uint8_t flags);
+uint32_t rbos_wasm_i2c_speed(void);
+const uint8_t *rbos_wasm_i2c_tx(uint16_t *size);
+
 void rbos_wasm_uart_control(bool hold_tx, bool hold_close);
 void rbos_wasm_storage_control(int action);
 void rbos_wasm_rng_fail(bool fail);

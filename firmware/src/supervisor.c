@@ -6,6 +6,7 @@
 static bool enabled;
 static bool running;
 static int64_t next_poll;
+static mrbc_tcb *volatile active_task;
 #if CONFIG_RBOS_WDT
 static int64_t last_feed;
 #endif
@@ -46,9 +47,23 @@ void rbos_supervisor_poll(bool idle)
 
 int __real_mrbc_vm_run(mrbc_vm *vm);
 
+void rbos_supervisor_tick(void)
+{
+	mrbc_tick();
+	mrbc_tcb *task = active_task;
+	/* Exception handling can clear preemption after the slice reaches zero. */
+	if (task && task->state == TASKSTATE_RUNNING && task->timeslice == 0 &&
+	    task->vm.flag_preemption == 0) {
+		task->vm.flag_preemption = 1;
+	}
+}
+
 int __wrap_mrbc_vm_run(mrbc_vm *vm)
 {
+	mrbc_tcb *previous = active_task;
+	active_task = vm && vm->vm_id != 0 ? mrbc_get_tcb(vm) : NULL;
 	int result = __real_mrbc_vm_run(vm);
+	active_task = previous;
 	rbos_supervisor_poll(false);
 	return result;
 }

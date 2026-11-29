@@ -166,8 +166,10 @@ class SummaryTests(unittest.TestCase):
                         self.assertIn('-DEXTRA_CONF_FILE=/repo with space/firmware/uart.conf;'
                                       '/repo with space/firmware/storage.conf;'
                                       '/repo with space/firmware/system-off.conf;'
-                                      '/repo with space/firmware/nfc.conf', args)
-                        self.assertIn('-DEXTRA_DTC_OVERLAY_FILE=/repo with space/firmware/boards/gpio-irq.overlay',
+                                      '/repo with space/firmware/nfc.conf;'
+                                      '/repo with space/firmware/i2c.conf', args)
+                        self.assertIn('-DEXTRA_DTC_OVERLAY_FILE=/repo with space/firmware/boards/gpio-irq.overlay;'
+                                      '/repo with space/firmware/boards/i2c-test.overlay',
                                       args)
                     elif variant in ['stress', 'oom']:
                         self.assertIn(f'-DEXTRA_CONF_FILE=/repo with space/firmware/{variant}.conf', args)

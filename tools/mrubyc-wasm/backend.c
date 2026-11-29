@@ -6,6 +6,7 @@
 #include "rbos/ble.h"
 #include "rbos/gpio.h"
 #include "rbos/uart.h"
+#include "rbos/i2c.h"
 #include "rbos/storage.h"
 
 static const uint32_t board_pins[] = { 73, 42, 71, 46, 45, 41, 40, 4 };
@@ -462,6 +463,62 @@ void rbos_wasm_uart_control(bool hold_tx, bool hold_close)
 
 uint32_t rbos_wasm_uart_baud(void) { return uart.baud; }
 
+static struct {
+  bool open;
+  uint8_t flags, address;
+  uint16_t tx_count, rx_count;
+  uint32_t speed, started;
+  uint8_t tx[RBOS_I2C_CAPACITY];
+} i2c;
+
+static enum rbos_status i2c_open(uint32_t frequency)
+{
+  ++backend_calls;
+  i2c.speed = frequency;
+  i2c.open = true;
+  return RBOS_OK;
+}
+
+static enum rbos_status i2c_start(uint8_t address, const uint8_t *tx, uint16_t tx_count,
+                                  uint16_t rx_count)
+{
+  ++backend_calls;
+  if (!i2c.open) return RBOS_IO_ERROR;
+  memcpy(i2c.tx, tx, tx_count);
+  i2c.address = address;
+  i2c.tx_count = tx_count;
+  i2c.rx_count = rx_count;
+  i2c.started = uptime_ms(NULL);
+  return RBOS_OK;
+}
+
+static enum rbos_status i2c_poll(uint8_t *rx, uint16_t *count)
+{
+  ++backend_calls;
+  if (i2c.flags & 1 || uptime_ms(NULL) - i2c.started < 4) return RBOS_PENDING;
+  if (i2c.flags & 2) return RBOS_IO_ERROR;
+  *count = rx ? i2c.rx_count : i2c.tx_count;
+  if (*count && i2c.flags & 4) --*count;
+  if (rx)
+    for (uint16_t i = 0; i < *count; ++i) rx[i] = (uint8_t)(i2c.address + i);
+  return RBOS_OK;
+}
+
+static void i2c_close(void)
+{
+  i2c.open = false;
+}
+
+void rbos_wasm_i2c_control(uint8_t flags) { i2c.flags = flags; }
+
+uint32_t rbos_wasm_i2c_speed(void) { return i2c.speed; }
+
+const uint8_t *rbos_wasm_i2c_tx(uint16_t *size)
+{
+  *size = i2c.tx_count;
+  return i2c.tx;
+}
+
 struct storage_record {
   uint8_t data[RBOS_STORAGE_RECORD_MAX], size;
 };
@@ -636,6 +693,7 @@ static struct rbos_backend backend = {
   .uart_open = uart_open, .uart_rx_available = uart_rx_available, .uart_rx_take = uart_rx_take,
   .uart_tx = uart_tx, .uart_tx_status = uart_tx_status, .uart_tx_cancel = uart_tx_cancel,
   .uart_close = uart_close,
+  .i2c_open = i2c_open, .i2c_start = i2c_start, .i2c_poll = i2c_poll, .i2c_close = i2c_close,
   .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
   .system_off = system_off,
   .nfc_start = nfc_start, .nfc_stop = nfc_stop,

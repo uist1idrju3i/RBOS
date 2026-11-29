@@ -5,6 +5,10 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "I2C#__start": "転送を受け付け、DMA 用に送信データをコピーする。",
+    "I2C#__poll": "転送結果を待たずに照会する。",
+    "I2C#__cancel": "Ruby の ensure から未完了の転送を停止する。",
+    "I2C#__transfer": "開始、待機、後処理をまとめる。",
     "NFC.new": "インスタンス作成を拒否する。",
     "BLE.new": "単一のサービスのためインスタンス作成を拒否する。",
     "Power.new": "インスタンス作成を拒否する。",
@@ -21,6 +25,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "I2C": {
+      "keywords": "frequency または freq。ピンは DT overlay のみで指定。",
+      "effects": "単一の TWIM21 を 7-bit master として利用する。",
+      "waiting": "1 ms ごとに結果を照会し、その間は別の Ruby task が実行できる。",
+      "busy": "所有者以外と二重利用は RuntimeError。無効構成では NotImplementedError。",
+      "cancellation": "1 秒の期限を過ぎたら転送を停止し、所有権を解放する。",
+      "cleanup": "close、所有 task の終了、または最後の参照を失ったときに停止する。",
+      "reuse": "停止後に別の task が開ける。",
+      "abnormal": ["i2c-driver-error"],
+      "lifetime": ["i2c-cancel"],
+      "hardware": ["バスの波形、NACK と停止、S115 併用時の動作"]
+    },
     "BLE": {
       "keywords": "advertise は必須の name: と任意の manufacturer_data:。",
       "effects": "既存の広告の名前と manufacturer data を更新し、単一の GATT 値を公開する。",
@@ -200,6 +216,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "I2C",
+      "methods": ["I2C.new", "I2C#write", "I2C#read", "I2C#write_then_read", "I2C#close"],
+      "arguments": "unit は nil または 21。周波数は 100000 または 400000 Hz。各方向 256 バイトまで。",
+      "returns": "write は書き込めたバイト数、read と write_then_read は受信した String、close は nil。",
+      "suites": ["i2c", "i2c_arguments"]
+    },
     {
       "class": "BLE",
       "methods": ["BLE.advertise", "BLE.value=", "BLE.notify", "BLE.connected?", "BLE.subscribed?", "BLE.close"],
@@ -523,6 +546,8 @@
     }
   ],
   "cases": [
+    {"id":"i2c-driver-error","scope":"host_wasm","file":"tests/mruby/i2c.rb","marker":"I2C driver error missing"},
+    {"id":"i2c-cancel","scope":"host_wasm","file":"tests/mruby/i2c.rb","marker":"I2C after cancellation"},
     {"id":"nfc-failure","scope":"host_wasm","file":"tests/mruby/nfc.rb","marker":"NFC failed stop released payload"},
     {"id":"ble-close-failure","scope":"host_wasm","file":"tests/mruby/ble.rb","marker":"BLE failed close changed advertising"},
     {"id":"ble-termination","scope":"host_wasm","file":"tests/mruby/ble.rb","marker":"BLE task termination leaked state"},
@@ -734,6 +759,16 @@
       "bytecode": ["ble", "ble_worker"],
       "required_pass": ["PASS: BLE advertising, value and notification contract",
                         "PASS: BLE ownership and task termination"]
+    },
+    {
+      "name": "i2c",
+      "bytecode": ["i2c", "i2c_worker"],
+      "required_pass": ["PASS: I2C bytes, repeated start and short transfers", "PASS: I2C ownership and cancellation"]
+    },
+    {
+      "name": "i2c_arguments",
+      "bytecode": ["i2c_arguments"],
+      "required_pass": ["PASS: I2C argument matrix"]
     },
     {
       "name": "nfc",

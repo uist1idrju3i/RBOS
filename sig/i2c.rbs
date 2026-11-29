@@ -1,0 +1,7 @@
+class I2C
+  def self.new: (?Integer? id, ?frequency: Integer, ?freq: Integer) -> I2C
+  def write: (Integer address, *(Integer | Array[Integer] | String) outputs) -> Integer
+  def read: (Integer address, Integer count, *(Integer | Array[Integer] | String) outputs) -> String
+  alias write_then_read read
+  def close: () -> nil
+end

@@ -138,8 +138,8 @@ jobs:
             args+=(-- -DFILE_SUFFIX=release
               "-DSB_CONFIG_BM_BOOTLOADER_MCUBOOT_SIGNATURE_KEY_FILE=\"$RUNNER_TEMP/keys/rbos-test-release.pem\"")
           elif [ "$VARIANT" = debug ]; then
-            args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/uart.conf;$GITHUB_WORKSPACE/firmware/storage.conf;$GITHUB_WORKSPACE/firmware/system-off.conf;$GITHUB_WORKSPACE/firmware/nfc.conf"
-              "-DEXTRA_DTC_OVERLAY_FILE=$GITHUB_WORKSPACE/firmware/boards/gpio-irq.overlay")
+            args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/uart.conf;$GITHUB_WORKSPACE/firmware/storage.conf;$GITHUB_WORKSPACE/firmware/system-off.conf;$GITHUB_WORKSPACE/firmware/nfc.conf;$GITHUB_WORKSPACE/firmware/i2c.conf"
+              "-DEXTRA_DTC_OVERLAY_FILE=$GITHUB_WORKSPACE/firmware/boards/gpio-irq.overlay;$GITHUB_WORKSPACE/firmware/boards/i2c-test.overlay")
           elif [ "$VARIANT" = stress ] || [ "$VARIANT" = oom ]; then
             args+=(-- "-DEXTRA_CONF_FILE=$GITHUB_WORKSPACE/firmware/$VARIANT.conf")
           fi
@@ -171,7 +171,7 @@ jobs:
           args=()
           if [[ "$VARIANT" == debug ]]; then args+=(--expect-storage debug); fi
           python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" \
-            --profile "$VARIANT" --revision "$GITHUB_SHA" --expect-system-off debug --expect-nfc debug "${args[@]}"
+            --profile "$VARIANT" --revision "$GITHUB_SHA" --expect-system-off debug --expect-nfc debug --expect-i2c debug "${args[@]}"
 
       - name: 構成の証拠を保存する
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -205,7 +205,7 @@ jobs:
           path: ${{ runner.temp }}/evidence
       - name: 四構成の欠落を拒否し、同じ source・SDK・image 版を再照合する
         shell: bash
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-storage debug --expect-system-off debug --expect-nfc debug | tee "$RUNNER_TEMP/firmware-verification.json"
+        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-storage debug --expect-system-off debug --expect-nfc debug --expect-i2c debug | tee "$RUNNER_TEMP/firmware-verification.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware-verification-${{ github.sha }}

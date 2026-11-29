@@ -58,6 +58,10 @@ config RBOS_UART
 	bool "Reserve UARTE30 and P0.00/P0.01 for the application UART"
 	depends on NRFX_UARTE
 
+config RBOS_I2C
+	bool "Reserve TWIM21 and the overlay pins for I2C"
+	select NRFX_TWIM
+
 config RBOS_PERIPHERAL_EXERCISE
 	bool "Run the P2 LED/Button diagnostic task after selftests"
 	default y

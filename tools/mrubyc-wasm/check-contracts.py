@@ -40,7 +40,8 @@ def validate_arguments(table, methods, root=ROOT):
     require(table["schema"] == 1, "Unknown argument table schema")
     require(set(table["categories"]) == set(ARGUMENTS), "Missing argument categories")
     require(set(table["methods"]) == methods, "Argument method coverage mismatch")
-    source = (root / table["file"]).read_text()
+    source = "\n".join((root / name).read_text()
+                       for name in [table["file"], *table.get("additional_files", [])])
     receivers = dict(re.findall(r'^[ \t]*(\w+) = (\w+)\.\w+\(', source, re.M))
     used = set()
     for method, row in table["methods"].items():
