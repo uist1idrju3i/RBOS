@@ -113,12 +113,13 @@ static enum rbos_status watch(void *context, uint32_t pin, uint32_t generation,
   uint32_t local_pin = pin;
   NRF_GPIO_Type *port = nrf_gpio_pin_port_decode(&local_pin);
   uint32_t previous = port->PIN_CNF[local_pin];
+  nrf_gpio_pin_pull_t pull = edges ? nrf_gpio_pin_pull_get(pin) : NRF_GPIO_PIN_PULLUP;
   nrfx_gpiote_trigger_config_t trigger = {
     .trigger = edges == RBOS_GPIO_RISING ? NRFX_GPIOTE_TRIGGER_LOTOHI :
       edges == RBOS_GPIO_FALLING ? NRFX_GPIOTE_TRIGGER_HITOLO : NRFX_GPIOTE_TRIGGER_TOGGLE,
     .p_in_channel = &channel };
   nrfx_gpiote_handler_config_t handler = { .handler = changed };
-  nrfx_gpiote_input_pin_config_t config = { .p_trigger_config = &trigger,
+  nrfx_gpiote_input_pin_config_t config = { .p_pull_config = &pull, .p_trigger_config = &trigger,
     .p_handler_config = &handler };
   int configured;
 #if defined(CONFIG_RBOS_SATURATION_FIXTURE)
@@ -128,6 +129,7 @@ static enum rbos_status watch(void *context, uint32_t pin, uint32_t generation,
     nrfx_gpiote_task_config_t task = { .task_ch = channel,
       .polarity = NRF_GPIOTE_POLARITY_TOGGLE, .init_val = NRF_GPIOTE_INITIAL_VALUE_LOW };
     trigger.p_in_channel = NULL;
+    config.p_pull_config = NULL;
     configured = nrfx_gpiote_output_configure(instance, pin, &output, &task);
     if (!configured) configured = nrfx_gpiote_input_configure(instance, pin, &config);
     if (!configured) configured = rbos_fixture_connect(nrfx_gpiote_out_task_address_get(instance, pin));
@@ -143,7 +145,6 @@ static enum rbos_status watch(void *context, uint32_t pin, uint32_t generation,
     irq_unlock(key);
     return RBOS_IO_ERROR;
   }
-  /* Configure electrical input only after all fallible allocation/configuration. */
 #if defined(CONFIG_RBOS_SATURATION_FIXTURE)
   if (pin != RBOS_FIXTURE_PIN)
 #endif

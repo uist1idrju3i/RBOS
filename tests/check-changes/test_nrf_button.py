@@ -44,8 +44,10 @@ void connect_irq(unsigned int, int (*)(void));
 #include <stdint.h>
 #include <stdbool.h>
 typedef struct { uint32_t PIN_CNF[32]; } NRF_GPIO_Type;
+typedef int nrf_gpio_pin_pull_t;
 NRF_GPIO_Type *nrf_gpio_pin_port_decode(uint32_t *);
 uint32_t nrf_gpio_pin_read(uint32_t);
+nrf_gpio_pin_pull_t nrf_gpio_pin_pull_get(uint32_t);
 void nrf_gpio_cfg_input(uint32_t,int);
 void nrf_gpio_cfg_default(uint32_t);
 #define NRF_GPIO_PIN_PULLUP 1
@@ -63,7 +65,8 @@ typedef struct { int id; bool initialized; } nrfx_gpiote_t;
 #define NRFX_GPIOTE_INSTANCE(n) { .id = n }
 typedef struct { int trigger; uint8_t *p_in_channel; } nrfx_gpiote_trigger_config_t;
 typedef struct { handler_t handler; void *p_context; } nrfx_gpiote_handler_config_t;
-typedef struct { nrfx_gpiote_trigger_config_t *p_trigger_config;
+typedef struct { const nrf_gpio_pin_pull_t *p_pull_config;
+                 nrfx_gpiote_trigger_config_t *p_trigger_config;
                  nrfx_gpiote_handler_config_t *p_handler_config; } nrfx_gpiote_input_pin_config_t;
 bool nrfx_gpiote_init_check(nrfx_gpiote_t *);
 int nrfx_gpiote_init(nrfx_gpiote_t *,int);
@@ -78,6 +81,7 @@ void nrfx_gpiote_irq_handler(nrfx_gpiote_t *);
 """,
         }
         program = r'''#include <assert.h>
+#include <errno.h>
 #include <string.h>
 #include <nrfx_gpiote.h>
 #include "button.h"
@@ -85,6 +89,7 @@ void nrfx_gpiote_irq_handler(nrfx_gpiote_t *);
 static struct rbos_event_queue queue;
 static NRF_GPIO_Type ports[3];
 static handler_t callbacks[96];
+static bool pin_in_use[96];
 static unsigned int lock_depth, allocations, free_calls, uninit_calls;
 static int failure, expected_instance, pending_pin, trigger = NRFX_GPIOTE_TRIGGER_TOGGLE;
 static uint64_t cycles;
@@ -99,6 +104,7 @@ NRF_GPIO_Type *nrf_gpio_pin_port_decode(uint32_t *pin) {
   unsigned int port=*pin/32; *pin%=32; return &ports[port];
 }
 uint32_t nrf_gpio_pin_read(uint32_t pin) { (void)pin; return 0; }
+nrf_gpio_pin_pull_t nrf_gpio_pin_pull_get(uint32_t pin) { return (ports[pin/32].PIN_CNF[pin%32] >> 2) & 3; }
 void nrf_gpio_cfg_input(uint32_t pin,int pull) { assert(pull==1); ports[pin/32].PIN_CNF[pin%32]=9; }
 void nrf_gpio_cfg_default(uint32_t pin) { ports[pin/32].PIN_CNF[pin%32]=0; }
 bool nrfx_gpiote_init_check(nrfx_gpiote_t *i) { return i->initialized; }
@@ -117,13 +123,18 @@ int nrfx_gpiote_channel_free(nrfx_gpiote_t *i,uint8_t channel) {
 int nrfx_gpiote_input_configure(nrfx_gpiote_t *i,uint32_t pin,const nrfx_gpiote_input_pin_config_t *c) {
   assert(i->id==expected_instance && c->p_trigger_config->trigger==trigger);
   assert(*c->p_trigger_config->p_in_channel==0 && !c->p_handler_config->p_context);
+  if (c->p_pull_config) {
+    assert(*c->p_pull_config==(pin==43 ? nrf_gpio_pin_pull_get(pin) : NRF_GPIO_PIN_PULLUP));
+    pin_in_use[pin]=true;
+  }
   callbacks[pin]=c->p_handler_config->handler;
   ports[pin/32].PIN_CNF[pin%32]=99;
   return failure==3 ? -1 : 0;
 }
 int nrfx_gpiote_pin_uninit(nrfx_gpiote_t *i,uint32_t pin) {
   (void)i; assert(lock_depth); ++uninit_calls;
-  if (failure==4) return -1; callbacks[pin]=0; nrf_gpio_cfg_default(pin); return 0;
+  if (!pin_in_use[pin] || failure==4) return -EINVAL;
+  pin_in_use[pin]=false; callbacks[pin]=0; nrf_gpio_cfg_default(pin); return 0;
 }
 void nrfx_gpiote_trigger_enable(nrfx_gpiote_t *i,uint32_t pin,bool irq) {
   (void)i; assert(lock_depth && irq && callbacks[pin]);
