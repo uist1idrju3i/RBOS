@@ -109,7 +109,7 @@ def modules(text, manifest=None):
     return result
 
 
-def configuration(text, profile, expect_system_off=None):
+def configuration(text, profile, expect_system_off=None, *, expect_storage=False):
     values = {}
     for line in text.splitlines():
         if line.startswith("CONFIG_") and "=" in line:
@@ -125,12 +125,13 @@ def configuration(text, profile, expect_system_off=None):
                 "CONFIG_NRFX_GPIOTE20": "y", "CONFIG_NRFX_GPIOTE30": "y",
                 "CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS": "4",
                 "CONFIG_LOG_BACKEND_BM_UARTE": "y", "CONFIG_SHELL": "n", "CONFIG_GPIO": "n",
-                "CONFIG_BM_ZMS": values.get("CONFIG_RBOS_STORAGE", "n"),
-                "CONFIG_BM_ZMS_DATA_CRC": "y" if values.get("CONFIG_RBOS_STORAGE") == "y" else "n",
+                "CONFIG_RBOS_STORAGE": "y" if expect_storage else "n",
+                "CONFIG_BM_ZMS": "y" if expect_storage else "n",
+                "CONFIG_BM_ZMS_DATA_CRC": "y" if expect_storage else "n",
                 "CONFIG_NRF_SDH_DISPATCH_MODEL_SCHED": "y",
                 "CONFIG_NRFX_RESERVED_RESOURCES_HEADER": '"rbos_reserved_resources.h"',
                 "CONFIG_RBOS_PERIPHERAL_EXERCISE": "n" if profile == "oom" else "y"}
-    if values.get("CONFIG_RBOS_STORAGE") == "y":
+    if expect_storage:
         required["CONFIG_BM_STORAGE_BACKEND_SD"] = "y"
         required["CONFIG_RBOS_RETENTION_FIXTURE"] = "n"
     if expect_system_off is not None:
@@ -160,7 +161,7 @@ def log_sizes(text):
 
 
 def verify(root, revision, version, profile, expected_modules, baseline=None, expected_sizes=None,
-           expect_system_off=None):
+           expect_system_off=None, *, expect_storage=False):
     count = checksums(root)
     require((root / "rbos-git.txt").read_text().splitlines() == [revision],
             "Source revision mismatch or dirty source tree")
@@ -168,7 +169,8 @@ def verify(root, revision, version, profile, expected_modules, baseline=None, ex
     require(actual == expected_modules, "Fixed west module paths/revisions mismatch")
     app = root / "firmware/zephyr"
     bytecode = verify_bytecode(root / "firmware/bytecode", revision, profile)
-    config = configuration((app / ".config").read_text(), profile, expect_system_off)
+    config = configuration((app / ".config").read_text(), profile, expect_system_off,
+                           expect_storage=expect_storage)
     mapping = (app / "zephyr.map").read_text()
     sizes = map_sizes(mapping)
     image = (app / "zephyr.signed.bin").read_bytes()
@@ -225,12 +227,16 @@ def main(argv=None):
     versions.add_argument("--version")
     versions.add_argument("--version-file", type=Path, default=HERE.parents[1] / "firmware/VERSION")
     parser.add_argument("--profile", choices=PROFILES, help="Omit to require all four profile directories")
+    parser.add_argument("--expect-storage", choices=PROFILES, action="append", default=[],
+                        help="Require product storage in the named profile; repeat for multiple profiles")
     parser.add_argument("--modules", type=Path, default=HERE / "modules.txt")
     parser.add_argument("--baseline", type=Path, help="Verified checksums and map delta, not hardware evidence")
     parser.add_argument("--expected-sizes", type=Path, help="JSON: profile -> memory key -> bytes")
     parser.add_argument("--expect-system-off", choices=PROFILES,
                         help="Require System OFF in this profile only")
     args = parser.parse_args(argv)
+    if args.profile and any(profile != args.profile for profile in args.expect_storage):
+        parser.error("--expect-storage must match --profile")
     try:
         require(re.fullmatch(r"[a-f0-9]{40}", args.revision), "Expected a full source SHA")
         if args.version:
@@ -253,7 +259,8 @@ def main(argv=None):
             if args.expected_sizes:
                 require(profile in expected_sizes, "Missing expected sizes for profile: " + profile)
             results[profile] = verify(root, args.revision, version, profile, expected_modules,
-                                      baseline, expected_sizes.get(profile), args.expect_system_off)
+                                      baseline, expected_sizes.get(profile), args.expect_system_off,
+                                      expect_storage=profile in args.expect_storage)
         report = {"status": "PASS", "profiles": results,
                   "completion": {"implementation": "NOT_EVALUATED", "host_wasm": "NOT_EVALUATED",
                                  "bm_build": "PASS", "real_hardware": "NOT_RUN"}}
