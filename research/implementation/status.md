@@ -17,6 +17,7 @@
 | UART | DK の UARTE30 を TX/RX のみで実装。既定で無効 | [契約・fake](uart-api.md)、部分転送・timeout・停止・再利用 | 有効時の preflight で pin と SERIAL30 の所有権を検査 | DK のループバックは未確認 |
 | 製品 storage | DK の専用 RRAM 領域を ZMS で使用。既定で無効 | [契約・fake](storage-api.md)、非同期処理・入出力・中断 | 有効時の preflight で RRAM 領域の非重複を検査 | 電源断・DFU 後の保持は未確認 |
 | RNG | [`RNG.bytes`](rng-api.md) を実装。既存の PSA と CRACEN を利用 | 長さ、バイナリ値、backend の失敗と再試行 | CRACEN の PSA 設定をコンパイル時に検査 | 取得と BLE 併用時の応答時間は未確認 |
+| 単調時刻 | [`Clock.monotonic_ms` / `monotonic_us`](clock-api.md) を実装。既存の GRTC を読む | 丸め、32 bit を超える値、引数の拒否 | 64 bit・1 MHz の構成とリンクを検査 | 精度と BLE・低消費電力状態での動作は未確認 |
 | P2: 資源予約・SD RAM・scheduler 容量 | [予約と起動診断](resource-reservations.md)を実装 | scheduler probe の host 検査 | preflight と生成設定・map | SD RAM の実測照合、負荷中の SDH 枯渇・回復は未確認 |
 | P3: C supervisor・user のみの Ruby・LED0 予約 | 実装済み。Task API は従来どおり | maintenance・再入・全 task 終了後と pin 拒否 | [wrapper の link 経路](../../firmware/README.md)を検査 | PR #71 の自己検査は P1/P2 の範囲。常時 ready／全 task 終了後の保守と LED0 の状態遷移は未確認 |
 | P3: WDT30・fatal・reset reason | 実装済み | feed・停滞・halt/reboot の[検査](../../firmware/README.md) | 設定、symbol、署名 image との照合 | timeout、reset reason、debugger halt、release fatal は未確認 |

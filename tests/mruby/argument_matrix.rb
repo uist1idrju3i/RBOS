@@ -122,6 +122,19 @@ def check_rng_arguments
 end
 check_rng_arguments
 
+def check_clock_arguments
+  host_argument_case("native-arg-336", ArgumentError, true) { Clock.monotonic_ms(0) }
+  host_argument_case("native-arg-337", ArgumentError, true) { Clock.monotonic_ms(nil) }
+  host_argument_case("native-arg-338", ArgumentError, true) { Clock.monotonic_ms([]) }
+  host_argument_case("native-arg-339", ArgumentError, true) { Clock.monotonic_ms(unexpected: nil) }
+  host_argument_case("native-arg-340", ArgumentError, true) { Clock.monotonic_us(0) }
+  host_argument_case("native-arg-341", ArgumentError, true) { Clock.monotonic_us(nil) }
+  host_argument_case("native-arg-342", ArgumentError, true) { Clock.monotonic_us([]) }
+  host_argument_case("native-arg-343", ArgumentError, true) { Clock.monotonic_us(unexpected: nil) }
+  host_argument_case("native-arg-344", TypeError, true) { Clock.new() }
+end
+check_clock_arguments
+
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
 host_argument_case("native-arg-208", TypeError, false) { PWM.new(nil) }

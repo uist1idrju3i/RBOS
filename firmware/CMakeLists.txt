@@ -15,6 +15,7 @@ if(NOT CONFIG_MCUBOOT_BOOTLOADER_MODE_FIRMWARE_UPDATER)
   message(FATAL_ERROR "Invalid MCUboot mode selected.")
 endif()
 
+target_sources(app PRIVATE ../src/platform/nrf/clock.c)
 zephyr_get(RBOS_PREFLIGHT SYSBUILD LOCAL)
 if(RBOS_PREFLIGHT)
   target_include_directories(app PRIVATE ../include)

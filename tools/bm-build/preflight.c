@@ -8,6 +8,7 @@
 #include <zephyr/kernel.h>
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
 #include "../../src/platform/nrf/adc_pins.h"
+#include "../../src/platform/nrf/clock.h"
 #include "../../src/platform/nrf/pwm.h"
 #include "../../src/platform/nrf/pwm_policy.h"
 #if defined(CONFIG_RBOS_STORAGE)
@@ -114,6 +115,7 @@ int main(void)
     nrfx_saadc_uninit();
     int32_t temperature;
     (void)sd_temp_get(&temperature);
+    (void)rbos_nrf_monotonic_us(NULL);
     (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);
     (void)rbos_nrf_pwm_set(NULL, 1000, 500);
     (void)rbos_nrf_pwm_service(NULL, true);
