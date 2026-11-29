@@ -146,7 +146,7 @@ def check_power_arguments
 end
 check_power_arguments
 
-def check_gpio_irq_arguments
+def check_optional_peripheral_arguments
   input = GPIO.new(:gpio_irq0, GPIO::IN)
   host_argument_case("native-arg-352", ArgumentError, true) { input.irq() }
   host_argument_case("native-arg-353", ArgumentError, true) { input.irq(0, trigger: GPIO::RISING) }
@@ -162,8 +162,20 @@ def check_gpio_irq_arguments
   host_argument_case("native-arg-363", ArgumentError, true) { input.irq_close(nil) }
   host_argument_case("native-arg-364", ArgumentError, true) { input.irq_close("edge") }
   host_argument_case("native-arg-365", ArgumentError, true) { input.irq_close(extra: true) }
+
+  host_argument_case("native-arg-366", ArgumentError, true) { NFC.start() }
+  host_argument_case("native-arg-367", ArgumentError, true) { NFC.start("https://example.com") }
+  host_argument_case("native-arg-368", TypeError, true) { NFC.start(uri: nil) }
+  host_argument_case("native-arg-369", TypeError, true) { NFC.start(text: [], lang: "en") }
+  host_argument_case("native-arg-370", ArgumentError, true) { NFC.start(uri: "") }
+  host_argument_case("native-arg-371", RangeError, true) { NFC.start(uri: "x:" + "a" * 979) }
+  host_argument_case("native-arg-372", ArgumentError, true) { NFC.start(uri: "https://a", extra: true) }
+  host_argument_case("native-arg-373", ArgumentError, true) { NFC.stop(nil) }
+  host_argument_case("native-arg-374", ArgumentError, true) { NFC.stop("tag") }
+  host_argument_case("native-arg-375", ArgumentError, true) { NFC.stop(extra: nil) }
+  host_argument_case("native-arg-376", TypeError, true) { NFC.new() }
 end
-check_gpio_irq_arguments
+check_optional_peripheral_arguments
 
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }

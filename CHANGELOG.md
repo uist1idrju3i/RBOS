@@ -15,6 +15,7 @@
 - DK の System OFF と Button 1 復帰を選べる `Power.system_off(wake: :button1)` を追加しました。既定では無効です。
 - System OFF を有効にすると、Button 1（P1.09）は復帰専用になります。既存の Ruby コードでも `GPIO` や `Button` から指定すると `RuntimeError: Pin is reserved` になります。
 - DT で登録した外部入力に `GPIO#irq`、`irq_poll`、`irq_close` を追加しました。CI のピンは DK の P1.11 です。実機は未確認です。
+- `firmware/nfc.conf` を追加すると、DK を読み取り専用の NFC Type 2 タグとして使えます。`NFC.start` で URI またはテキストを設定し、`NFC.stop` で停止します。実機は未確認です。
 
 - `CONFIG_RBOS_UART=y` で、nRF54L15-DK の UARTE30 を Ruby の UART として使えます。P0.00/P0.01 のループバック手順を追加しました。実機の送受信は未確認です。
 - `CONFIG_RBOS_STORAGE=y` で、nRF54L15-DK の専用 RRAM 領域に Ruby から設定値を保存できます。固定版 ZMS の補正により、セクター回収を挟んだ書き込みや削除でも元の記録長を使います。電源断の復旧と DFU 後の保持は実機未確認です。
