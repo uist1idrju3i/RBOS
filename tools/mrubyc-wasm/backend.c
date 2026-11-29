@@ -506,6 +506,7 @@ static enum rbos_status i2c_poll(uint8_t *rx, uint16_t *count)
 
 static void i2c_close(void)
 {
+  ++backend_calls;
   i2c.open = false;
 }
 

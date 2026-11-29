@@ -34,7 +34,9 @@ def check_i2c_arguments
   host_argument_case("i2c-arg-26", ArgumentError, true) { i2c.__poll(0) }
   host_argument_case("i2c-arg-28", ArgumentError, true) { i2c.__cancel(0) }
   host_argument_case("i2c-arg-30", ArgumentError, true) { i2c.__transfer() }
+  before_close = NativeFixture.backend_calls
   i2c.close
+  raise "I2C close did not reach backend once" unless NativeFixture.backend_calls == before_close + 1
   host_argument_case("i2c-arg-12", RuntimeError, true) { i2c.write(0x50, 1) }
   host_argument_case("i2c-arg-18", RuntimeError, true) { i2c.read(0x50, 1) }
   host_argument_case("i2c-arg-21", RuntimeError, true) { i2c.write_then_read(0x50, 1, 7) }
