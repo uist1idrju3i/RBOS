@@ -6,7 +6,16 @@ static const struct rbos_backend *device;
 static mrbc_class *nfc_class;
 static const mrbc_tcb *owner;
 static bool closing;
-static uint8_t ndef[RBOS_NFC_NDEF_MAX];
+
+static uint8_t *ndef_buffer(void)
+{
+#if !defined(__ZEPHYR__) || defined(CONFIG_RBOS_NFC)
+  static uint8_t ndef[RBOS_NFC_NDEF_MAX];
+  return ndef;
+#else
+  return NULL;
+#endif
+}
 
 static enum rbos_status stop(void)
 {
@@ -35,7 +44,7 @@ static bool receiver(mrbc_vm *vm, mrbc_value *value)
 
 static bool supported(mrbc_vm *vm)
 {
-  return (device && device->nfc_start && device->nfc_stop) ||
+  return (ndef_buffer() && device && device->nfc_start && device->nfc_stop) ||
     rbos_require_status(vm, RBOS_UNSUPPORTED);
 }
 
@@ -111,7 +120,7 @@ static void start(mrbc_vm *vm, mrbc_value v[], int argc)
     unsigned payload = 1 + lang_size + size;
     bool short_record = payload <= UINT8_MAX;
     unsigned header = short_record ? 4 : 7;
-    if (lang_size > 63 || payload + header > sizeof(ndef)) {
+    if (lang_size > 63 || payload + header > RBOS_NFC_NDEF_MAX) {
       mrbc_raise(vm, MRBC_CLASS(RangeError), "NDEF record is too large");
     } else if (uri_record ? !valid_uri(data, size) :
                !valid_lang(language, lang_size) || !size || !valid_utf8(data, size)) {
@@ -121,6 +130,7 @@ static void start(mrbc_vm *vm, mrbc_value v[], int argc)
       if (owner) {
         rbos_require_status(vm, RBOS_BUSY);
       } else {
+        uint8_t *ndef = ndef_buffer();
         ndef[0] = short_record ? 0xd1 : 0xc1;
         ndef[1] = 1;
         if (!short_record) {
