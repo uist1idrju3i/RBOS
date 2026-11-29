@@ -3,8 +3,17 @@
 #include "rbos/gpio.h"
 #include "rbos/button.h"
 #include "rbos/pwm.h"
+#include "rbos/uart.h"
 
 static const struct rbos_backend *device;
+static mrbc_func_t task_run;
+
+static void run_task(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  rbos_pwm_service();
+  rbos_uart_service();
+  task_run(vm, v, argc);
+}
 
 static void temperature_read(mrbc_vm *vm, mrbc_value v[], int argc)
 {
@@ -39,4 +48,12 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_gpio_define(backend);
   rbos_button_define(backend);
   rbos_pwm_define(backend);
+  rbos_uart_define(backend);
+  mrbc_class *task = mrbc_get_class_by_name("Task");
+  mrbc_method run;
+  if (task && mrbc_find_method(&run, task, mrbc_str_to_symid("run")) &&
+      run.c_func && run.func != run_task) {
+    task_run = run.func;
+    mrbc_define_method(NULL, task, mrbc_symid_to_str(run.sym_id), run_task);
+  }
 }

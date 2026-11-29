@@ -13,13 +13,13 @@ MPIG class と native 機構の対応表です。現在は [GPIO/Button](../impl
 | I2C | i2c_open/transaction → nrfx_twim | repeated-start TX-RX、NAK / short read、DMA、clock stretch、bus 復旧、serial box の排他 |
 | SPI | spi_open/transfer → nrfx_spim、CS は GPIO | zero dummy byte、mode/first_bit/周波数、TX/RX length、CS を含む transaction の排他 |
 
-上表の関数名は一部が設計例です。[共有登録](../../src/rbos/bindings.c)と [backend 型](../../include/rbos/backend.h)は GPIO/Button・温度・ADC・PWM を扱います。GPIO は nrf_gpio と port の PIN_CNF、Button は nrfx_gpiote、ADC は nrfx_saadc を採用しました。NRFX_PWM / SAADC / SPIM / TWIM / UARTE は `vendor/sdk-nrf-bm/modules/hal_nordic/nrfx/Kconfig:169-170,207-209,229-230,258-259,272-273` に宣言されています。Kconfig があることは全 pin・全 mode の適合保証ではありません。
+上表の関数名は一部が設計例です。[共有登録](../../src/rbos/bindings.c)と [backend 型](../../include/rbos/backend.h)は GPIO/Button・温度・ADC・PWM・UART を扱います。GPIO は nrf_gpio と port の PIN_CNF、Button は nrfx_gpiote、ADC は nrfx_saadc、UART は nrfx_uarte を採用しました。NRFX_PWM / SAADC / SPIM / TWIM / UARTE は `vendor/sdk-nrf-bm/modules/hal_nordic/nrfx/Kconfig:169-170,207-209,229-230,258-259,272-273` に宣言されています。Kconfig があることは全 pin・全 mode の適合保証ではありません。
 
 BM の独自 driver が六 class 分そろっているわけではありません。[driver 調査](../nrf-bm/drivers.md)と `vendor/sdk-nrf-bm/doc/nrf-bm/drivers/bm_nrfx.rst:1-25` は、nrfx を直接使用する場合の IRQ 接続を説明します。S115 が許す IRQ priority・予約資源は [割込み調査](../nrf-bm/softdevice-and-interrupts.md)に従い、ISR から Ruby を呼びません。
 
 ## console・shell と serial box
 
-`vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/include/board-config.h:55-99` は既定で console を **UARTE20**、application と shell を **UARTE30** にします。UART の二重 init だけでなく、同じ box を別 protocol で使う競合にも注意が必要です。RBOS は UARTE20 のログを維持し、application/shell の UARTE30 は初期化しません。[現在の予約表と設定検査](../implementation/resource-reservations.md)を参照してください。将来の serial box 変更は、この固定構成の build 成功では確認できません。
+`vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/include/board-config.h:55-99` は既定で console を **UARTE20**、application と shell を **UARTE30** にします。UART の二重 init だけでなく、同じ box を別 protocol で使う競合にも注意が必要です。RBOS は UARTE20 のログを維持し、UARTE30 を [UART](../implementation/uart-api.md) 専用にします。[現在の予約表と設定検査](../implementation/resource-reservations.md)を参照してください。
 
 NCS v3.3.0 の manifest に対応する参照 checkout は nRF `ba167d9f3db4abbdc9b67887ca3ea66c64f2d956`、Zephyr `fd9204a02d52630660ce8d729945a4dd743feabf`、hal_nordic `1acb428a205bad58f3dfd4e38f2d1663bb784ba1` です。BM 側の入口は `vendor/sdk-nrf-bm/west.yml:15-31`。以下は [固定 DTS](https://github.com/nrfconnect/sdk-zephyr/blob/fd9204a02d52630660ce8d729945a4dd743feabf/dts/vendor/nordic/nrf54l_05_10_15.dtsi) の register / IRQ の照合です。
 

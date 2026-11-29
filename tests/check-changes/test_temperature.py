@@ -97,6 +97,7 @@ int main(void) {
     def test_float_disabled_binding_rejects_before_backend(self):
         headers = {"mrubyc.h": r"""#ifndef FAKE_MRUBYC_H
 #define FAKE_MRUBYC_H
+#include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 typedef int32_t mrbc_int_t;
@@ -106,6 +107,12 @@ typedef struct { int tt; mrbc_int_t i; } mrbc_value;
 typedef struct { const char *error; const char *message; } mrbc_vm;
 typedef struct { int unused; } mrbc_class;
 typedef void (*callback)(mrbc_vm *, mrbc_value *, int);
+typedef callback mrbc_func_t;
+typedef struct { bool c_func; mrbc_func_t func; int sym_id; } mrbc_method;
+static inline mrbc_class *mrbc_get_class_by_name(const char *name) { return NULL; }
+static inline int mrbc_str_to_symid(const char *name) { return 0; }
+static inline const char *mrbc_symid_to_str(int id) { return NULL; }
+static inline bool mrbc_find_method(mrbc_method *method, mrbc_class *cls, int id) { return false; }
 #define MRBC_CLASS(name) #name
 #define mrbc_type(value) ((value).tt)
 #define mrbc_integer(value) ((value).i)
@@ -127,6 +134,9 @@ void rbos_adc_define(const struct rbos_backend *backend) {}
 void rbos_gpio_define(const struct rbos_backend *backend) {}
 void rbos_button_define(const struct rbos_backend *backend) {}
 void rbos_pwm_define(const struct rbos_backend *backend) {}
+void rbos_pwm_service(void) {}
+void rbos_uart_define(const struct rbos_backend *backend) {}
+void rbos_uart_service(void) {}
 static int calls;
 static mrbc_class cls;
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {

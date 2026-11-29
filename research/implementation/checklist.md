@@ -78,7 +78,7 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 - [ ] SAADC の三電源（DVDD/AVDD は内部 0.9 V、VDD は主電源）と外部 P1.12 の入力切替、校正、換算を実機で確認する。nrfx_saadc、IRQ 213、EasyDMA buffer と内部・外部の排他を予約表と照合する。VDD の固定分圧比は他 SoC から流用しない。
 - [ ] 電源 ADC の完了を IRQ から bounded event で foreground へ渡し、待機中も他 Ruby task と BM の保守処理が進むことを確認する。IRQ で Ruby を呼ばず、C の spin 待機だけで実装しない。
 - [ ] 三電源 ADC を Wasm fake と DK で検査する。fake は入力選択・換算境界・不正入力・busy・timeout・driver failure、DK は VDD と実測電源値の比較・DVDD/AVDD の妥当性・入力切替・反復測定を対象とする。許容誤差を仕様と校正条件から事前に決め、BLE 接続中の tick・stack/pool、map 増分を保存する。[計画と根拠](porting-plan.md#p2-native-class-と値の規約)参照。binding/backend と host/Wasm は実装・検査済みですが、実機試験が未完了のため空欄のままにします。
-- [x] application/shell UARTE30 は未初期化、NFC TIMER24 は NFC 無効、GRTC は既存予約を維持し、各 callback の実行 context を予約表で照合する。実機での競合は上記に残す。
+- [x] application の UARTE30 は UART 専用で shell を無効にする。NFC TIMER24 は NFC を無効にして使用せず、GRTC は既存予約を維持する。各 callback の実行 context を予約表で照合し、実機での競合は上記に残す。
 - [x] bonding は今回は採用せず、現行の非対応を維持する。将来採用時に BM_ZMS/SD backend と peer partition の予算を確保する。
 
 ## P3: C supervisor と信頼境界

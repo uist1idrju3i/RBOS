@@ -10,6 +10,8 @@
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/pwm.h"
 #include "../../src/platform/nrf/pwm_policy.h"
+#include "../../src/platform/nrf/uart.h"
+#include "../../src/platform/nrf/uart_policy.h"
 
 #define BANK DT_NODELABEL(rbos_gpio_pins)
 BUILD_ASSERT(!DT_NODE_EXISTS(DT_NODELABEL(gpio0)) &&
@@ -109,6 +111,8 @@ int main(void)
     (void)rbos_nrf_pwm_open(NULL, RBOS_PWM_PIN);
     (void)rbos_nrf_pwm_set(NULL, 1000, 500);
     (void)rbos_nrf_pwm_service(NULL, true);
+    (void)rbos_nrf_uart_open(NULL, 9600);
+    (void)rbos_nrf_uart_close(NULL);
   }
   return 0;
 }

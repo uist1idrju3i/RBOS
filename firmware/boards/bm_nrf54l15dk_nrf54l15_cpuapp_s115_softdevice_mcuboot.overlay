@@ -33,4 +33,9 @@
 		compatible = "rbos,pwm-output";
 		output = <&led3>;
 	};
+	rbos_uart_port: rbos-uart-port {
+		compatible = "rbos,uart-port";
+		tx-pin = <0>;
+		rx-pin = <1>;
+	};
 };

@@ -18,6 +18,65 @@ button = Button.new(:sw0)
 adc = ADC.internal(:vdd)
 request = adc.__start(false)
 pwm = PWM.new(:led3)
+def check_uart_arguments
+  uart = UART.new(30)
+
+  host_argument_case("native-arg-250", ArgumentError, true) { UART.new(30, 30) }
+  host_argument_case("native-arg-251", TypeError, true) { UART.new([]) }
+  host_argument_case("native-arg-252", RangeError, true) { UART.new(29) }
+  host_argument_case("native-arg-253", RangeError, true) { UART.new(31) }
+  host_argument_case("native-arg-254", ArgumentError, true) { UART.new(30, unknown: true) }
+  host_argument_case("native-arg-255", ArgumentError, true) { uart.read() }
+  host_argument_case("native-arg-256", ArgumentError, true) { uart.read(1, 2) }
+  host_argument_case("native-arg-257", TypeError, true) { uart.read(nil) }
+  host_argument_case("native-arg-258", TypeError, true) { uart.read('1') }
+  host_argument_case("native-arg-259", RangeError, true) { uart.read(-1) }
+  host_argument_case("native-arg-260", RangeError, true) { uart.read(257) }
+  host_argument_case("native-arg-261", ArgumentError, true) { uart.read(1, unknown: true) }
+  host_argument_case("native-arg-262", ArgumentError, true) { uart.read_nonblock() }
+  host_argument_case("native-arg-263", ArgumentError, true) { uart.read_nonblock(1, 2) }
+  host_argument_case("native-arg-264", TypeError, true) { uart.read_nonblock(nil) }
+  host_argument_case("native-arg-265", TypeError, true) { uart.read_nonblock('1') }
+  host_argument_case("native-arg-266", RangeError, true) { uart.read_nonblock(-1) }
+  host_argument_case("native-arg-267", RangeError, true) { uart.read_nonblock(257) }
+  host_argument_case("native-arg-268", ArgumentError, true) { uart.read_nonblock(1, unknown: true) }
+  host_argument_case("native-arg-269", ArgumentError, true) { uart.bytes_available(1) }
+  host_argument_case("native-arg-270", ArgumentError, true) { uart.bytes_available(nil) }
+  host_argument_case("native-arg-271", ArgumentError, true) { uart.bytes_available([]) }
+  host_argument_case("native-arg-272", ArgumentError, true) { uart.bytes_available(unknown: true) }
+  host_argument_case("native-arg-273", ArgumentError, true) { uart.write() }
+  host_argument_case("native-arg-274", ArgumentError, true) { uart.write('', '') }
+  host_argument_case("native-arg-275", TypeError, true) { uart.write(nil) }
+  host_argument_case("native-arg-276", TypeError, true) { uart.write(1) }
+  host_argument_case("native-arg-277", ArgumentError, true) { uart.write('', unknown: true) }
+  host_argument_case("native-arg-278", ArgumentError, true) { uart.flush(1) }
+  host_argument_case("native-arg-279", ArgumentError, true) { uart.flush(nil) }
+  host_argument_case("native-arg-280", ArgumentError, true) { uart.flush([]) }
+  host_argument_case("native-arg-281", ArgumentError, true) { uart.flush(unknown: true) }
+  host_argument_case("native-arg-282", ArgumentError, true) { uart.close(1) }
+  host_argument_case("native-arg-283", ArgumentError, true) { uart.close(nil) }
+  host_argument_case("native-arg-284", ArgumentError, true) { uart.close([]) }
+  host_argument_case("native-arg-285", ArgumentError, true) { uart.close(unknown: true) }
+  host_argument_case("native-arg-286", ArgumentError, true) { uart.__tx_status(1) }
+  host_argument_case("native-arg-287", ArgumentError, true) { uart.__tx_status(nil) }
+  host_argument_case("native-arg-288", ArgumentError, true) { uart.__tx_status([]) }
+  host_argument_case("native-arg-289", ArgumentError, true) { uart.__tx_status(unknown: true) }
+  host_argument_case("native-arg-290", ArgumentError, true) { uart.__tx_timeout(1) }
+  host_argument_case("native-arg-291", ArgumentError, true) { uart.__tx_timeout(nil) }
+  host_argument_case("native-arg-292", ArgumentError, true) { uart.__tx_timeout([]) }
+  host_argument_case("native-arg-293", ArgumentError, true) { uart.__tx_timeout(unknown: true) }
+  host_argument_case("native-arg-294", ArgumentError, true) { uart.__clock_ms(1) }
+  host_argument_case("native-arg-295", ArgumentError, true) { uart.__clock_ms(nil) }
+  host_argument_case("native-arg-296", ArgumentError, true) { uart.__clock_ms([]) }
+  host_argument_case("native-arg-297", ArgumentError, true) { uart.__clock_ms(unknown: true) }
+  host_argument_case("native-arg-298", ArgumentError, true) { uart.__timeout_ms(1) }
+  host_argument_case("native-arg-299", ArgumentError, true) { uart.__timeout_ms(nil) }
+  host_argument_case("native-arg-300", ArgumentError, true) { uart.__timeout_ms([]) }
+  host_argument_case("native-arg-301", ArgumentError, true) { uart.__timeout_ms(unknown: true) }
+  uart.close
+end
+
+check_uart_arguments
 
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }

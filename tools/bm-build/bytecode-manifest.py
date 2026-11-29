@@ -61,6 +61,7 @@ def inventory(tasks):
         relative(name)
     result = {'rbos_adc_bytecode': ('library', None, ['src/rbos/adc.rb']),
               'rbos_button_bytecode': ('library', None, ['src/rbos/button.rb']),
+              'rbos_uart_bytecode': ('library', None, ['src/rbos/uart.rb']),
               'mrblib_bytecode': ('mrblib', None, [f'vendor/mrubyc/mrblib/{name}.rb' for name in MRBLIB])}
     result.update({f'rbos_task_{index}': ('task', name, ['firmware/ruby/' + name])
                    for index, name in enumerate(tasks)})

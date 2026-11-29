@@ -56,6 +56,7 @@ static int calls, allocations;
 static bool external;
 void rbos_button_service(void) {}
 void rbos_pwm_service(void) {}
+void rbos_uart_service(void) {}
 const uint8_t rbos_adc_bytecode[] = {0};
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {
   (void)message;
