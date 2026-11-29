@@ -7,6 +7,9 @@
 #include <zephyr/sys/util.h>
 #include "backend.h"
 #include "clock.h"
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+#include "power.h"
+#endif
 #if defined(CONFIG_RBOS_STORAGE)
 #include "storage.h"
 #endif
@@ -64,6 +67,9 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .temperature_read = temperature_read,
     .rng_bytes = rng_bytes,
     .monotonic_us = rbos_nrf_monotonic_us,
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+    .system_off = rbos_nrf_system_off,
+#endif
 #if defined(CONFIG_RBOS_STORAGE)
     .storage_status = rbos_nrf_storage_status, .storage_read = rbos_nrf_storage_read,
     .storage_write = rbos_nrf_storage_write,

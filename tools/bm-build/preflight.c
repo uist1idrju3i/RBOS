@@ -9,6 +9,9 @@
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
 #include "../../src/platform/nrf/adc_pins.h"
 #include "../../src/platform/nrf/clock.h"
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+#include "../../src/platform/nrf/power.h"
+#endif
 #include "../../src/platform/nrf/pwm.h"
 #include "../../src/platform/nrf/pwm_policy.h"
 #if defined(CONFIG_RBOS_STORAGE)
@@ -125,6 +128,10 @@ int main(void)
 #if defined(CONFIG_RBOS_UART)
     (void)rbos_nrf_uart_open(NULL, 9600);
     (void)rbos_nrf_uart_close(NULL);
+#endif
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+    nrf_gpio_cfg_input(RBOS_WAKE_PIN, NRF_GPIO_PIN_PULLUP);
+    rbos_nrf_power_enter();
 #endif
   }
   return 0;

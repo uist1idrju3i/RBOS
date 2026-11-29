@@ -135,6 +135,17 @@ def check_clock_arguments
 end
 check_clock_arguments
 
+def check_power_arguments
+  host_argument_case("native-arg-345", ArgumentError, true) { Power.system_off() }
+  host_argument_case("native-arg-346", ArgumentError, true) { Power.system_off(0, wake: :button0) }
+  host_argument_case("native-arg-347", TypeError, true) { Power.system_off(wake: nil) }
+  host_argument_case("native-arg-348", TypeError, true) { Power.system_off(wake: "button0") }
+  host_argument_case("native-arg-349", ArgumentError, true) { Power.system_off(wake: :button0, extra: nil) }
+  host_argument_case("native-arg-350", ArgumentError, true) { Power.system_off(wake: :button1) }
+  host_argument_case("native-arg-351", TypeError, true) { Power.new() }
+end
+check_power_arguments
+
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
 host_argument_case("native-arg-208", TypeError, false) { PWM.new(nil) }

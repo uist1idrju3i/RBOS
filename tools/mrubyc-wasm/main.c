@@ -5,6 +5,7 @@
 
 #include "mrubyc.h"
 #include "rbos/bindings.h"
+#include "rbos/power.h"
 #include "backend.h"
 
 #ifndef RBOS_WASM_POOL_SIZE
@@ -58,10 +59,12 @@ int main(int argc, char **argv)
       fprintf(stderr, "Invalid declared bytecode size: %s\n", argv[i]);
       return 2;
     }
-    if (!mrbc_create_task(bytes, NULL)) {
+    mrbc_tcb *task = mrbc_create_task(bytes, NULL);
+    if (!task) {
       fprintf(stderr, "Failed to load bytecode: %s\n", argv[i]);
       return 2;
     }
+    if (i == 1) rbos_power_set_system_vm(&task->vm);
     // The loader keeps pointers into bytes for the lifetime of the VM.
   }
 

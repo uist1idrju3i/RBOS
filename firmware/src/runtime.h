@@ -11,6 +11,7 @@ void rbos_event_snapshot(struct rbos_event_stats *stats);
 void rbos_stack_paint(void);
 void rbos_maintenance(bool idle);
 int rbos_ble_init(void);
+uint32_t rbos_ble_stop_advertising(void);
 void rbos_resources_log(void);
 int rbos_resources_probe(void);
 #endif

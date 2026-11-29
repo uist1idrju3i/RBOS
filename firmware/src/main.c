@@ -1,9 +1,11 @@
 #include <app_version.h>
+#include <string.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/logging/log_ctrl.h>
 #include "mrubyc.h"
 #include "rbos/bindings.h"
+#include "rbos/power.h"
 #include "backend.h"
 #include "embedded.h"
 #include "runtime.h"
@@ -40,6 +42,10 @@ int main(void)
 		mrbc_tcb *task = mrbc_create_task(rbos_tasks[i].bytecode, NULL);
 		if (!task) mrbc_hal_abort("Cannot create embedded task\n");
 		mrbc_set_task_name(task, rbos_tasks[i].name);
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+		if (strcmp(rbos_tasks[i].name, "selftest/coordinator.rb") == 0)
+			rbos_power_set_system_vm(&task->vm);
+#endif
 	}
 	if (rbos_supervisor_start()) mrbc_hal_abort("Cannot start watchdog\n");
 	rbos_status_led(false);
