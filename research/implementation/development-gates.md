@@ -58,6 +58,8 @@ python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug
 
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
+bytecode manifest の schema 2 では UART の bytecode が必須です。schema 1 の証拠は、UART 導入前と導入直後のどちらも引き続き検査できます。
+
 検査対象は source SHA と dirty 状態、固定 SDK/module の path と SHA、checksum の完全性、MCUboot header の magic・長さ・版・flags、profile 別の `.config`、秘密鍵の file/content 不在、symlink と危険な checksum path、map と build log の使用量、IRQ vector です。IRQ 213/219/269 は map の `saadc_irq` / `button_irq20` / `button_irq30` の Thumb address と照合します。
 
 bytecode は manifest の全 symbol を ELF32/ELF64 の symbol table から取得し、address・size・section と実 byte を検査します。固定 section 名には依存せず、map の Memory Configuration にある FLASH region の範囲内、file-backed な allocated section、`SHF_WRITE` が立っていないこと、生成 bytecode と ELF の byte 一致を必須にします。RAM 上の `.data` の load address が FLASH にあるだけでは通過しません。FLASH address をコード内に固定しません。

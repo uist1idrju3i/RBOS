@@ -1,0 +1,10 @@
+description: RBOS application UART pin metadata
+compatible: "rbos,uart-port"
+
+properties:
+  tx-pin:
+    type: int
+    required: true
+  rx-pin:
+    type: int
+    required: true

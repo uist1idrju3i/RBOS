@@ -58,6 +58,14 @@ struct rbos_backend {
   enum rbos_status (*pwm_open)(void *context, uint32_t pin);
   enum rbos_status (*pwm_set)(void *context, uint16_t period, uint16_t pulse);
   bool (*pwm_service)(void *context, bool closing);
+  enum rbos_status (*uart_open)(void *context, uint32_t baud);
+  enum rbos_status (*uart_rx_available)(void *context, uint16_t *count);
+  void (*uart_rx_take)(void *context, uint8_t *data, uint16_t count);
+  /* TX copies caller bytes before returning; PENDING accepts no bytes. */
+  enum rbos_status (*uart_tx)(void *context, const uint8_t *data, uint16_t count);
+  enum rbos_status (*uart_tx_status)(void *context);
+  void (*uart_tx_cancel)(void *context);
+  bool (*uart_close)(void *context);
 };
 
 #endif

@@ -91,9 +91,10 @@ west zephyr-export
 `<workspace>` で実行します。`<workspace>` は BM workspace root、`<RBOS>` は別に置いた RBOS checkout、`<build-debug>` / `<build-release>` はリポジトリと workspace の外の出力先に置き換えます。v3.3.0 の toolchain 環境を読み込んだ後、`cd "<workspace>"` と `west topdir` で参照先を確かめてください。別の NCS workspace が選ばれると `No board named 'bm_nrf54l15dk'` で失敗します（[環境の確認](dk-provisioning.md#path-の置き換えと-build-環境)）。
 
 ```sh
-# debug: SDK 既定の開発用 ED25519 鍵で署名する
+# debug: CI と同じく UART を有効にし、SDK 既定の開発用 ED25519 鍵で署名する
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
-  <RBOS>/firmware --sysbuild -d <build-debug> -p always
+  <RBOS>/firmware --sysbuild -d <build-debug> -p always -- \
+  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf"
 
 # release: リポジトリ外の鍵を絶対 path で渡す。Kconfig の文字列は二重引用符が必要
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
@@ -109,6 +110,8 @@ west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   <RBOS>/firmware --sysbuild -d <build-oom> -p always -- \
   -DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf
 ```
+
+UART を使わないローカルの debug build では、`--` と `-DEXTRA_CONF_FILE` の指定を省きます。この構成では `UART.new` が `NotImplementedError` を送出し、P0.00/P0.01 は UART 用に予約されません。
 
 ### Spinner 公平性と quantum の既定
 

@@ -3,6 +3,10 @@
 
 #include "rbos/backend.h"
 
+void rbos_wasm_uart_control(bool hold_tx, bool hold_close);
+uint32_t rbos_wasm_uart_baud(void);
+void rbos_wasm_uart_clock(int32_t ms);
+
 uint16_t rbos_wasm_pwm_period(void);
 uint16_t rbos_wasm_pwm_pulse(void);
 void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status);

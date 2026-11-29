@@ -21,6 +21,8 @@ fi
 "$script_dir/check-workspace.sh" "$workspace"
 cd -- "$workspace"
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
-  "$repo/firmware" --sysbuild -d "$build" -- -Dfirmware_RBOS_PREFLIGHT=ON
+  "$repo/firmware" --sysbuild -d "$build" -- -Dfirmware_RBOS_PREFLIGHT=ON \
+  "-DEXTRA_CONF_FILE=$repo/firmware/uart.conf"
 grep -q 'preflight_gpiote20' "$build/firmware/zephyr/zephyr.map"
+grep -q '[[:space:]]rbos_uart_irq$' "$build/firmware/zephyr/zephyr.map"
 echo 'BM preflight: PASS (SDK API, generated DT, resource/IRQ guards, compile/link only; not hardware acceptance)'

@@ -1,0 +1,3 @@
+&rbos_gpio_pins {
+	uart_tx_test: uart-tx-test { pin = <0>; };
+};

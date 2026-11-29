@@ -41,7 +41,7 @@ def validate_arguments(table, methods, root=ROOT):
     require(set(table["categories"]) == set(ARGUMENTS), "Missing argument categories")
     require(set(table["methods"]) == methods, "Argument method coverage mismatch")
     source = (root / table["file"]).read_text()
-    receivers = dict(re.findall(r'^(\w+) = (\w+)\.\w+\(', source, re.M))
+    receivers = dict(re.findall(r'^[ \t]*(\w+) = (\w+)\.\w+\(', source, re.M))
     used = set()
     for method, row in table["methods"].items():
         require(set(row) == set(ARGUMENTS), "Incomplete argument categories: " + method)
@@ -57,7 +57,7 @@ def validate_arguments(table, methods, root=ROOT):
             for case in ids:
                 require(case in table["cases"] and table["cases"][case]["method"] == method,
                         "Wrong argument case: " + method)
-                assertion = re.search(r'^host_argument_case\("' + re.escape(case) +
+                assertion = re.search(r'^[ \t]*host_argument_case\("' + re.escape(case) +
                                       r'", \w+, (true|false)\) \{ (\w+)\.([^ (]+)\(', source, re.M)
                 klass, name = re.split(r"[.#]", method)
                 require(assertion and assertion[3] == name,

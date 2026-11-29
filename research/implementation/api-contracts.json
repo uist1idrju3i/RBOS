@@ -5,12 +5,28 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "UART#__clock_ms": "待機の経過時間を測る内部時計。",
+    "UART#__timeout_ms": "設定済みの待機上限を返す内部処理。",
+    "UART#__tx_status": "flush 用の非待機の完了確認。",
+    "UART#__tx_timeout": "flush の時間切れで送信停止を要求する内部処理。",
     "ADC#__start": "Ruby wrapper 用の要求開始。公開 factory/read ではない。",
     "ADC#__poll": "Ruby wrapper 用の lease 検査と非待機 poll。",
     "ADC#__finish": "Ruby ensure 用の停止要求。STOPPED までは native lease を維持する。",
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "UART": {
+      "keywords": "new の baudrate または baud と timeout のみ。",
+      "effects": "UARTE30 を固定 pin の 8N1 で使う。byte 列は文字コード変換しない。",
+      "waiting": "read と flush は sleep_ms で他の task に実行機会を譲る。",
+      "busy": "二重取得・他 task・閉じた instance の I/O は RuntimeError。送信中の write は 0。",
+      "cancellation": "flush の時間切れ、close、task 終了で非同期停止を要求する。",
+      "cleanup": "TX/RX 停止の通知を受けるまで pin と DMA 領域を保持する。",
+      "reuse": "停止確認後に pin を復元する。旧 instance の close は新しい所有に影響しない。",
+      "abnormal": ["uart-input"],
+      "lifetime": ["uart-owner"],
+      "hardware": ["VCOM0 の分離、物理ループバック、実効 baud rate、BLE 負荷での受信"]
+    },
     "GPIO": {
       "keywords": "すべて拒否する。検査失敗時は backend を呼ばない。",
       "effects": "pin は物理電位で扱う。DT の active-low で反転しない。出力設定の初期値は low。",
@@ -106,6 +122,41 @@
     }
   },
   "contracts": [
+    {
+      "class": "UART",
+      "methods": ["UART.new"],
+      "arguments": "nil または Integer の 30、baudrate/baud は 9600、19200、38400、57600、115200。timeout は 0..60000 ms。",
+      "returns": "単一の UART instance。既定は 9600 baud、timeout 1000 ms。",
+      "suites": ["uart"]
+    },
+    {
+      "class": "UART",
+      "methods": ["UART#read", "UART#read_nonblock"],
+      "arguments": "受信長 0..256 byte。",
+      "returns": "String。read は指定長まで、時間切れなら最後の確認時に受信領域にある分を指定長まで返す。read_nonblock は現在届いている分だけ。",
+      "suites": ["uart"]
+    },
+    {
+      "class": "UART",
+      "methods": ["UART#bytes_available"],
+      "arguments": "なし。",
+      "returns": "読み出せる byte 数の Integer。",
+      "suites": ["uart"]
+    },
+    {
+      "class": "UART",
+      "methods": ["UART#write"],
+      "arguments": "任意の byte を含む String。",
+      "returns": "受理した byte 数の Integer（最大 256）。送信完了は flush で確認する。",
+      "suites": ["uart"]
+    },
+    {
+      "class": "UART",
+      "methods": ["UART#flush", "UART#close"],
+      "arguments": "なし。",
+      "returns": "nil。flush は送信完了を待ち、close は停止を要求する。",
+      "suites": ["uart"]
+    },
     {
       "class": "GPIO",
       "methods": [
@@ -325,6 +376,18 @@
   ],
   "cases": [
     {
+      "id": "uart-input",
+      "file": "tests/mruby/uart.rb",
+      "marker": "UART invalid settings reached backend",
+      "scope": "host_wasm"
+    },
+    {
+      "id": "uart-owner",
+      "file": "tests/mruby/uart.rb",
+      "marker": "UART did not release after stop",
+      "scope": "host_wasm"
+    },
+    {
       "id": "pwm-input",
       "file": "tests/mruby/pwm.rb",
       "marker": "PWM rejected arguments touched backend",
@@ -485,6 +548,11 @@
       "required_pass": [
         "PASS: ADC termination VM-ID reuse and foreground recovery"
       ]
+    },
+    {
+      "name": "uart",
+      "bytecode": ["uart", "uart_worker"],
+      "required_pass": ["PASS: UART binary transfers, timeouts and task ownership"]
     },
     {
       "name": "pwm",

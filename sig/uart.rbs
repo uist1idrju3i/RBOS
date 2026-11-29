@@ -1,0 +1,9 @@
+class UART
+  def self.new: (?Integer?, ?baudrate: Integer, ?baud: Integer, ?timeout: Integer) -> UART
+  def read: (Integer count) -> String
+  def read_nonblock: (Integer count) -> String
+  def bytes_available: () -> Integer
+  def write: (String data) -> Integer
+  def flush: () -> nil
+  def close: () -> nil
+end

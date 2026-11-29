@@ -54,7 +54,7 @@ def bytecode(source, symbol):
     return bytes(int(token.strip(), 16) for token in arrays[0][1].split(',') if token.strip())
 
 
-def inventory(tasks):
+def inventory(tasks, uart=True):
     require(isinstance(tasks, list) and all(isinstance(name, str) for name in tasks), 'invalid task list')
     require(len(set(tasks)) == len(tasks), 'duplicate tasks')
     for name in tasks:
@@ -62,6 +62,8 @@ def inventory(tasks):
     result = {'rbos_adc_bytecode': ('library', None, ['src/rbos/adc.rb']),
               'rbos_button_bytecode': ('library', None, ['src/rbos/button.rb']),
               'mrblib_bytecode': ('mrblib', None, [f'vendor/mrubyc/mrblib/{name}.rb' for name in MRBLIB])}
+    if uart:
+        result['rbos_uart_bytecode'] = ('library', None, ['src/rbos/uart.rb'])
     result.update({f'rbos_task_{index}': ('task', name, ['firmware/ruby/' + name])
                    for index, name in enumerate(tasks)})
     return result
@@ -115,7 +117,7 @@ def compile_blob(args):
     revisions = {name: subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
                  for name, path in [('rbos', repo), ('mruby', repo / 'vendor/mruby'), ('mrubyc', repo / 'vendor/mrubyc')]}
     compiler = compiler_path(args.compiler, repo, build)
-    record = {'schema': 1, 'profile': args.profile, 'tasks': tasks, 'revisions': revisions,
+    record = {'schema': 2, 'profile': args.profile, 'tasks': tasks, 'revisions': revisions,
               'compiler': {'path': compiler, 'version': version,
                            'sha256': digest(args.compiler.read_bytes())},
               'blob': {'symbol': symbol, 'role': role, 'task': task, 'inputs': inputs,
@@ -154,7 +156,7 @@ def verify(root, revision, profile):
     manifest = json.loads((root / 'manifest.json').read_text())
     require(isinstance(manifest, dict) and set(manifest) == {'schema', 'profile', 'tasks', 'revisions', 'compiler', 'blobs'},
             'missing/unknown manifest fields')
-    require(type(manifest['schema']) is int and manifest['schema'] == 1, 'unknown schema')
+    require(type(manifest['schema']) is int and manifest['schema'] in (1, 2), 'unknown schema')
     require(profile in PROFILES and manifest['profile'] == profile, 'profile mismatch')
     revisions = manifest['revisions']
     require(isinstance(revisions, dict) and set(revisions) == {'rbos', 'mruby', 'mrubyc'} and
@@ -180,8 +182,11 @@ def verify(root, revision, profile):
         files.add(name)
         return data
 
-    expected = inventory(manifest['tasks'])
-    require(isinstance(manifest['blobs'], list) and len(manifest['blobs']) == len(expected), 'missing/duplicate blobs')
+    require(isinstance(manifest['blobs'], list), 'invalid blob list')
+    has_uart = any(isinstance(blob, dict) and blob.get('symbol') == 'rbos_uart_bytecode'
+                   for blob in manifest['blobs'])
+    expected = inventory(manifest['tasks'], manifest['schema'] == 2 or has_uart)
+    require(len(manifest['blobs']) == len(expected), 'missing/duplicate blobs')
     seen = set()
     for blob in manifest['blobs']:
         require(isinstance(blob, dict) and set(blob) == {'symbol', 'role', 'task', 'inputs', 'argv', 'options',
@@ -209,7 +214,7 @@ def verify(root, revision, profile):
         require(bytecode(source.decode(), symbol) == data, 'C/bytecode mismatch')
     require(not root.is_symlink() and all(not path.is_symlink() for path in root.rglob('*')), 'symlink in bundle')
     require({p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()} == files, 'unexpected bundle files')
-    return {'schema': 1, 'blobs': len(seen), 'profile': profile}
+    return {'schema': manifest['schema'], 'blobs': len(seen), 'profile': profile}
 
 
 def main():

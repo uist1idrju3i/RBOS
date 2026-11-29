@@ -4,6 +4,7 @@
 
 #include "backend.h"
 #include "rbos/gpio.h"
+#include "rbos/uart.h"
 
 static const uint32_t board_pins[] = { 73, 42, 71, 46, 45, 41, 40, 4 };
 static struct { uint32_t mode, level; } gpio[96];
@@ -166,11 +167,15 @@ static struct {
   int active, cancelling;
 } adc = { .raw = 1024 };
 
+static int32_t uart_fixture_clock = -1;
+
+void rbos_wasm_uart_clock(int32_t ms) { uart_fixture_clock = ms; }
+
 static uint32_t uptime_ms(void *context)
 {
   ++backend_calls;
   (void)context;
-  return (uint32_t)emscripten_get_now();
+  return uart_fixture_clock < 0 ? (uint32_t)emscripten_get_now() : (uint32_t)uart_fixture_clock;
 }
 
 static enum rbos_status adc_pin_validate(void *context, uint32_t pin)
@@ -304,6 +309,104 @@ void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status)
   pwm.status = status;
 }
 
+static struct {
+  bool open, hold_tx, hold_close, cancelled, rx_error;
+  uint32_t baud;
+  uint16_t rx_count, tx_count;
+  uint8_t rx[RBOS_UART_CAPACITY], tx[RBOS_UART_CAPACITY];
+} uart;
+
+static enum rbos_status uart_open(void *context, uint32_t baud)
+{
+  (void)context;
+  ++backend_calls;
+  if (uart.open) return RBOS_BUSY;
+  uart.open = true;
+  uart.baud = baud;
+  return RBOS_OK;
+}
+
+static enum rbos_status uart_rx_available(void *context, uint16_t *count)
+{
+  (void)context;
+  ++backend_calls;
+  if (!uart.open) return RBOS_IO_ERROR;
+  if (uart.rx_error) {
+    uart.rx_error = false;
+    return RBOS_IO_ERROR;
+  }
+  *count = uart.rx_count;
+  return RBOS_OK;
+}
+
+static void uart_rx_take(void *context, uint8_t *data, uint16_t count)
+{
+  (void)context;
+  memcpy(data, uart.rx, count);
+  uart.rx_count -= count;
+  memmove(uart.rx, uart.rx + count, uart.rx_count);
+}
+
+static void uart_complete_tx(void)
+{
+  if (!uart.open || uart.hold_tx || !uart.tx_count) return;
+  if (!uart.cancelled) {
+    uint16_t count = uart.tx_count;
+    if (count > sizeof(uart.rx) - uart.rx_count) {
+      count = sizeof(uart.rx) - uart.rx_count;
+      uart.rx_error = true;
+    }
+    memcpy(uart.rx + uart.rx_count, uart.tx, count);
+    uart.rx_count += count;
+  }
+  uart.tx_count = 0;
+}
+
+static enum rbos_status uart_tx(void *context, const uint8_t *data, uint16_t count)
+{
+  (void)context;
+  ++backend_calls;
+  if (!uart.open || count > sizeof(uart.tx)) return RBOS_IO_ERROR;
+  if (uart.tx_count) return RBOS_PENDING;
+  memcpy(uart.tx, data, count);
+  uart.tx_count = count;
+  uart.cancelled = false;
+  uart_complete_tx();
+  return RBOS_OK;
+}
+
+static enum rbos_status uart_tx_status(void *context)
+{
+  (void)context;
+  ++backend_calls;
+  if (!uart.open) return RBOS_IO_ERROR;
+  return uart.tx_count ? RBOS_PENDING : RBOS_OK;
+}
+
+static void uart_tx_cancel(void *context)
+{
+  (void)context;
+  uart.cancelled = true;
+}
+
+static bool uart_close(void *context)
+{
+  (void)context;
+  if (uart.hold_close) return false;
+  uart.open = uart.cancelled = uart.rx_error = false;
+  uart.rx_count = uart.tx_count = 0;
+  return true;
+}
+
+void rbos_wasm_uart_control(bool hold_tx, bool hold_close)
+{
+  uart.hold_tx = hold_tx;
+  uart.hold_close = hold_close;
+  uart_complete_tx();
+}
+
+uint32_t rbos_wasm_uart_baud(void) { return uart.baud; }
+
 static struct rbos_backend backend = {
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
@@ -313,6 +416,9 @@ static struct rbos_backend backend = {
   .adc_pin_lookup = adc_pin_lookup, .adc_pin_validate = adc_pin_validate,
   .adc_start = adc_start, .adc_poll = adc_poll, .adc_cancel = adc_cancel,
   .pwm_validate = pwm_validate, .pwm_open = pwm_open, .pwm_set = pwm_set, .pwm_service = pwm_service,
+  .uart_open = uart_open, .uart_rx_available = uart_rx_available, .uart_rx_take = uart_rx_take,
+  .uart_tx = uart_tx, .uart_tx_status = uart_tx_status, .uart_tx_cancel = uart_tx_cancel,
+  .uart_close = uart_close,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)
