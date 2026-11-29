@@ -92,7 +92,8 @@ host_argument_case("native-arg-311", TypeError, true) { Storage.[]=(0, nil) }
 host_argument_case("native-arg-312", TypeError, true) { Storage.[]=(0, 1) }
 host_argument_case("native-arg-313", RangeError, true) { Storage.[]=(-1, '') }
 host_argument_case("native-arg-314", RangeError, true) { Storage.[]=(0, 'a' * 25) }
-host_argument_case("native-arg-315", ArgumentError, true) { Storage.[]=(0, '', bad: true) }
+storage_arguments = [0, '']
+host_argument_case("native-arg-315", ArgumentError, true) { Storage.[]=(*storage_arguments, bad: true) }
 host_argument_case("native-arg-316", ArgumentError, true) { Storage.delete() }
 host_argument_case("native-arg-317", ArgumentError, true) { Storage.delete(0, 1) }
 host_argument_case("native-arg-318", TypeError, true) { Storage.delete(nil) }
