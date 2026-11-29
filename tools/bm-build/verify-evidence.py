@@ -121,6 +121,7 @@ def configuration(text, profile):
             require(match[1] not in values, "Duplicate configuration")
             values[match[1]] = "n"
     required = {"CONFIG_LTO": "n", "CONFIG_SOFTDEVICE_S115": "y", "CONFIG_NRFX_SAADC": "y",
+                "CONFIG_PICOLIBC_IO_FLOAT": "y",
                 "CONFIG_NRFX_GPIOTE20": "y", "CONFIG_NRFX_GPIOTE30": "y",
                 "CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS": "4",
                 "CONFIG_LOG_BACKEND_BM_UARTE": "y", "CONFIG_SHELL": "n", "CONFIG_GPIO": "n",

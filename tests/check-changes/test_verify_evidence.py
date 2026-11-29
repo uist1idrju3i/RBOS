@@ -34,6 +34,7 @@ noinit 0x20004a00 0x200
 """
 CONFIG = """CONFIG_SOFTDEVICE_S115=y
 CONFIG_NRFX_SAADC=y
+CONFIG_PICOLIBC_IO_FLOAT=y
 CONFIG_NRFX_GPIOTE20=y
 CONFIG_NRFX_GPIOTE30=y
 CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS=4
@@ -161,6 +162,7 @@ class VerifyEvidenceTests(unittest.TestCase):
                 verifier.configuration(base + disabled, "oom")
         for wrong in (base + exercise + "=y\n", base + "CONFIG_GPIO=y\n",
                       base.replace("CONFIG_NRFX_SAADC=y\n", ""),
+                      base.replace("CONFIG_PICOLIBC_IO_FLOAT=y\n", ""),
                       base.replace("CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS=4\n", "")):
             with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "configuration"):
                 verifier.configuration(wrong, "oom")
