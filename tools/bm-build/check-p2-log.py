@@ -15,16 +15,30 @@ QUANTITIES = ("temperature_c", "dvdd_v", "avdd_v", "vdd_v")
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 
 
+def validate_bounds(bounds):
+    if not isinstance(bounds, list) or len(bounds) != 2 or any(
+            type(value) not in (int, float) or not math.isfinite(value) for value in bounds):
+        raise ValueError("Expected finite numeric pairs")
+    if bounds[0] > bounds[1]:
+        raise ValueError("Expected ordered bounds")
+
+
 def validate_limits(limits):
     if not isinstance(limits, dict) or set(limits) != set(QUANTITIES):
         raise ValueError("Expected exactly four measurement bounds")
     for bounds in limits.values():
-        if not isinstance(bounds, list) or len(bounds) != 2 or any(
-                type(value) not in (int, float) or not math.isfinite(value) for value in bounds):
-            raise ValueError("Expected finite numeric pairs")
-        if bounds[0] > bounds[1]:
-            raise ValueError("Expected ordered bounds")
+        validate_bounds(bounds)
     return limits
+
+
+def validate_p1_12(config):
+    if not isinstance(config, dict) or set(config) != {"reference_v", "bounds_v"}:
+        raise ValueError("Expected reference_v and bounds_v")
+    bounds, reference = config["bounds_v"], config["reference_v"]
+    validate_bounds(bounds)
+    if type(reference) not in (int, float) or not math.isfinite(reference) or not bounds[0] <= reference <= bounds[1]:
+        raise ValueError("Expected finite reference voltage within bounds")
+    return config
 
 
 def latest_boot(data):
@@ -42,9 +56,11 @@ def latest_boot(data):
     return lines
 
 
-def analyze(data, limits=None, min_samples=3):
+def analyze(data, limits=None, min_samples=3, *, p1_12=None):
     if limits is not None:
         validate_limits(limits)
+    if p1_12 is not None:
+        validate_p1_12(p1_12)
     lines = latest_boot(data)
     errors = []
     if not any(line.strip() == "PASS: P2 native setup" for line in lines):
@@ -52,6 +68,8 @@ def analyze(data, limits=None, min_samples=3):
     probes, resources = {}, []
     buttons = [set() for _ in range(4)]
     samples = {key: [] for key in QUANTITIES}
+    if p1_12 is not None:
+        samples["p1_12_v"] = []
     for line in lines:
         probe = re.search(r"scheduler_probe payload=(\d+) accepted=(\d+) delivered=(\d+) exhausted=([01]) recovered=([01])\s*$", line)
         if probe:
@@ -87,6 +105,14 @@ def analyze(data, limits=None, min_samples=3):
             samples[adc[1] + "_v"].append(float(adc[3]))
         elif line.strip().startswith("adc rail="):
             errors.append("Malformed ADC sample")
+        if p1_12 is not None and line.strip().startswith("adc pin=P1.12"):
+            external = re.fullmatch(r"adc pin=P1\.12 raw=(-?\d+) volts=(" + NUMBER + r")", line.strip())
+            if not external:
+                errors.append("Malformed P1.12 ADC sample")
+            else:
+                if not -32768 <= int(external[1]) <= 32767:
+                    errors.append("Invalid P1.12 ADC raw range")
+                samples["p1_12_v"].append(float(external[2]))
         if "p2 error=" in line or re.search(r"adc rail=\w+ error=", line) or "Exception(" in line or "RBOS fatal:" in line:
             errors.append("Native diagnostic failure")
     if set(probes) != {0, 16, 64}:
@@ -98,12 +124,15 @@ def analyze(data, limits=None, min_samples=3):
             errors.append("Missing physical press/release for Button %d" % index)
     summary = {}
     for key, values in samples.items():
+        bounds = p1_12["bounds_v"] if key == "p1_12_v" else limits[key] if limits else None
         if len(values) < min_samples or any(not math.isfinite(value) for value in values):
             errors.append("Missing or invalid repeated samples: " + key)
-        elif limits and any(value < limits[key][0] or value > limits[key][1] for value in values):
+        elif bounds is not None and any(not bounds[0] <= value <= bounds[1] for value in values):
             errors.append("Measurement outside declared bounds: " + key)
         finite = [value for value in values if math.isfinite(value)]
         summary[key] = {"count": len(values), "min": min(finite, default=None), "max": max(finite, default=None)}
+        if key == "p1_12_v":
+            summary[key].update(p1_12)
     return {
         "status": "FAIL" if errors else "PASS" if limits else "INCOMPLETE",
         "errors": sorted(set(errors)),
@@ -119,13 +148,15 @@ def main(argv=None):
     parser = dk_log.Parser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("--limits", type=Path, help="Four [minimum,maximum] bounds derived before testing")
+    parser.add_argument("--p1-12", type=Path, help="P1.12 JSON with reference_v and bounds_v; enables external ADC checks")
     parser.add_argument("--min-samples", type=int, default=3)
     args = parser.parse_args(argv)
     if args.min_samples < 2:
         parser.error("Repeated measurements required")
     try:
         limits = validate_limits(json.loads(args.limits.read_text())) if args.limits else None
-        report = analyze(args.log.read_bytes(), limits, args.min_samples)
+        p1_12 = validate_p1_12(json.loads(args.p1_12.read_text())) if args.p1_12 else None
+        report = analyze(args.log.read_bytes(), limits, args.min_samples, p1_12=p1_12)
     except (OSError, ValueError, OverflowError):
         parser.exit(2, "Cannot read log or valid measurement bounds\n")
     print(json.dumps(report, ensure_ascii=True, allow_nan=False, indent=2))
