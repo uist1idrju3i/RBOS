@@ -6,7 +6,7 @@
 
 [開発・証拠検査](development-gates.md)の `implementation` / `host_wasm` / `bm_build` と、以下の `real_hardware` を別々に記録してください。log checker の診断 PASS だけでは実機の全項目を完了にしません。
 
-GPIO/Button・温度・三電源 ADC の実装と host/Wasm/build の検査は、実機の受け入れと分けます。この手順の実行結果はまだありません。DK の flash/erase は所有者の明示的な承認を得てから行ってください。鍵の生成・KMU provisioning・erase・release の書込みは P2 の通常試験には含めません。
+GPIO/Button・温度・三電源 ADC の実装と host/Wasm/build の検査は、実機の受け入れと分けます。既存の DK 証拠は [実装・検証状況](status.md)を参照してください。許容区間と BLE 負荷を含む受け入れは未完了です。DK の flash/erase は所有者の明示的な承認を得てから行ってください。鍵の生成・KMU provisioning・erase・release の書込みは P2 の通常試験には含めません。
 
 1. [BM build 手順](bm-build.md)で debug/stress image を用意し、commit、artifact 名、image header、SHA-256 を記録します。SDK の既定開発鍵を使う debug から始めます。
 2. [DK 準備・通常の更新手順](dk-provisioning.md)に従います。既存の鍵や bootloader を消さないでください。P1 の `ERASE_RANGES_TOUCHED_BY_FIRMWARE` 成功例を ERASE_NONE の保証とは扱いません。
@@ -16,7 +16,7 @@ GPIO/Button・温度・三電源 ADC の実装と host/Wasm/build の検査は�
 ## 既定 debug image
 
 - P1 の自己検査が完了し、`PASS: P2 native setup` が出ることを確認します。診断 task は4 Button を所有するため、同じ pin を別の Ruby から再設定しないでください。
-- LED0 が点灯し、`GPIO.read` / `write` の物理0/1が実測と一致することを確認します。LED は active-high、Button は押下時0です。
+- GPIO 操作には LED1 を使い、`GPIO.read` / `write` の物理0/1が実測と一致することを確認します。LED は active-high、Button は押下時0です。LED0 は C の状態表示専用です。
 - Button0..3 を一つずつ、押下・解放それぞれ100 ms以上保持して操作します。`button index=0..3 level=0/1 count=…` の両レベルと正の count を確認します。チャタリングは複数 edge になり、debounce ではありません。
 - 100巡回ごとの `temperature c=…` と三電源の `adc rail=… raw=… volts=…` を3組以上保存します。100巡回は厳密な1秒周期の保証ではありません。raw は signed 16-bit で、single-ended 12-bit の理想的な正方向の範囲は0–4095です。raw と volts は別々の測定なので、同じ一 sample として換算誤差を比較しません。
 - 起動時の `scheduler_probe` を payload 0/16/64 Bの3行とも保存します。`accepted` は実際に受け付けた件数、`delivered` は再確保一件を含む値です。`exhausted=0` の場合は64件までの下限だけで、最大容量ではありません。

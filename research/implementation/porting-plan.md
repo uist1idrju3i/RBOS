@@ -1,6 +1,6 @@
-# 実装へ進むための段階計画
+# 段階計画
 
-この文書は実装の段階案です。P0 は最小構成の build と利用者による実機確認の記録があります（[build 再現手順](bm-build.md)、[P0 の振り返り](retrospective-P0.md)）。P1 は mruby/c・BM HAL・BLE を実装し、debug/release build と Wasm の検査に加え、利用者が CI debug image の DK 自己検査・BLE 接続中の統計を採取しました。観測値の限界と未確認項目は [P1 の振り返り](retrospective-P1.md)に記録しています。P2〜P6 の段階完了は主張しません。各段階を独立した PR に分け、受け入れ条件を満たしてから次へ進みます。
+P0・P1 は承認済みの条件で完了しました。P2〜P6 は実装済みでも未確認の条件があります。[実装・検証状況](status.md)と[受け入れチェックリスト](checklist.md)で、残る作業と証拠を確認します。
 
 ## 段階の進め方
 
@@ -67,20 +67,12 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 
 電源 ADC の根拠: [固定 HAL の内部入力](https://github.com/zephyrproject-rtos/hal_nordic/blob/1acb428a205bad58f3dfd4e38f2d1663bb784ba1/nrfx/hal/nrf_saadc.h#L298-L315)、[nRF54L15 の入力定義](https://github.com/zephyrproject-rtos/hal_nordic/blob/1acb428a205bad58f3dfd4e38f2d1663bb784ba1/nrfx/bsp/stable/mdk/nrf54l15_types.h#L29265-L29273)、[SAADC と IRQ 213](https://github.com/nrfconnect/sdk-zephyr/blob/fd9204a02d52630660ce8d729945a4dd743feabf/dts/vendor/nordic/nrf54l_05_10_15.dtsi#L527-L534)、[公式 SAADC 仕様](https://docs.nordicsemi.com/bundle/ps_nrf54L15/page/saadc.html)、[MPIG の ADC 契約](../io-api/gpio-adc-pwm.md#adc)、`vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/bm_nrf54l15dk_nrf54l051015_peripherals.dtsi:14`。電源 ADC の binding/backend は実装済みで、実機の精度・IRQ/DMA・BLE/tick は未確認です。
 
-## P3: system-task と権限
+## P3: C supervisor と信頼境界
 
-**2026-11-15 の方針更新**：[C/user-only の A2 設計](a2-p3-design.md)を優先します。以下は system Ruby を置く従来計画の記録であり、role registry・全 Task 自己限定をそのまま実装する指示ではありません。製品への移行と受け入れは未実施で、C 管理・policy・WDT の実装時に計画項目を置き換えます。
+[C/user-only の A2 設計](a2-p3-design.md)に従い、C supervisor と user のみの Ruby 構成を実装しました。[system Ruby と role 認可の旧案](a2-p3-evidence/a2-initial-proposal.md)は履歴です。
 
-- firmware 内の system bytecode と user bytecode を区別する。
-- VM ID だけの永続認証ではなく、生成時に付与し破棄時に消す権限情報を設計する。
-- 特権 method の全てで caller を検査し、class 名の秘匿に頼らない。
-- Task.create、他 task の terminate/raise、ID 再利用、debug API の公開範囲を定義する。
-- user VM の priority=/suspend/terminate/raise は自己だけに許し、system task と他 task への操作を拒否する。system task は user から変更不能にし、認可の拒否試験を加える。
-- watchdog の kick は system task が担当する。fatal は debug では現在どおり halt、release では log flush 後に reboot する。watchdog・release 回復経路の実装と試験は P3 が担当し、P6 で長時間・障害試験を行う。
-
-**受け入れ条件**: user VM が system LED、loader 遷移、storage 管理等の特権操作を実行できないこと。子 task 生成・破棄後にも権限が漏れないこと。native memory の完全 sandbox を達成したとは主張しないこと。
-
-根拠: [OpenBlink の HMAC ToDo と VM ID 判定](https://github.com/OpenBlink/openblink-demo-mdbt50q-db-40/blob/d6efc07877ebac6bd55519b8458be4629bef80c3/src/api/api.c#L47-L67)、`vendor/mrubyc/src/rrt0.c:1040-1199`。
+- C が scheduler 保守と回復を担当し、LED0 と BLE/boot/storage/WDT の raw 操作を Ruby から使えないことを確認する。user task 間の隔離は未決定で、native memory の完全 sandbox は対象外とする。
+- DK で VM 負荷中と全 task 終了後の保守、LED0 の状態表示、WDT30 timeout と reset reason、debug halt、release fatal 後の cold reboot を確認する。合格条件は [P3 のチェックリスト](checklist.md#p3-c-supervisor-と信頼境界)に示す。
 
 ## P4: const bytecode の生成・結合
 
@@ -95,15 +87,14 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 
 ## P5: firmware DFU
 
-- BLE DFU の転送速度のため、DLE と ATT MTU の値を決定して実機測定する。現行 app の data length は iPhone の251要求に27で応答するが、DFU loader の設定・交渉結果は別に確認する。
+- app は DLE TX/RX 上限251 bytes、ATT MTU 247を設定し、相手からの要求に応答する。app の実効値と loader の DLE/MTU・転送速度は別々に実機で測る。
 
 - bytecode 更新を含めて firmware 再build・single-bank DFU に一本化する。
 - MCUboot + BLE MCUmgr firmware loader の single-bank を結合する。
 - app/loader の RAM は別 image として map を測定し、128 KiB upload buffer と VM stack/heap を単純合算しない。
 - 固有の ED25519 key、KMU provisioning、IRoT、installer 更新の製造・復旧手順を作る。
-- release 鍵で準備した DK の release image 起動と ERASE_NONE 更新を検証する。広告の開始・停止・再開条件は P5 が所有し、DFU・電力・復旧の要件と合わせて実装する。P1 は現行 timeout の観測に限る。
-- BLE のデバイス名にシリアル番号由来の識別子を含める。FICR の DEVICEID（64-bit）をもとに 4 桁の 16 進を生成し、`RBOS_XXXX` の形にする。OpenBlink の [blink_get_name](https://github.com/OpenBlink/openblink-demo-nrf/blob/6d22b676d2cf4bc599a7709ecebaa1b890af9e3a/src/app/blink.c)を参考にし、BM bare-metal 向けに新規実装する。ハッシュの多項式・seed・表記と広告名の長さの上限は P5 で決める。
-- MCUmgr の characteristic/command の認証と署名検証を別に設計する。flat settings の retention name と汎用 settings DB を区別する。[管理機能](../nrf-bm/mcumgr.md)参照。
+- release 鍵で準備した DK の release image 起動と ERASE_NONE 更新を検証する。app の `RBOS_XXXX`、FAST から無期限 SLOW への移行と切断後の再開は実装済み。DFU 復旧と電力を含めて実機で確認する。
+- app の MCUmgr OS reset は OPEN で、loader 名は `RBOS_DFU`。command 認証と loader の image 署名検証を区別し、許可する command と retention の条件を確認する。[管理機能](../nrf-bm/mcumgr.md)参照。
 
 **受け入れ条件**: signed app、誤署名、電源断、切断からの再 DFU、三つの入口、installer 更新を実機で試すこと。storage と peer data が意図せず消えないこと。dummy key の release を拒否すること。
 
@@ -113,7 +104,7 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 
 - 利用者の決定により P1 から移管: 長時間負荷で pool/IREP 等の追加確保・瞬間 peak・C/ISR stack・queue/drain の厳密な上限と idle/deferred の一般的な進行保証を評価する。P1 は観測値で完了とし、標本値を保証値へ読み替えない。
 
-- SDK build の CI は P0 の改善として `.github/workflows/firmware.yml` に置き、nRF Util の toolchain bundle を固定して使う。版固定した container へ移すかは、配布元・digest・利用条件を確かめてから判断する。
+- SDK build の CI と正式版署名 workflow は Nordic 公式 toolchain container を digest 固定で使う。通常 artifact の保存期間と正式 release の長期保管は区別する。
 - mruby/c の emscripten HAL による Ruby compile・smoke CI と GPIO/Button・温度・ADC の fake backend は実装済みです。[共通手順](../../tools/mrubyc-wasm/README.md)と `.github/workflows/mruby-wasm.yml` を使用します。ASYNCIFY と timeout を用い、実機 IRQ/BLE の代替にはしません。他の I/O の fake は対応 API を追加する際に揃えます。根拠: `vendor/mrubyc/hal/emscripten/hal.h:1-7,27-74`。
 - host で mrbc format、native 引数、権限、queue overflow の試験を行う。
 - map/size、stack/pool high-water、warnings、署名対象、license notice を成果物に残す。

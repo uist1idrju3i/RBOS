@@ -54,8 +54,8 @@ Wasm は同じ binding と fake backend で、正負・0・0.25°C刻み、型�
 
 host C は SDK の代役 header で、四つの不正 context・無効/失敗状態・出力不変・復帰・int32境界を検査します。Float 無効の binding も代役 VM header で検査します。固定 mruby/c の `boxing_no.h:87-91` は Float 無効時にも存在しない `RObject.d` を参照するため、VM 全体の Float 無効 Wasm build は失敗しました。vendor は変更しておらず、拒否 guard の host 検査を VM 全体の実行成功と読み替えません。
 
-firmware の既定／stress profile は P1 coordinator の自己検査後に `temperature c=<Floatの°C>` を一回出します。既存の PASS/stats は維持し、OOM profile はこの coordinator を実行しません。診断一回の成功だけで精度・時間・負荷を合格とは判定しません。
+firmware の既定／stress profile は、P1 自己検査後の周辺機器診断で `temperature c=<Floatの°C>` を出します。OOM profile は周辺機器診断を実行しません。
 
-DK では、別途温度計との比較条件、負荷・反復時の安定性、取得時間、BLE 接続中の tick、公平性、stack/pool を確認する必要があります。map の静的増分は別途記録しますが、pool の予約量が同じでも内部使用量が不変という意味ではありません。P2 の実機受け入れ、GPIO/Button dispatcher、三電源 ADC は未完了です。
+[実装・検証状況](status.md)に DK での数値表示の証拠を記録しています。温度計との比較条件、負荷・反復時の安定性、取得時間、BLE 接続中の tick、公平性、stack/pool は [実機受け入れ](p2-acceptance.md)で別に確認します。map の静的増分は別途記録しますが、pool の予約量が同じでも内部使用量が不変という意味ではありません。
 
 出典: `vendor/sdk-nrf-bm/components/softdevice/nrf54l/s115/s115_API/include/nrf_soc.h:582-591`、`vendor/sdk-nrf-bm/components/softdevice/nrf54l/s115/s115_API/include/nrf_sdm.h:329-335`、`vendor/mrubyc/src/vm_config.h:39-46`。

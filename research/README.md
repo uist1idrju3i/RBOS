@@ -23,9 +23,11 @@ P2 の [調査判断・検証結果と振り返り](implementation/retrospective
 
 実装済みの RBOS 拡張: [ダイ温度 API の契約・検査・未確認条件](implementation/temperature-api.md)。MPIG 六 class の実装完了や P2 全体の完了を意味しません。
 
-三電源 ADC: [内部入力・協調待機・busy・DMA 寿命と検査の境界](implementation/adc-api.md)。外部 pin ADC と DK での検証は未完了です。
+三電源 ADC: [内部入力・協調待機・busy・DMA 寿命と検査の境界](implementation/adc-api.md)。外部 pin ADC は未実装です。
 
-GPIO/Button: [物理 pin・mode・foreground 配送・寿命と検査の境界](implementation/gpio-button-api.md)。実機の IRQ・電気特性の受け入れは未完了です。
+GPIO/Button: [物理 pin・mode・foreground 配送・寿命と検査の境界](implementation/gpio-button-api.md)。
+
+現行の [実装・検証状況](implementation/status.md)では、各項目のコード、host/Wasm、BM build、DK の証拠を分けています。
 
 P2 の残る [実機受け入れ手順と log 検査](implementation/p2-acceptance.md)。flash 承認、事前の許容区間、Button、反復測定、SD RAM/queue と5分 stress の証拠を分けて確認します。
 
@@ -78,7 +80,7 @@ P2 の [資源予約と配送 context](implementation/resource-reservations.md)�
 
 ### 2026-11-15 のセッション再確認
 
-- A2/P3: [C/user-only の設計と Wasm 試作](implementation/a2-p3-design.md)、[Ver 1 と将来転送の脅威モデル・認証候補](implementation/a2-p3-authentication.md)、[特権操作の棚卸し](implementation/a2-p3-privileged-inventory.md)、[HMAC wrapper・PSA/CRACEN/KMU 評価](openblink/hmac-evaluation.md)、[source・実行証拠](implementation/a2-p3-evidence/README.md)。重要処理を C に寄せ、mruby/c 実行環境は一つ、Ruby は user のみとする利用者判断です。製品への実装と実機検証は未実施です。
+- A2/P3: [C/user-only の設計と Wasm 試作](implementation/a2-p3-design.md)、[Ver 1 と将来転送の脅威モデル・認証候補](implementation/a2-p3-authentication.md)、[特権操作の棚卸し](implementation/a2-p3-privileged-inventory.md)、[HMAC wrapper・PSA/CRACEN/KMU 評価](openblink/hmac-evaluation.md)、[source・実行証拠](implementation/a2-p3-evidence/README.md)。C supervisor と user のみの Ruby 構成は実装済みです。将来の bytecode 転送認証と task 間の隔離は未実装です。
 - ZMS: [直接参照の根拠・訂正・未確認条件](dfu/zms-direct-execution.md)、[原報告の履歴](dfu/zms-session-original.md)。既存の保存方式の決定は変えていません。
 - mruby/c: [minify・圧縮・圧縮メモリと再測定](mrubyc/bytecode-compression.md)、[入力・生成物 hash と測定データ](mrubyc/bytecode-size-results.json)。
 - Wasm toolchain: [emsdk 7.0.0 の更新評価・変更履歴の採否・回帰比較](mrubyc/emsdk-7-update.md)。

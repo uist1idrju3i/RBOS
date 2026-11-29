@@ -16,6 +16,8 @@
 
 ### Changed
 
+- README と [実装・検証状況](research/implementation/status.md)で、利用できる API と、host/Wasm・BM build・実機で確認した範囲を区別しました。API と firmware の版は変更しません。
+
 - 検証済みの `main` コミットへ正式版のタグを push すると、ファームウェア署名のワークフローが始まります。署名には `production` の承認が必要です。公開は管理者が行います。
 
 - 未公開の0.2.0で app の BLE 名を固定の `RBOS` から DEVICEID 由来の `RBOS_XXXX` へ変更します。prefix は Kconfig、suffix は OpenBlink と同じ reflected CRC16 と大文字16進4桁です。一意性・認証の保証はありません。広告は FAST 10秒から無期限 SLOW へ移り、切断後の再開を維持します。app の DLE TX/RX を251、ATT MTU を247とし、相手の要求へ自動応答する一方、自分から交渉を始めません。loader は変更せず、VERSION は0.2.0のままです。実機の広告・交渉・消費電力は未確認です。

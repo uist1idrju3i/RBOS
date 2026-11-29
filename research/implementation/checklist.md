@@ -1,6 +1,6 @@
-# 実装前チェックリストとリスク
+# 受け入れチェックリストとリスク
 
-チェックは、完了の証拠がある項目だけに入れます。証拠がない項目は空のままにします。方針は [判断記録](../architecture/decisions.md)、実施順は [段階計画](porting-plan.md)を参照してください。
+チェックは、記載した条件を満たす証拠がある項目だけに入れます。複合項目で一部だけ確認した場合の内訳は [実装・検証状況](status.md)を参照してください。方針は [判断記録](../architecture/decisions.md)、実施順は [段階計画](porting-plan.md)に記載しています。
 
 ## P0: 環境と target
 
@@ -56,6 +56,7 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 
 - [x] GPIO の Integer/String/DT Symbol 解決、物理値・mode・例外・予約 pin・所有、nRF/Wasm backend と RBS を実装する。
 - [x] Button の GPIOTE20/30 producer、caller-task の poll/wait/each_event、generation と VM-independent lease の回収を実装する。Wasm で task 終了・VM ID 再利用・coalesce/overflow・close retry を検査する。
+- [x] DK の debug image で P2 native setup、SW0〜SW3 の押下・解放と温度・三電源の数値表示を確認する。[実装・検証状況](status.md)に試験対象と未確認の条件を記録しています。
 
 - [ ] P1 から利用者承認で移管: peripheral を使う前に peripheral/DPPI/IRQ の完全な予約表を対象 SoftDevice の仕様と照合する。
   - [資源予約表](resource-reservations.md)で固定 S115/MPSL/Controller の予約を照合し、nrfx の DPPI/PPIB 予約と GRTC/IRQ の build-time guard を追加しました。GPIO/Button/ADC の具体的な owner・channel・pin も反映しました。実機の競合検査は未完了です。
@@ -80,19 +81,17 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 - [x] application/shell UARTE30 は未初期化、NFC TIMER24 は NFC 無効、GRTC は既存予約を維持し、各 callback の実行 context を予約表で照合する。実機での競合は上記に残す。
 - [x] bonding は今回は採用せず、現行の非対応を維持する。将来採用時に BM_ZMS/SD backend と peer partition の予算を確保する。
 
-## P3: system task と信頼境界
+## P3: C supervisor と信頼境界
 
-**方針更新**：[2026-11-15 の C/user-only 設計](a2-p3-design.md)を優先します。以下は従来計画の未完了項目の記録です。system Ruby の role 認可を Ver 1 の実装義務とはせず、実装時に C 管理・policy・WDT の受け入れ項目へ置き換えます。完了済みとした項目はありません。
+[旧 system Ruby 案](a2-p3-evidence/a2-initial-proposal.md)は履歴です。[C/user-only の設計](a2-p3-design.md)を採用しました。
 
-- [ ] user VM に許す peripheral の範囲を決める。
-- [ ] system Ruby の信頼元、権限付与、破棄、ID 再利用を定義する。
-- [ ] 特権 API の全 callback に認可検査を入れる。
-- [ ] debug API と system-only API を分離する。
-- [ ] retention 入口（boot mode）へ移る要求を書く API を特権操作に限る。
-- [ ] user VM の priority=/suspend/terminate/raise は自己にだけ許可し、他 task・system task への操作を拒否する認可試験を作る。system task は user から変更不能にする。現行 Task API にはこの制限がなく、P3 で実装します。
-- [ ] system task が watchdog を kick する。fatal 時は debug は現在どおり halt、release は log flush 後に reboot する。承認済みの回復方針であり、watchdog と release reboot は未実装です。
+- [x] `RBOSSystem.service` と system Ruby を外し、VM quantum 復帰・idle・全 Ruby task 終了後から C foreground 保守を進める。host/Wasm と BM の link evidence で確認する。
+- [x] LED0 を C の状態表示に予約し、BLE/boot/storage/WDT の raw 操作を Ruby に公開しない。user の peripheral は各 API と board の許可範囲に限る。
+- [x] WDT30 は foreground 保守が期限内に完了したときだけ feed する。debug fatal は halt、release fatal は期限付き log flush 後に cold reboot とし、起動時に reset reason を記録して clear する。host/Wasm と BM evidence の範囲は [firmware の説明](../../firmware/README.md)を参照。
+- [ ] DK で常時 ready・全 task 終了後の保守と LED0 の状態遷移を確認する。
+- [ ] DK の WDT fault image で feed 停止・timeout・再起動・reset reason の記録と clear を確認する。通常 image に戻し、BLE 負荷中の正常な feed、debugger halt、debug fatal halt、release fatal の reboot を別に確認する。
 
-出典: [C API](../mrubyc/c-api.md)、[OpenBlink 参照と制限](../openblink/api-binding-patterns.md)。
+Task API は変更しておらず、user task 間の干渉を制限する方針は未決定です。native memory の sandbox は対象外です。MCUmgr reset の通信認証は P5 の別項目です。
 
 ## P4・P5: 埋め込みと firmware 更新
 
@@ -105,15 +104,16 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 - [ ] RRAM 配置、alignment、symbol 等を含む参照の寿命を確認する。
 - [ ] 全体 RAM コピーなしで正常・空・不正形式・OOM を検査する。
 - [ ] String 変更で const blob が書き換わらないことを確認する。
-- [ ] bytecode 更新を firmware 再build と DFU のみに限定する。
+- [x] bytecode 更新を firmware 再build と DFU のみに限定する。動的転送・保存・reload は未実装。
 - [ ] firmware single-bank の GPIO/reset/retention 入口を確認する。
 - [ ] app/loader/installer の容量と署名済み成果物を確認する。
 - [ ] 固有 ED25519 key と KMU provisioning を用意する。
 - [ ] P5: release 鍵で準備した DK に release image を書き込み、起動と通常更新を確認する。
 - [ ] P5: ERASE_NONE 更新を実機で検証する。現在の成功例は ERASE_RANGES_TOUCHED_BY_FIRMWARE だけです。
-- [ ] P5: BLE DFU の転送速度のため DLE と ATT MTU の値を決め、実機で測る。現在の app は iPhone の data length 251要求に27で応答。DFU loader の設定・交渉結果は別に確認する。
-- [ ] P5: 広告の開始・停止・再開条件を実装し、DFU と復旧の入口を照合する。P1 の既存 timeout 観測とは分ける。
-- [ ] P5: BLE のデバイス名にシリアル番号由来の識別子を含める。FICR の DEVICEID（64-bit）をもとにした生成規則（ハッシュの多項式・seed・表記）を決め、`RBOS_XXXX` の形で広告する。OpenBlink の方式を参考に新規実装する。
+- [x] P5: app の DLE TX/RX 上限を251 bytes、ATT MTU を247 bytesに設定し、相手からの要求に応答する。
+- [x] P5: app の FAST → 無期限 SLOW 広告、切断後の再開と、FICR DEVICEID 由来の `RBOS_XXXX` を実装する。
+- [x] P5: app に OPEN の MCUmgr OS reset 専用入口を実装し、loader の広告名を `RBOS_DFU` に固定する。
+- [ ] P5: app の広告・交渉と reset → loader 遷移を DK で確認し、loader の交渉と DFU 速度を別に測る。旧 P1 の広告停止・交渉値は現行版の証拠にしない。
 - [ ] P5: デバイス名を DK で確認する。nRF Connect で `RBOS_XXXX` の形の広告名が出ること、複数台の識別に使えることを記録する。
 - [x] release の鍵の検査で、SDK の既定鍵を名前でなく公開鍵の比較で拒否する。改名した既定鍵の拒否と、`root-*.pem` という名前の新しい鍵の受け入れを build で確認しました。
 - [ ] BOOTCONF lock 前に復旧手順と製造時の消去条件を確認する。
@@ -127,13 +127,14 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 - [ ] P1 から利用者承認で移管: 長時間試験で pool/IREP 等の追加確保・瞬間 peak・C/ISR stack の厳密な上限を評価する。P1 の標本値と保証できる上限を区別する。
 - [ ] P1 から利用者承認で移管: 常時 ready task と BLE の長時間負荷で idle/deferred の一般的な進行保証、queue/drain の厳密な上限を評価する。
 
-- [ ] toolchain container の利用条件・digest を確定する。
+- [x] firmware CI と署名 workflow で Nordic 公式 toolchain container を digest 固定で使用する。
 - [x] emscripten HAL の Ruby 検査 CI を実装する。[検査手順と実機試験の境界](../../tools/mrubyc-wasm/README.md)を明記する。
 - [ ] map/size、stack/pool 使用量、長時間試験ログを保存する。
 - [ ] P5 の更新・storage 設計に対し、保存データが更新前後で保持されることを P6 の実機試験で検証・保存する。通常更新の起動成功だけを保持の証拠にしない。
 - [x] firmware build の成果物と SHA256SUMS を CI artifact に残す。[P0 の証拠](#p0-環境と-target)と同じ7日間の保存を確認しました。正式 release の証拠の長期保管まで完了したという意味ではありません。
-- [ ] third-party notice、署名鍵を含まない成果物、再配布条件を確認する。
-- [ ] 日本語文書、英語のコードコメント、skill/link 検査を CI で維持する。
+- [x] 配布 evidence に third-party notice を収集し、必要な license と秘密鍵を含まないことを検査する。
+- [ ] 最終的な再配布条件を照合し、正式 release の証拠の長期保管を確認する。
+- [x] 文書・skill/link の自動検査を [agent-docs CI](../../.github/workflows/agent-docs.yml)で実行する。文書・コードコメントの言語規則はレビューで確認する。
 
 出典: [ライセンス](../licenses.md)、`AGENTS.md:20-29,58-69`。
 
