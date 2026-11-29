@@ -34,6 +34,7 @@ noinit 0x20004a00 0x200
 """
 CONFIG = """CONFIG_SOFTDEVICE_S115=y
 CONFIG_NRFX_SAADC=y
+CONFIG_PICOLIBC_IO_FLOAT=y
 CONFIG_NRFX_GPIOTE20=y
 CONFIG_NRFX_GPIOTE30=y
 CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS=4
@@ -77,7 +78,7 @@ def fixture(root, profile="debug"):
     image = bytearray(4096)
     struct.pack_into("<IIHHII", image, 0, 0x96F3B83D, 0, 512, 0, 3584, 0)
     struct.pack_into("<BBHI", image, 20, 0, 1, 4, 0)
-    for irq, pointer in ((213, 0xad01), (218, 0xad21), (268, 0xad41)):
+    for irq, pointer in ((213, 0xad01), (219, 0xad21), (269, 0xad41)):
         struct.pack_into("<I", image, 0x240 + irq * 4, pointer)
     (app / "zephyr.signed.bin").write_bytes(image)
     (root / "rbos-git.txt").write_text(REVISION + "\n")
@@ -161,6 +162,7 @@ class VerifyEvidenceTests(unittest.TestCase):
                 verifier.configuration(base + disabled, "oom")
         for wrong in (base + exercise + "=y\n", base + "CONFIG_GPIO=y\n",
                       base.replace("CONFIG_NRFX_SAADC=y\n", ""),
+                      base.replace("CONFIG_PICOLIBC_IO_FLOAT=y\n", ""),
                       base.replace("CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS=4\n", "")):
             with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "configuration"):
                 verifier.configuration(wrong, "oom")

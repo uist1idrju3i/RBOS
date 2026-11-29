@@ -68,6 +68,10 @@
 
 ### Fixed
 
+- nRF54L15 secure application の GPIOTE interrupt group に合わせ、Button の GPIOTE20/30 handler を IRQ219/269 へ接続するように修正しました。従来は IRQ218/268 へ接続し、Button 押下時に unhandled IRQ fatal と reboot になりました。API と VERSION は変更しません。修正後の実機で SW0〜SW3 の押下と解放を確認しました。
+
+- firmware で picolibc の浮動小数点 printf を有効にし、実機で Temperature.read と ADC.read_voltage の文字列表示が *float*.0 になる原因を取り除きました。API と VERSION は変更しません。修正後の実機で温度と三電源の数値表示を確認しました。
+
 - 正式 release の通知 issue を close した場合、同じ候補版では再開しないようにしました。本文に記録した版より新しい正式版が出たときだけ再開します。
 
 - 外部 mrbc の実体を同じ版の別 binary に差し替えたときも mrblib の生成記録を更新し、他の bytecode との compiler hash 不一致を防ぐようにしました。

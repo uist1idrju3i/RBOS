@@ -15,7 +15,7 @@ verify_supervisor = runpy.run_path(str(HERE / 'check-supervisor.py'))['verify']
 verify_watchdog = runpy.run_path(str(HERE / 'check-watchdog.py'))['verify']
 verify_notices = runpy.run_path(str(HERE / 'third-party-notices.py'))['verify']
 PROFILES = ("debug", "release", "stress", "oom")
-IRQS = {213: "saadc_irq", 218: "button_irq20", 268: "button_irq30"}
+IRQS = {213: "saadc_irq", 219: "button_irq20", 269: "button_irq30"}
 HEX = r"0x[0-9a-fA-F]+"
 
 
@@ -121,6 +121,7 @@ def configuration(text, profile):
             require(match[1] not in values, "Duplicate configuration")
             values[match[1]] = "n"
     required = {"CONFIG_LTO": "n", "CONFIG_SOFTDEVICE_S115": "y", "CONFIG_NRFX_SAADC": "y",
+                "CONFIG_PICOLIBC_IO_FLOAT": "y",
                 "CONFIG_NRFX_GPIOTE20": "y", "CONFIG_NRFX_GPIOTE30": "y",
                 "CONFIG_NRFX_GPIOTE_NUM_OF_EVT_HANDLERS": "4",
                 "CONFIG_LOG_BACKEND_BM_UARTE": "y", "CONFIG_SHELL": "n", "CONFIG_GPIO": "n",
