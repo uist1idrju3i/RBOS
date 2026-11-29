@@ -15,6 +15,7 @@ HEADERS = {
 #define DT_PROP(node, prop) 1
 """,
     "zephyr/sys/util.h": "#define BUILD_ASSERT(...)\n",
+    "zephyr/kernel.h": "#include <stdint.h>\nvoid k_busy_wait(uint32_t us);\n",
     "zephyr/irq.h": """
 #define ISR_DIRECT_DECLARE(name) int name(void)
 typedef int IRQn_Type;
@@ -37,6 +38,7 @@ void NVIC_ClearPendingIRQ(IRQn_Type irq);
 #define NRFX_TWIM_XFER_DESC_TX(addr, tx, nt) {0}
 #define NRFX_TWIM_XFER_DESC_RX(addr, rx, nr) {rx}
 enum { NRFX_TWIM_EVT_ADDRESS_NACK, NRFX_TWIM_EVT_DONE, NRFX_TWIM_EVT_DATA_NACK };
+enum { NRF_TWIM_TASK_RESUME, NRF_TWIM_TASK_STOP, NRF_TWIM_EVENT_STOPPED };
 typedef struct { int p_twim; } nrfx_twim_t;
 typedef struct { unsigned frequency, interrupt_priority; } nrfx_twim_config_t;
 typedef struct { uint8_t *rx; } nrfx_twim_xfer_desc_t;
@@ -50,6 +52,9 @@ void nrfx_twim_irq_handler(nrfx_twim_t *);
 bool nrf_gpio_pin_present_check(unsigned int);
 uint16_t nrf_twim_rxd_amount_get(int);
 uint16_t nrf_twim_txd_amount_get(int);
+bool nrf_twim_event_check(int, int);
+void nrf_twim_task_trigger(int, int);
+void nrf_twim_shorts_set(int, uint32_t);
 """,
 }
 
@@ -60,19 +65,36 @@ HARNESS = """
 static twim_handler on_complete;
 static uint8_t *dma_rx;
 static uint16_t rx_amount;
+static unsigned int stop_tasks, wait_us, stop_after, uninit_calls, resume_tasks, uninit_at_stop;
+static bool stopped;
 unsigned int irq_lock(void) { return 0; }
 void irq_unlock(unsigned int key) {}
 void NVIC_ClearPendingIRQ(int irq) {}
 int nrfx_twim_init(nrfx_twim_t *dev, nrfx_twim_config_t *cfg, twim_handler fn, void *ctx)
 { on_complete = fn; return 0; }
 void nrfx_twim_enable(nrfx_twim_t *dev) {}
-void nrfx_twim_uninit(nrfx_twim_t *dev) {}
+void nrfx_twim_uninit(nrfx_twim_t *dev) { ++uninit_calls; }
 int nrfx_twim_xfer(nrfx_twim_t *dev, nrfx_twim_xfer_desc_t *desc, int flags)
-{ dma_rx = desc->rx; return 0; }
+{ stopped = false; dma_rx = desc->rx; return 0; }
 void nrfx_twim_irq_handler(nrfx_twim_t *dev) {}
 bool nrf_gpio_pin_present_check(unsigned int pin) { return true; }
 uint16_t nrf_twim_rxd_amount_get(int reg) { return rx_amount; }
 uint16_t nrf_twim_txd_amount_get(int reg) { return 2; }
+bool nrf_twim_event_check(int reg, int event) { return stopped; }
+void nrf_twim_shorts_set(int reg, uint32_t mask) { assert(mask == 0); }
+void nrf_twim_task_trigger(int reg, int task) {
+  if (task == NRF_TWIM_TASK_RESUME) ++resume_tasks;
+  if (task == NRF_TWIM_TASK_STOP) {
+    assert(resume_tasks == stop_tasks + 1);
+    uninit_at_stop = uninit_calls;
+    ++stop_tasks;
+  }
+}
+void k_busy_wait(uint32_t us) {
+  assert(stop_tasks && uninit_calls == uninit_at_stop);
+  wait_us += us;
+  if (stop_after && wait_us >= stop_after) stopped = true;
+}
 """
 
 
@@ -104,5 +126,34 @@ int main(void) {
   assert(rbos_nrf_i2c_start(0x50, tx, 2, 0) == RBOS_OK);
   on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DATA_NACK}, 0);
   assert(rbos_nrf_i2c_poll(0, &count) == RBOS_OK && count == 1);
+}
+""")
+
+    def test_close_stops_active_transfer_before_uninit(self):
+        self.run_driver("""
+int main(void) {
+  const uint8_t tx = 1;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  rbos_nrf_i2c_close();
+  assert(stop_tasks == 0 && uninit_calls == 1);
+
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  stopped = true;
+  rbos_nrf_i2c_close();
+  assert(stop_tasks == 0 && uninit_calls == 2 && wait_us == 0);
+
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  stop_after = 3;
+  rbos_nrf_i2c_close();
+  assert(stop_tasks == 1 && uninit_calls == 3 && wait_us == 3 && stopped);
+
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  stop_after = 0;
+  rbos_nrf_i2c_close();
+  assert(stop_tasks == 2 && uninit_calls == 4 && wait_us == 1003 && !stopped);
+  assert(rbos_nrf_i2c_open(100000) == RBOS_IO_ERROR);
 }
 """)

@@ -2,6 +2,7 @@
 #include <bm/bm_irq.h>
 #include <nrfx_twim.h>
 #include <zephyr/irq.h>
+#include <zephyr/kernel.h>
 #include "adc_pins.h"
 #include "i2c.h"
 #include "nfc.h"
@@ -12,6 +13,7 @@
 #define I2C_SDA DT_PROP(I2C_NODE, sda_pin)
 #define I2C_IRQ NRFX_IRQ_NUMBER_GET(NRF_TWIM21)
 #define I2C_PRIO 7
+#define I2C_STOP_TIMEOUT_US 1000u
 #define I2C_USES(pin) ((pin) == I2C_SCL || (pin) == I2C_SDA)
 #define I2C_PIN_VALID(pin) ((pin) < 7 || ((pin) >= 32 && (pin) < 48) || \
                             ((pin) >= 64 && (pin) < 75))
@@ -40,7 +42,7 @@ DT_FOREACH_CHILD_STATUS_OKAY(DT_NODELABEL(rbos_gpio_pins), I2C_EXCLUDE_GPIO)
 static nrfx_twim_t instance = NRFX_TWIM_INSTANCE(NRF_TWIM21);
 static uint8_t tx_dma[RBOS_I2C_CAPACITY] __aligned(4);
 static uint8_t rx_dma[RBOS_I2C_CAPACITY] __aligned(4);
-static bool opened, reading;
+static bool opened, reading, stop_timed_out;
 static enum rbos_status result;
 static uint16_t transferred;
 
@@ -78,6 +80,7 @@ enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
 {
   nrfx_twim_config_t config = NRFX_TWIM_DEFAULT_CONFIG(I2C_SCL, I2C_SDA);
   if (frequency != 100000 && frequency != 400000) return RBOS_UNSUPPORTED;
+  if (stop_timed_out) return RBOS_IO_ERROR;
   if (opened) return RBOS_BUSY;
   if (!nrf_gpio_pin_present_check(I2C_SCL) || !nrf_gpio_pin_present_check(I2C_SDA))
     return RBOS_INVALID_PIN;
@@ -128,6 +131,16 @@ void rbos_nrf_i2c_close(void)
 {
   if (!opened) return;
   unsigned int key = irq_lock();
+  if (result == RBOS_PENDING &&
+      !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED)) {
+    nrf_twim_shorts_set(instance.p_twim, 0);
+    nrf_twim_task_trigger(instance.p_twim, NRF_TWIM_TASK_RESUME);
+    nrf_twim_task_trigger(instance.p_twim, NRF_TWIM_TASK_STOP);
+    for (unsigned int elapsed = 0; elapsed < I2C_STOP_TIMEOUT_US &&
+         !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED); ++elapsed)
+      k_busy_wait(1);
+    stop_timed_out = !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED);
+  }
   nrfx_twim_uninit(&instance);
   NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
   opened = false;
