@@ -81,6 +81,28 @@ static enum rbos_status begin_adc(void *c, struct rbos_adc_input input, uint32_t
 static enum rbos_status poll_adc(void *c, uint32_t t, struct rbos_adc_sample *s) { return RBOS_PENDING; }
 static void cancel_adc(void *c, uint32_t t) { adc_owned = false; }
 
+static enum rbos_status fail_rng(void *c, uint8_t *data, uint16_t size)
+{
+  assert(size == 256);
+  exhaust_pool();
+  return RBOS_IO_ERROR;
+}
+
+static void check_rng_failure(void)
+{
+  mrbc_class *cls = mrbc_get_class_by_name("RNG");
+  mrbc_method method;
+  assert(mrbc_find_method(&method, cls, mrbc_str_to_symid("bytes")) && method.c_func);
+  mrbc_value regs[] = { mrbc_immediate_value(MRBC_TT_CLASS, .cls = cls),
+    mrbc_integer_value(256), mrbc_nil_value() };
+  method.func(&vm, regs, 1);
+  assert(mrbc_type(regs[0]) == MRBC_TT_CLASS);
+  assert(mrbc_type(vm.exception) == MRBC_TT_EXCEPTION);
+  assert(vm.exception.exception->cls == MRBC_CLASS(RuntimeError));
+  assert(!strcmp((const char *)vm.exception.exception->message, "Driver failure"));
+  puts("PASS: RNG failure releases output before raising with an exhausted pool");
+}
+
 static mrbc_value invoke(mrbc_value self, const char *name, unsigned argc, mrbc_value a, mrbc_value b)
 {
   mrbc_method method;
@@ -130,8 +152,13 @@ int main(int argc, char **argv)
   mrbc_init(heap, sizeof(heap));
   const struct rbos_backend backend = { .pin_validate = validate, .gpio_configure = configure_pin,
     .button_watch = watch, .button_unwatch = unwatch, .event_take = take, .event_stats = snapshot,
-    .uptime_ms = uptime, .adc_start = begin_adc, .adc_poll = poll_adc, .adc_cancel = cancel_adc };
+    .uptime_ms = uptime, .adc_start = begin_adc, .adc_poll = poll_adc, .adc_cancel = cancel_adc,
+    .rng_bytes = fail_rng };
   rbos_define_classes(&backend);
+  if (!strcmp(operation, "rng-failure")) {
+    check_rng_failure();
+    return 0;
+  }
   mrbc_value nil = mrbc_nil_value(), pin = mrbc_integer_value(45);
   mrbc_value adc_type = { .tt = MRBC_TT_CLASS, .cls = mrbc_get_class_by_name("ADC") };
   mrbc_value button_type = { .tt = MRBC_TT_CLASS, .cls = mrbc_get_class_by_name("Button") };
