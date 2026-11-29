@@ -4,6 +4,7 @@
     "mrubyc": {"license": "BSD-3-Clause", "root": "mrubyc", "files": [["LICENSE"]]},
     "sdk-nrf-bm": {"license": "LicenseRef-Nordic-5-Clause", "root": "nrf-bm", "files": [["LICENSE"]]},
     "sdk-nrf": {"license": "LicenseRef-Nordic-5-Clause", "root": "nrf", "files": [["LICENSE"]]},
+    "nrfxlib-nfc": {"license": "LicenseRef-Nordic-5-Clause", "root": "nrfxlib", "files": [["LICENSE"]]},
     "zephyr": {"license": "Apache-2.0", "root": "zephyr", "files": [["LICENSE"]]},
     "mcuboot": {"license": "Apache-2.0", "root": "mcuboot", "files": [["LICENSE"], ["NOTICE"]]},
     "nrfx": {"license": "BSD-3-Clause", "root": "hal_nordic", "files": [["nrfx/drivers/src/nrfx_saadc.c", 1, 31]]},

@@ -56,6 +56,14 @@ class NoticeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 notices["linked"](text)
 
+    def test_nfc_archive_has_nordic_notice(self):
+        member = "nrfxlib/nfc/lib/cortex-m33/soft-float/libnfc_t2t.a(nfc_t2t.o)"
+        component = notices["classify"](member, "app", [])
+        self.assertEqual(component, "nrfxlib-nfc")
+        policy = notices["CATALOG"][component]
+        self.assertEqual(policy["license"], "LicenseRef-Nordic-5-Clause")
+        self.assertEqual(notices["source_location"](policy, policy["files"][0]), ("nrfxlib", "LICENSE"))
+
     def test_discarded_zero_and_load_only_inputs_are_excluded(self):
         text = "Discarded input sections\n .text 0x0 0x20 ignored.a(a.o)\n"
         text += "Linker script and memory map\n .text 0x1000 0x10 kept.a(a.o)\n"

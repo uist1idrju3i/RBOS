@@ -14,6 +14,9 @@ static unsigned int gpio_calls;
 static unsigned int backend_calls;
 static bool system_off_busy;
 static unsigned int system_off_requests;
+static const uint8_t *nfc_ndef;
+static uint16_t nfc_ndef_size;
+static bool nfc_failure;
 static uint32_t watched[96];
 static struct { uint32_t edges, debounce; uint64_t last; bool sampled; } edge_watch;
 static struct rbos_event_queue events;
@@ -521,6 +524,35 @@ static enum rbos_status system_off(void *context)
 void rbos_wasm_system_off_busy(bool busy) { system_off_busy = busy; }
 unsigned int rbos_wasm_system_off_requests(void) { return system_off_requests; }
 
+static enum rbos_status nfc_start(void *context, const uint8_t *ndef, uint16_t size)
+{
+  (void)context;
+  ++backend_calls;
+  if (nfc_failure) return RBOS_IO_ERROR;
+  if (nfc_ndef) return RBOS_BUSY;
+  nfc_ndef = ndef;
+  nfc_ndef_size = size;
+  return RBOS_OK;
+}
+
+static enum rbos_status nfc_stop(void *context)
+{
+  (void)context;
+  ++backend_calls;
+  if (nfc_failure) return RBOS_IO_ERROR;
+  nfc_ndef = NULL;
+  nfc_ndef_size = 0;
+  return RBOS_OK;
+}
+
+const uint8_t *rbos_wasm_nfc_ndef(uint16_t *size)
+{
+  *size = nfc_ndef_size;
+  return nfc_ndef;
+}
+
+void rbos_wasm_nfc_fail(bool failure) { nfc_failure = failure; }
+
 static struct rbos_backend backend = {
   .rng_bytes = rng_bytes,
   .monotonic_us = monotonic_us,
@@ -538,6 +570,7 @@ static struct rbos_backend backend = {
   .uart_close = uart_close,
   .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
   .system_off = system_off,
+  .nfc_start = nfc_start, .nfc_stop = nfc_stop,
 };
 
 const struct rbos_backend *rbos_wasm_backend(void)
