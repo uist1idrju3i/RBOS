@@ -24,7 +24,7 @@ NCS v3.3.0 / BM v2.0.1 の S115 に `sd_power_system_off` はありません。a
 
 GRTC のアプリ側タイマーを止め、DK の Button 1 を pull-up 入力として使います。GPIO の latch を消してから active-low の `SENSE_LOW` を設定します。通常の Button が使う GPIOTE の両エッジ検出は使いません。固定 Zephyr の `sys_poweroff()` は reset reason をクリアして `NRF_REGULATORS.SYSTEMOFF` を設定します。
 
-Button 0（P1.13）は、MCUboot が [DFU モードに入るとき](../dfu/single-bank-dfu.md)に使うため、復帰には使いません。System OFF が有効な構成では Button 1 を復帰用に予約し、`GPIO` や `Button` からの利用を拒否します。P2 診断は Button 1 を除く3つを監視します。無効な構成では Button 1 も通常どおり監視できます。
+Button 0（P1.13）は、MCUboot が [DFU モードに入るとき](../dfu/single-bank-dfu.md)に使うため、復帰には使いません。System OFF が有効な構成では Button 1 を復帰用に予約します。既存の Ruby コードでも、`GPIO` や `Button` で Button 1 を指定すると、ピンの指定形式によらず `RuntimeError: Pin is reserved` になります。P2 診断は Button 1 を除く3つを監視します。無効な構成では Button 1 も通常どおり使えます。
 
 成功時に実機の API は戻りません。電源停止直前にボタンを押した場合は、すぐに復帰することがあります。復帰は reset です。Ruby の継続実行や RAM の保持は提供しません。起動時は既存の書式で reset reason を記録し、OFF ビットがあれば別の行に `System OFF wake` を出します。その後、reset reason をクリアします。GPIO 以外のハードウェア復帰源（例: pin reset、デバッガー）の存在は変わりません。
 

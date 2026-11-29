@@ -5,6 +5,19 @@ import test_temperature
 class NRFGPIOTests(unittest.TestCase):
     compile_and_run = test_temperature.TemperatureTests.compile_and_run
 
+    def test_system_off_config_reaches_peripheral_diagnostic(self):
+        main = (test_temperature.ROOT / "firmware/src/main.c").read_text()
+        peripherals = (test_temperature.ROOT / "firmware/ruby/peripherals.rb").read_text()
+        config = ("#if defined(CONFIG_RBOS_SYSTEM_OFF) && defined(CONFIG_RBOS_PERIPHERAL_EXERCISE)\n"
+                  "\tmrbc_value system_off = mrbc_true_value();\n"
+                  "\tif (mrbc_set_global(mrbc_str_to_symid(\"$rbos_system_off_enabled\"), &system_off))\n"
+                  "\t\tmrbc_hal_abort(\"Cannot configure peripheral diagnostic task\\n\");\n"
+                  "#endif")
+        self.assertIn(config, main)
+        self.assertLess(main.index("mrbc_init("), main.index(config))
+        self.assertLess(main.index(config), main.index("mrbc_create_task("))
+        self.assertIn("Button.new(pin) unless pin == :sw1 && $rbos_system_off_enabled", peripherals)
+
     def test_dt_labels_physical_levels_modes_and_console_protection(self):
         headers = {
             "mrubyc.h": "#include <stdint.h>\ntypedef struct VM mrbc_vm;\ntypedef struct V mrbc_value;\ntypedef int mrbc_vtype;\ntypedef int32_t mrbc_int_t;\n",
