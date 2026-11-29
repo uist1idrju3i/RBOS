@@ -81,10 +81,17 @@ static enum rbos_status begin_adc(void *c, struct rbos_adc_input input, uint32_t
 static enum rbos_status poll_adc(void *c, uint32_t t, struct rbos_adc_sample *s) { return RBOS_PENDING; }
 static void cancel_adc(void *c, uint32_t t) { adc_owned = false; }
 
+static unsigned rng_filler_used;
+
 static enum rbos_status fail_rng(void *c, uint8_t *data, uint16_t size)
 {
   assert(size == 256);
+  struct MRBC_ALLOC_STATISTICS before, full;
+  mrbc_alloc_statistics(&before);
   exhaust_pool();
+  mrbc_alloc_statistics(&full);
+  assert(full.free == 0);
+  rng_filler_used = full.used - before.used;
   return RBOS_IO_ERROR;
 }
 
@@ -95,11 +102,16 @@ static void check_rng_failure(void)
   assert(mrbc_find_method(&method, cls, mrbc_str_to_symid("bytes")) && method.c_func);
   mrbc_value regs[] = { mrbc_immediate_value(MRBC_TT_CLASS, .cls = cls),
     mrbc_integer_value(256), mrbc_nil_value() };
+  struct MRBC_ALLOC_STATISTICS baseline, after;
+  mrbc_alloc_statistics(&baseline);
   method.func(&vm, regs, 1);
   assert(mrbc_type(regs[0]) == MRBC_TT_CLASS);
   assert(mrbc_type(vm.exception) == MRBC_TT_EXCEPTION);
   assert(vm.exception.exception->cls == MRBC_CLASS(RuntimeError));
   assert(!strcmp((const char *)vm.exception.exception->message, "Driver failure"));
+  mrbc_decref(&vm.exception);
+  mrbc_alloc_statistics(&after);
+  assert(after.used == baseline.used + rng_filler_used && "RNG leaked output allocation");
   puts("PASS: RNG failure releases output before raising with an exhausted pool");
 }
 
