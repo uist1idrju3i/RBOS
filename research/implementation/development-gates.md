@@ -49,7 +49,7 @@ tools/mrubyc-wasm/check.sh
 
 ## 3. 成果物の再利用可能な検査
 
-build の終了値を保持する `pipefail` 環境で全 build log を保存し、次のように証拠へ含めます。収集は clean な source から行います。
+build の終了値を保持する `pipefail` 環境で全 build log を保存し、次のように証拠へ含めます。収集は clean な source から行います。この debug の例では、[CI と同じ debug 構成](bm-build.md#build)で作った成果物を使います。
 
 ```sh
 tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evidence-directory>" "<build.log>"
