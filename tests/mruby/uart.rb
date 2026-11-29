@@ -112,4 +112,15 @@ end
   NativeFixture.uart_clock(-1)
   uart.close
 end
+
+uart = UART.new(30, timeout: 5)
+NativeFixture.uart_control(1, 0)
+NativeFixture.uart_clock(0)
+raise 'UART partial deadline fixture failed to queue data' unless uart.write('ab') == 2
+$uart_arrival = 4
+$uart_sleeps = 0
+raise 'UART did not return partial data at the final sample' unless uart.read(5) == 'ab'
+raise 'UART partial read did not end at the deadline' unless $uart_sleeps == 1
+NativeFixture.uart_clock(-1)
+uart.close
 puts 'PASS: UART binary transfers, timeouts and task ownership'
