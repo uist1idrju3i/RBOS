@@ -103,6 +103,16 @@ static void gpio_mode(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_gpio_mode(pin));
 }
 
+static void gpio_edge(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t level, ms;
+  if (!rbos_require_argc(vm, argc, 2, 2) ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &level) ||
+      !rbos_require_integer(vm, &v[2], 0, INT32_MAX, &ms)) return;
+  rbos_wasm_gpio_edge(level, ms);
+  SET_NIL_RETURN();
+}
+
 static void adc_done(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   SET_BOOL_RETURN(adc_worker && adc_worker->state == TASKSTATE_DORMANT);
@@ -385,6 +395,25 @@ static void power_requests(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_system_off_requests());
 }
 
+static void nfc_payload(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  uint16_t size;
+  const uint8_t *data = rbos_wasm_nfc_ndef(&size);
+  if (!data) { SET_NIL_RETURN(); return; }
+  mrbc_value result = mrbc_string_new(vm, data, size);
+  if (mrbc_type(result) == MRBC_TT_STRING) SET_RETURN(result);
+}
+
+static void nfc_fail(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t fail;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 1, &fail)) return;
+  rbos_wasm_nfc_fail(fail != 0);
+  SET_NIL_RETURN();
+}
+
 void rbos_wasm_native_fixture_define(void)
 {
   mrbc_class *cls = mrbc_define_class(NULL, "NativeFixture", NULL);
@@ -401,6 +430,8 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "clock_set_us", clock_set_us);
   mrbc_define_method(NULL, cls, "power_busy", power_busy);
   mrbc_define_method(NULL, cls, "power_requests", power_requests);
+  mrbc_define_method(NULL, cls, "nfc_payload", nfc_payload);
+  mrbc_define_method(NULL, cls, "nfc_fail", nfc_fail);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);
@@ -412,6 +443,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "gpio_calls", gpio_calls);
   mrbc_define_method(NULL, cls, "gpio_level", gpio_level);
   mrbc_define_method(NULL, cls, "gpio_mode", gpio_mode);
+  mrbc_define_method(NULL, cls, "gpio_edge", gpio_edge);
   mrbc_define_method(NULL, cls, "adc_spawn", adc_spawn);
   mrbc_define_method(NULL, cls, "adc_delete", adc_delete);
   mrbc_define_method(NULL, cls, "adc_done", adc_done);

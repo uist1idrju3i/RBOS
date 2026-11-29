@@ -27,6 +27,10 @@ DK の LED3（P1.14）1本を [PWM](research/implementation/pwm-api.md) で制�
 
 GPIO の既定の DeviceTree 許可リストには DK の LED と Button が含まれます（LED0 は C 専用）。外部ヘッダの pin は、回路と資源の競合を確認してから [DeviceTree の許可リスト](research/implementation/gpio-button-api.md)にノードラベル付きの有効な子ノード（`status` は省略または `okay`）として追加できます。
 
+割込みを許可した外部入力には [`GPIO#irq`](research/implementation/gpio-button-api.md#外部-gpio-の割込み) を使えます。CI の追加設定は DK の P1.11 を登録します。実機は未確認です。
+
+[`NFC.start` / `NFC.stop`](research/implementation/nfc-api.md) は、追加設定を有効にした DK を読み取り専用の NFC Type 2 タグとして使います。URI またはテキストを1件設定できます。実機は未確認です。
+
 ## 目標/特徴
 
 - mruby/c の task 機能を使った Ruby プログラムのマルチタスク実行。

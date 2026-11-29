@@ -7,6 +7,8 @@ class GPIO
   PULL_UP: Integer
   PULL_DOWN: Integer
   OPEN_DRAIN: Integer
+  RISING: Integer
+  FALLING: Integer
 
   def self.new: (Integer | String | Symbol, Integer) -> GPIO
   def self.setmode: (Integer | String | Symbol, Integer) -> nil
@@ -20,4 +22,7 @@ class GPIO
   def low?: () -> bool
   def write: (Integer) -> nil
   def setmode: (Integer) -> nil
+  def irq: (trigger: Integer, ?debounce_ms: Integer) -> nil
+  def irq_poll: () -> [Integer, Integer]?
+  def irq_close: () -> nil
 end

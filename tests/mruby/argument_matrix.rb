@@ -146,6 +146,37 @@ def check_power_arguments
 end
 check_power_arguments
 
+def check_optional_peripheral_arguments
+  input = GPIO.new(:gpio_irq0, GPIO::IN)
+  host_argument_case("native-arg-352", ArgumentError, true) { input.irq() }
+  host_argument_case("native-arg-353", ArgumentError, true) { input.irq(0, trigger: GPIO::RISING) }
+  host_argument_case("native-arg-354", TypeError, true) { input.irq(trigger: nil) }
+  host_argument_case("native-arg-355", TypeError, true) { input.irq(trigger: "rising") }
+  host_argument_case("native-arg-356", RangeError, true) { input.irq(trigger: 0) }
+  host_argument_case("native-arg-357", RangeError, true) { input.irq(trigger: 4) }
+  host_argument_case("native-arg-358", ArgumentError, true) { input.irq(trigger: GPIO::RISING, extra: true) }
+  host_argument_case("native-arg-359", RangeError, true) { input.irq(trigger: GPIO::RISING, debounce_ms: -1) }
+  host_argument_case("native-arg-360", ArgumentError, true) { input.irq_poll(nil) }
+  host_argument_case("native-arg-361", ArgumentError, true) { input.irq_poll("edge") }
+  host_argument_case("native-arg-362", ArgumentError, true) { input.irq_poll(extra: true) }
+  host_argument_case("native-arg-363", ArgumentError, true) { input.irq_close(nil) }
+  host_argument_case("native-arg-364", ArgumentError, true) { input.irq_close("edge") }
+  host_argument_case("native-arg-365", ArgumentError, true) { input.irq_close(extra: true) }
+
+  host_argument_case("native-arg-366", ArgumentError, true) { NFC.start() }
+  host_argument_case("native-arg-367", ArgumentError, true) { NFC.start("https://example.com") }
+  host_argument_case("native-arg-368", TypeError, true) { NFC.start(uri: nil) }
+  host_argument_case("native-arg-369", TypeError, true) { NFC.start(text: [], lang: "en") }
+  host_argument_case("native-arg-370", ArgumentError, true) { NFC.start(uri: "") }
+  host_argument_case("native-arg-371", RangeError, true) { NFC.start(uri: "x:" + "a" * 979) }
+  host_argument_case("native-arg-372", ArgumentError, true) { NFC.start(uri: "https://a", extra: true) }
+  host_argument_case("native-arg-373", ArgumentError, true) { NFC.stop(nil) }
+  host_argument_case("native-arg-374", ArgumentError, true) { NFC.stop("tag") }
+  host_argument_case("native-arg-375", ArgumentError, true) { NFC.stop(extra: nil) }
+  host_argument_case("native-arg-376", TypeError, true) { NFC.new() }
+end
+check_optional_peripheral_arguments
+
 host_argument_case("native-arg-206", ArgumentError, false) { PWM.new() }
 host_argument_case("native-arg-207", ArgumentError, false) { PWM.new(46, 0) }
 host_argument_case("native-arg-208", TypeError, false) { PWM.new(nil) }

@@ -161,6 +161,8 @@ void rbos_pwm_define(const struct rbos_backend *backend) {}
 void rbos_pwm_service(void) {}
 void rbos_uart_define(const struct rbos_backend *backend) {}
 void rbos_uart_service(void) {}
+void rbos_nfc_service(void) {}
+void rbos_nfc_define(const struct rbos_backend *backend) { (void)backend; }
 void rbos_storage_define(const struct rbos_backend *backend) {}
 void rbos_rng_define(const struct rbos_backend *backend) {}
 void rbos_clock_define(const struct rbos_backend *backend) {}

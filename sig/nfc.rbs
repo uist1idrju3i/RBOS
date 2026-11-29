@@ -1,0 +1,5 @@
+class NFC
+  def self.start: (uri: String) -> nil
+                | (text: String, lang: String) -> nil
+  def self.stop: () -> nil
+end

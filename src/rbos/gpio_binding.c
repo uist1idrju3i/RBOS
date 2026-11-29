@@ -1,6 +1,7 @@
 #include <string.h>
 #include <limits.h>
 #include "rbos/gpio.h"
+#include "rbos/button.h"
 
 static const struct rbos_backend *device;
 static mrbc_class *gpio_class;
@@ -215,6 +216,47 @@ static void write_pin(mrbc_vm *vm, mrbc_value v[], int argc, bool at)
 static void write(mrbc_vm *vm, mrbc_value v[], int argc) { write_pin(vm, v, argc, false); }
 static void write_at(mrbc_vm *vm, mrbc_value v[], int argc) { write_pin(vm, v, argc, true); }
 
+static void irq(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0)) return;
+  MRBC_KW_ARG(trigger, debounce_ms);
+  mrbc_int_t edges = 0, delay = 0;
+  bool valid = MRBC_KW_END();
+  if (valid && !MRBC_KW_ISVALID(trigger)) {
+    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "GPIO IRQ trigger is required");
+    valid = false;
+  }
+  if (valid) valid = rbos_require_integer(vm, &trigger, 1, RBOS_GPIO_RISING | RBOS_GPIO_FALLING, &edges);
+  if (valid && MRBC_KW_ISVALID(debounce_ms))
+    valid = rbos_require_integer(vm, &debounce_ms, 0, INT_MAX, &delay);
+  MRBC_KW_DELETE(trigger, debounce_ms);
+  uint32_t pin;
+  if (!valid || !receiver(vm, &v[0], &pin)) return;
+  int index = state(pin);
+  if (index >= 0 && pins[index].claimed) { rbos_require_status(vm, RBOS_BUSY); return; }
+  if (index < 0 || !(pins[index].mode & RBOS_GPIO_IN)) {
+    mrbc_raise(vm, MRBC_CLASS(RuntimeError), "GPIO IRQ requires an input");
+    return;
+  }
+  rbos_gpio_irq_open(vm, v, pin, edges, delay);
+}
+
+static void irq_poll(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  if (mrbc_type(v[0]) == MRBC_TT_OBJECT && v[0].instance->cls == gpio_class)
+    rbos_gpio_irq_poll(vm, v, argc);
+  else mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected GPIO instance");
+}
+
+static void irq_close(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0) || !MRBC_KW_END()) return;
+  if (mrbc_type(v[0]) == MRBC_TT_OBJECT && v[0].instance->cls == gpio_class)
+    rbos_gpio_irq_close(vm, v, argc);
+  else mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected GPIO instance");
+}
+
 void rbos_gpio_define(const struct rbos_backend *backend)
 {
   device = backend;
@@ -226,6 +268,10 @@ void rbos_gpio_define(const struct rbos_backend *backend)
     mrbc_value value = mrbc_integer_value(1u << i);
     mrbc_set_class_const(gpio_class, mrbc_str_to_symid(names[i]), &value);
   }
+  mrbc_value rising = mrbc_integer_value(RBOS_GPIO_RISING);
+  mrbc_value falling = mrbc_integer_value(RBOS_GPIO_FALLING);
+  mrbc_set_class_const(gpio_class, mrbc_str_to_symid("RISING"), &rising);
+  mrbc_set_class_const(gpio_class, mrbc_str_to_symid("FALLING"), &falling);
   mrbc_define_method(NULL, gpio_class, "new", gpio_new);
   mrbc_define_method(NULL, gpio_class, "setmode", setmode);
   mrbc_define_method(NULL, gpio_class, "read", read);
@@ -236,4 +282,7 @@ void rbos_gpio_define(const struct rbos_backend *backend)
   mrbc_define_method(NULL, gpio_class, "high_at?", high_at);
   mrbc_define_method(NULL, gpio_class, "low_at?", low_at);
   mrbc_define_method(NULL, gpio_class, "write_at", write_at);
+  mrbc_define_method(NULL, gpio_class, "irq", irq);
+  mrbc_define_method(NULL, gpio_class, "irq_poll", irq_poll);
+  mrbc_define_method(NULL, gpio_class, "irq_close", irq_close);
 }

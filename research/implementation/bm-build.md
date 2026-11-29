@@ -91,10 +91,11 @@ west zephyr-export
 `<workspace>` で実行します。`<workspace>` は BM workspace root、`<RBOS>` は別に置いた RBOS checkout、`<build-debug>` / `<build-release>` はリポジトリと workspace の外の出力先に置き換えます。v3.3.0 の toolchain 環境を読み込んだ後、`cd "<workspace>"` と `west topdir` で参照先を確かめてください。別の NCS workspace が選ばれると `No board named 'bm_nrf54l15dk'` で失敗します（[環境の確認](dk-provisioning.md#path-の置き換えと-build-環境)）。
 
 ```sh
-# debug: CI と同じく UART、製品 storage、System OFF を有効にし、SDK 既定の開発用 ED25519 鍵で署名する
+# debug: CI と同じく UART、製品 storage、System OFF、NFC を有効にし、SDK 既定の開発用 ED25519 鍵で署名する
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   <RBOS>/firmware --sysbuild -d <build-debug> -p always -- \
-  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf"
+  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf;<RBOS>/firmware/nfc.conf" \
+  "-DEXTRA_DTC_OVERLAY_FILE=<RBOS>/firmware/boards/gpio-irq.overlay"
 
 # release: リポジトリ外の鍵を絶対 path で渡す。Kconfig の文字列は二重引用符が必要
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
@@ -111,7 +112,9 @@ west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   -DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf
 ```
 
-UART、製品 storage、System OFF を使わないローカルの build では、対応する追加設定を省きます。UART が無効なら P0.00/P0.01 は UART 用に予約されません。製品 storage または System OFF を release で使う場合は、`-DEXTRA_CONF_FILE` に対応する設定を指定してください。
+UART、製品 storage、System OFF、NFC を使わないローカルの build では、対応する追加設定を省きます。UART が無効なら P0.00/P0.01 は UART 用に予約されません。製品 storage、System OFF、NFC を release で使う場合は、`-DEXTRA_CONF_FILE` に対応する設定を指定してください。
+
+外部 GPIO 割込みを使わない場合は `gpio-irq.overlay` を省きます。CI の debug と preflight だけが、この例の P1.11 入力を追加します。
 
 ### Spinner 公平性と quantum の既定
 
