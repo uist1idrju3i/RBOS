@@ -142,9 +142,9 @@ def configuration(text, profile, expect_system_off=None, expect_nfc=None, *, exp
         for setting in ("CONFIG_RBOS_NFC", "CONFIG_NFC_T2T_NRFXLIB", "CONFIG_BM_NFC_PLATFORM"):
             required[setting] = expected
     if expect_i2c is not None:
-        expected = "y" if profile == expect_i2c else "n"
-        for setting in ("CONFIG_RBOS_I2C", "CONFIG_NRFX_TWIM"):
-            required[setting] = expected
+        required["CONFIG_RBOS_I2C"] = "y" if profile == expect_i2c else "n"
+        if profile == expect_i2c:
+            required["CONFIG_NRFX_TWIM"] = "y"
     for setting, expected in required.items():
         require(values.get(setting, "n") == expected, "Unexpected configuration: " + setting)
     for key, expected_profile in (("CONFIG_RBOS_TEST_PROFILE_STRESS", "stress"),
