@@ -26,8 +26,10 @@ pwm_error(RuntimeError) { PWM.new(:led2) }
     raise 'incorrect PWM default duty' unless NativeFixture.pwm_pulse == 1000
     pwm.duty(12.5)
     pwm.frequency(2000.0)
+    NativeFixture.pwm_service
     raise 'PWM did not keep duty' unless NativeFixture.pwm_period == 500 && NativeFixture.pwm_pulse == 63
     pwm.pulse_width_us(900)
+    NativeFixture.pwm_service
     raise 'PWM did not clamp pulse' unless NativeFixture.pwm_pulse == 500
     pwm.frequency(0)
     raise 'PWM did not stop' unless NativeFixture.pwm_period == 0
@@ -50,9 +52,19 @@ pwm_error(RuntimeError) { PWM.new(:led3, freq: 1000, duty: 25) }
 NativeFixture.pwm_control(0, 0)
 pwm = PWM.new(:led3, freq: 1000, duty: 25)
 raise 'PWM incorrect constructor configuration' unless NativeFixture.pwm_period == 1000 && NativeFixture.pwm_pulse == 250
+NativeFixture.pwm_control(1, 0)
+pwm.period_us(2000)
+pwm.duty(75)
+NativeFixture.pwm_service
+raise 'PWM applied an update before stop' unless NativeFixture.pwm_period == 1000 && NativeFixture.pwm_pulse == 250
+NativeFixture.pwm_control(0, 0)
+NativeFixture.pwm_service
+raise 'PWM did not apply the latest pending settings' unless NativeFixture.pwm_period == 2000 && NativeFixture.pwm_pulse == 1500
 NativeFixture.pwm_control(1, 1)
 pwm_error(RuntimeError) { pwm.duty(100) }
-raise 'PWM failed update changed output' unless NativeFixture.pwm_pulse == 250
+raise 'PWM failed update changed output' unless NativeFixture.pwm_pulse == 1500
+NativeFixture.pwm_control(1, 0)
+pwm.duty(50)
 pwm.close
 pwm_error(RuntimeError) { GPIO.write_at(:led3, 1) }
 pwm_error(RuntimeError) { PWM.new(:led3) }

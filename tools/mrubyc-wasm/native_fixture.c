@@ -329,6 +329,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "pwm_period", pwm_period);
   mrbc_define_method(NULL, cls, "pwm_pulse", pwm_pulse);
   mrbc_define_method(NULL, cls, "pwm_control", pwm_control);
+  mrbc_define_method(NULL, cls, "pwm_service", adc_service);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);

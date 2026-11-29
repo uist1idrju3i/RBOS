@@ -243,9 +243,9 @@ uint32_t rbos_wasm_adc_pin(void) { return adc.input.pin; }
 int rbos_wasm_adc_active(void) { return adc.active; }
 
 static struct {
-  bool open, hold_stop;
+  bool open, hold_stop, stopping;
   enum rbos_status status;
-  uint16_t period, pulse;
+  uint16_t period, pulse, pending_period, pending_pulse;
 } pwm;
 
 static enum rbos_status pwm_validate(void *context, uint32_t pin)
@@ -269,18 +269,31 @@ static enum rbos_status pwm_set(void *context, uint16_t period, uint16_t pulse)
   ++backend_calls;
   if (!pwm.open || pulse > period) return RBOS_IO_ERROR;
   if (pwm.status != RBOS_OK) return pwm.status;
-  pwm.period = period;
-  pwm.pulse = pulse;
+  if (period == pwm.pending_period && pulse == pwm.pending_pulse) return RBOS_OK;
+  pwm.pending_period = period;
+  pwm.pending_pulse = pulse;
+  if (pwm.stopping || (pwm.pulse && pwm.pulse < pwm.period)) {
+    pwm.stopping = true;
+  } else {
+    pwm.period = period;
+    pwm.pulse = pulse;
+  }
   return RBOS_OK;
 }
 
 static bool pwm_service(void *context, bool closing)
 {
   (void)context;
-  if (!closing || pwm.hold_stop) return false;
-  pwm.open = false;
-  pwm.period = pwm.pulse = 0;
-  return true;
+  if (closing && pwm.pulse && pwm.pulse < pwm.period) pwm.stopping = true;
+  if (pwm.stopping && pwm.hold_stop) return false;
+  pwm.stopping = false;
+  if (closing) {
+    pwm.open = false;
+    pwm.pending_period = pwm.pending_pulse = 0;
+  }
+  pwm.period = pwm.pending_period;
+  pwm.pulse = pwm.pending_pulse;
+  return closing;
 }
 
 uint16_t rbos_wasm_pwm_period(void) { return pwm.period; }
