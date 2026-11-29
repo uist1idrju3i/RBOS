@@ -40,7 +40,7 @@ end
 
 ## MCUmgr と DFU
 
-SoftDevice の初期化、接続、広告の再開は既存の経路を使います。Ruby は既存の広告セットのデータだけを更新します。Flags と scan response 内の SMP service UUID は保持します。MCUboot の DFU 広告は別イメージのため変更しません。
+SoftDevice の初期化、接続、広告の再開は既存の経路を使います。Ruby は既存の広告セットのデータだけを更新します。Flags と scan response 内の SMP service UUID は保持します。BLE Ruby API が有効なときは、scan response で SMP の UUID だけを不完全な一覧として返します。128 bit UUID を2つ載せると、項目の長さと種別の2バイトを含めて34バイトになり、legacy scan response の31バイトに収まりません。Ruby 用のサービスは接続後の GATT 探索で見つけます。無効な構成と、別イメージで動く MCUboot の DFU 広告は変更しません。
 
 通知キューは S115 に最低2件を要求し、Ruby は同時に1件までとします。接続内で独自 characteristic の CCCD 以外に書き込みがあった後は、切断されるまで Ruby の通知より既存サービスを優先します。Ruby が先に積んだ1件の完了を SMP reset の応答完了として扱わないよう、S115 の通知完了件数から分離します。Ruby は通知を自動再送しません。切断で接続と購読状態を失い、次の接続の購読はクライアントが設定します。
 

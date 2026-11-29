@@ -19,11 +19,18 @@ BLE_ADV_DEF(advertising);
 static char default_name[RBOS_BLE_NAME_CAPACITY];
 #endif
 
-static ble_uuid_t smp_uuid(void)
+static struct ble_adv_data smp_scan_response(ble_uuid_t *uuid)
 {
-	return (ble_uuid_t) {
+	*uuid = (ble_uuid_t) {
 		.uuid = BLE_MCUMGR_SERVICE_UUID_SUB,
 		.type = ble_mcumgr_service_uuid_type(),
+	};
+	return (struct ble_adv_data) {
+#if defined(CONFIG_RBOS_BLE)
+		.uuid_lists.more_available = { .uuid = uuid, .len = 1 },
+#else
+		.uuid_lists.complete = { .uuid = uuid, .len = 1 },
+#endif
 	};
 }
 
@@ -54,10 +61,8 @@ enum rbos_status rbos_nrf_ble_advertise(const uint8_t *name, uint8_t size,
 		.flags = BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE,
 		.manufacturer_data = manufacturer_size ? &data : NULL,
 	};
-	ble_uuid_t uuid = smp_uuid();
-	const struct ble_adv_data scan = {
-		.uuid_lists.complete = { .uuid = &uuid, .len = 1 },
-	};
+	ble_uuid_t uuid;
+	const struct ble_adv_data scan = smp_scan_response(&uuid);
 	ble_gap_adv_data_t previous_adv = advertising.adv_data;
 	if (!ble_adv_data_update(&advertising, &adv, &scan)) return RBOS_OK;
 
@@ -180,7 +185,7 @@ int rbos_ble_init(void)
 		return -EIO;
 	}
 #endif
-	ble_uuid_t uuid = smp_uuid();
+	ble_uuid_t uuid;
 	struct ble_adv_config config = {
 		.conn_cfg_tag = CONFIG_NRF_SDH_BLE_CONN_TAG,
 		.evt_handler = on_adv_event,
@@ -188,7 +193,7 @@ int rbos_ble_init(void)
 			.name_type = BLE_ADV_DATA_FULL_NAME,
 			.flags = BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE,
 		},
-		.sr_data.uuid_lists.complete = { .uuid = &uuid, .len = 1 },
+		.sr_data = smp_scan_response(&uuid),
 	};
 	result = ble_adv_init(&advertising, &config);
 	if (result) return -EIO;
