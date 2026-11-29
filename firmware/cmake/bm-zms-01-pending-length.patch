@@ -1,0 +1,24 @@
+--- a/bm_zms_priv.h
++++ b/bm_zms_priv.h
+@@ -151,6 +151,7 @@
+ 	__aligned(4) struct zms_ate ate_entry; /* ATE entry to write */
+ 	__aligned(4) const void *data;	       /* Pointer to the data to write. */
+ 	__aligned(4) const void *app_data;     /* Pointer to the application data. */
++	size_t app_data_len;
+ 	zms_op_code_t op_code;		       /* The opcode for the operation. */
+ 	uint32_t required_space;	       /* Required space for the operation. */
+ 	zms_write_step_t step;		       /* The current step the operation is at. */
+--- a/bm_zms.c
++++ b/bm_zms.c
+@@ -551,4 +551,5 @@
+ 		if (cur_op.op_code == ZMS_OP_WRITE) {
+ 			cur_op.data = cur_op.app_data;
++			cur_op.data_len = cur_op.app_data_len;
+ 			zms_verify_space(&cur_op);
+ 			if (cur_op.step == ZMS_OP_WRITE_EXECUTE) {
+@@ -2149,4 +2150,5 @@
+ 	cur_write_op.data = data;
+ 	cur_write_op.app_data = data;
++	cur_write_op.app_data_len = len;
+ 	cur_write_op.id = id;
+ 	cur_write_op.required_space = required_space;

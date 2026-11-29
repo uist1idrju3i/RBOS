@@ -31,6 +31,6 @@
 | P5/P6: 製造・公開 | 正式 tag と production 承認の署名 workflow、開発鍵拒否を実装。製造と復旧の運用は未完了 | release policy の静的検査 | 試験鍵の release build は本番署名と別 | 固有鍵での release 起動・ERASE_NONE、IRoT/installer・BOOTCONF lock は未確認 |
 | P6: CI・証拠 | Nordic 公式 container の digest 固定、map/hash・第三者 notice の収集、文書と Wasm 検査を実装 | 静的回帰と Wasm CI | 通常 artifact は7日保存。正式 release の長期保管とは別 | DK の長時間試験や実機の証拠保管は未完了。最終ライセンス適合の判断にも CI は代用不可 |
 | P6: 飽和・保持・厳密な上限 | [A7 fixture](a7-fixtures.md)と統計を実装。厳密な上限・個別 task の進行保証は未実装 | fixture の静的検査。実時間は対象外 | fixture を build する経路あり | ring 飽和、保持、長時間負荷、pool/IREP/stack/queue の上限は未確認 |
-| 将来の API・保存・転送 | I2C/SPI、製品 storage、動的 bytecode 転送・reload・認証は未実装 | 対象外 | 対象外 | 対象外 |
+| 将来の API・保存・転送 | I2C/SPI、動的 bytecode 転送・reload・認証は未実装 | 対象外 | 対象外 | 対象外 |
 
 現行修正の実機出典は [PR #71 の検査結果](https://github.com/uist1idrju3i/RBOS/pull/71)です。対象は debug/SELFTEST の `4030ef5675f29cf3efe8ffac25c9991194f21df3`、app signed bin の SHA-256 は `056cda6db36a5a70eef6a9be765b3043034ec59ab2b6ee4f32173d82251a0018`。許容区間を使った精度判定や [P2 全体の実機受け入れ](p2-acceptance.md)は完了していません。

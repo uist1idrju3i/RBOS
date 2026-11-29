@@ -56,6 +56,8 @@ tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evide
 python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-system-off debug --expect-nfc debug
 ```
 
+製品 storage を有効にした成果物の検証には `--expect-storage debug` を追加します。CI の四構成では debug だけが該当します。
+
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
 bytecode manifest の schema 2 では UART の bytecode が必須です。schema 1 の証拠は、UART 導入前と導入直後のどちらも引き続き検査できます。
@@ -73,7 +75,7 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-system-off debug --expect-nfc debug --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --baseline "<baseline-parent>"
 ```
 
 `--expect-system-off debug` と `--expect-nfc debug` は CI と同じく、debug だけで各機能が有効なことを照合します。NFC の検査では BM の NFC platform と Type 2 タグライブラリの設定も確認します。過去の成果物や別の構成を検査するときは省略できます。
