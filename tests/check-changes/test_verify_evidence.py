@@ -269,6 +269,28 @@ class VerifyEvidenceTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             self.assertEqual(verifier.main(args), 0)
         self.assertEqual(json.loads(output.getvalue())["completion"]["real_hardware"], "NOT_RUN")
+
+        debug = base / ("firmware-evidence-debug-" + REVISION)
+        config = debug / "firmware/zephyr/.config"
+        enabled = config.read_text().replace("# CONFIG_BM_ZMS is not set", "CONFIG_BM_ZMS=y")
+        enabled += ("CONFIG_RBOS_STORAGE=y\nCONFIG_BM_ZMS_DATA_CRC=y\n"
+                    "CONFIG_BM_STORAGE_BACKEND_SD=y\nCONFIG_RBOS_SYSTEM_OFF=y\n")
+        expectations = args + ["--expect-storage", "debug", "--expect-system-off", "debug"]
+        config.write_text(enabled)
+        rehash(debug)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verifier.main(expectations), 0)
+        for setting in ("CONFIG_RBOS_STORAGE", "CONFIG_RBOS_SYSTEM_OFF"):
+            with self.subTest(disabled=setting):
+                config.write_text(enabled.replace(setting + "=y\n", "# " + setting + " is not set\n"))
+                rehash(debug)
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(verifier.main(expectations), 1)
+                self.assertIn(setting, json.loads(output.getvalue())["error"])
+        config.write_text(CONFIG)
+        rehash(debug)
+
         (base / ("firmware-evidence-oom-" + REVISION) / "build.log").unlink()
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(verifier.main(args), 1)
