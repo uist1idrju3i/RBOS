@@ -127,6 +127,14 @@ enum rbos_status rbos_nrf_i2c_poll(uint8_t *rx, uint16_t *count)
   return status;
 }
 
+bool rbos_nrf_i2c_busy(void)
+{
+  unsigned int key = irq_lock();
+  bool busy = opened && result == RBOS_PENDING;
+  irq_unlock(key);
+  return busy;
+}
+
 void rbos_nrf_i2c_close(void)
 {
   if (!opened) return;

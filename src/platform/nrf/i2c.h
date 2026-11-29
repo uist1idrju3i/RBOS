@@ -8,5 +8,6 @@ enum rbos_status rbos_nrf_i2c_start(uint8_t address, const uint8_t *tx, uint16_t
                                    uint16_t rx_count);
 enum rbos_status rbos_nrf_i2c_poll(uint8_t *rx, uint16_t *count);
 void rbos_nrf_i2c_close(void);
+bool rbos_nrf_i2c_busy(void);
 
 #endif

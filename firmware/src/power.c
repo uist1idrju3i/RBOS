@@ -8,6 +8,9 @@
 #include "mcumgr_reset.h"
 #include "adc.h"
 #include "button.h"
+#if defined(CONFIG_RBOS_I2C)
+#include "i2c.h"
+#endif
 #if defined(CONFIG_RBOS_NFC)
 #include "nfc.h"
 #endif
@@ -27,6 +30,9 @@ enum rbos_status rbos_nrf_system_off(void *context)
 	if (IS_ENABLED(CONFIG_RBOS_RETENTION_FIXTURE) || rbos_mcumgr_busy() ||
 	    rbos_nrf_adc_busy() || rbos_nrf_pwm_busy() || rbos_nrf_button_owns(RBOS_WAKE_PIN))
 		return RBOS_BUSY;
+#if defined(CONFIG_RBOS_I2C)
+	if (rbos_nrf_i2c_busy()) return RBOS_BUSY;
+#endif
 #if defined(CONFIG_RBOS_NFC)
 	if (rbos_nrf_nfc_active()) return RBOS_BUSY;
 #endif

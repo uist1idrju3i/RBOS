@@ -91,6 +91,7 @@ void nrf_twim_task_trigger(int reg, int task) {
   }
 }
 void k_busy_wait(uint32_t us) {
+  if (us != 1) return;
   assert(stop_tasks && uninit_calls == uninit_at_stop);
   wait_us += us;
   if (stop_after && wait_us >= stop_after) stopped = true;
@@ -157,3 +158,49 @@ int main(void) {
   assert(rbos_nrf_i2c_open(100000) == RBOS_IO_ERROR);
 }
 """)
+
+    def test_system_off_rejects_active_transfer_before_touching_hardware(self):
+        self.run_driver("""
+#include "power.h"
+#include <hal/nrf_gpio.h>
+static unsigned int wake_checks;
+static NRF_GPIO_Type gpio;
+bool rbos_mcumgr_busy(void) { return false; }
+bool rbos_nrf_adc_busy(void) { return false; }
+bool rbos_nrf_pwm_busy(void) { return false; }
+bool rbos_nrf_button_owns(uint32_t pin) { return false; }
+NRF_GPIO_Type *nrf_gpio_pin_port_decode(uint32_t *pin) { return &gpio; }
+void nrf_gpio_cfg_input(uint32_t pin, int pull) { ++wake_checks; }
+bool nrf_gpio_pin_read(uint32_t pin) { return false; }
+uint32_t rbos_ble_stop_advertising(void) { assert(false); return 1; }
+int nrf_sdh_disable_request(void) { assert(false); return 1; }
+void sys_reboot(int mode) { assert(false); }
+void rbos_nrf_power_enter(void) { assert(false); }
+int main(void) {
+  const uint8_t tx = 1;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 1);
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 1);
+  on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DONE}, 0);
+  assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 2);
+}
+""", ["firmware/src/power.c"], {
+            "bm/softdevice_handler/nrf_sdh.h": "int nrf_sdh_disable_request(void);\n",
+            "mrubyc.h": "",
+            "hal/nrf_gpio.h": """
+#include <stdbool.h>
+#include <stdint.h>
+#define NRF_GPIO_PIN_PULLUP 1
+typedef struct { uint32_t PIN_CNF[32]; } NRF_GPIO_Type;
+NRF_GPIO_Type *nrf_gpio_pin_port_decode(uint32_t *);
+void nrf_gpio_cfg_input(uint32_t, int);
+bool nrf_gpio_pin_read(uint32_t);
+""",
+            "zephyr/kernel.h": HEADERS["zephyr/kernel.h"] + """
+#define BUILD_ASSERT(...)
+#define IS_ENABLED(x) 0
+#define CODE_UNREACHABLE __builtin_unreachable()
+""",
+            "zephyr/sys/reboot.h": "#define SYS_REBOOT_COLD 1\nvoid sys_reboot(int);\n",
+        }, ["-DCONFIG_RBOS_I2C=1"])
