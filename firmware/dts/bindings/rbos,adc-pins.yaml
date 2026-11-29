@@ -1,0 +1,9 @@
+description: RBOS native ADC pin metadata (no Zephyr ADC driver)
+compatible: "rbos,adc-pins"
+properties:
+  pin:
+    type: int
+    required: true
+  ain:
+    type: int
+    required: true

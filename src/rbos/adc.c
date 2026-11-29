@@ -1,10 +1,22 @@
 #include <limits.h>
 #include "rbos/adc.h"
 
-enum rbos_status rbos_adc_start(struct rbos_adc *adc, enum rbos_adc_input input)
+enum rbos_status rbos_adc_pin_validate(const struct rbos_adc *adc, uint32_t pin)
 {
-  if (input < RBOS_ADC_DVDD || input > RBOS_ADC_VDD) return RBOS_IO_ERROR;
+  const struct rbos_backend *b = adc->backend;
+  return b && b->adc_pin_validate && b->adc_start && b->adc_poll && b->adc_cancel &&
+    b->uptime_ms ? b->adc_pin_validate(b->context, pin) : RBOS_UNSUPPORTED;
+}
+
+enum rbos_status rbos_adc_start(struct rbos_adc *adc, struct rbos_adc_input input)
+{
+  if (input.kind < RBOS_ADC_DVDD || input.kind > RBOS_ADC_EXTERNAL ||
+      (input.kind != RBOS_ADC_EXTERNAL && input.pin)) return RBOS_IO_ERROR;
   if (adc->active) return RBOS_BUSY;
+  if (input.kind == RBOS_ADC_EXTERNAL) {
+    enum rbos_status status = rbos_adc_pin_validate(adc, input.pin);
+    if (status != RBOS_OK) return status;
+  }
   const struct rbos_backend *b = adc->backend;
   if (!b || !b->uptime_ms || !b->adc_start || !b->adc_poll || !b->adc_cancel ||
       adc->token == UINT32_MAX) return RBOS_IO_ERROR;

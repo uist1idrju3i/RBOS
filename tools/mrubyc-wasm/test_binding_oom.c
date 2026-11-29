@@ -76,7 +76,7 @@ static bool take(void *c, struct rbos_event *e)
 }
 static void snapshot(void *c, struct rbos_event_stats *s) { ++snapshots; *s = (struct rbos_event_stats){0}; }
 static uint32_t uptime(void *c) { return 0; }
-static enum rbos_status begin_adc(void *c, enum rbos_adc_input input, uint32_t token)
+static enum rbos_status begin_adc(void *c, struct rbos_adc_input input, uint32_t token)
 { ++starts; adc_owned = true; return RBOS_OK; }
 static enum rbos_status poll_adc(void *c, uint32_t t, struct rbos_adc_sample *s) { return RBOS_PENDING; }
 static void cancel_adc(void *c, uint32_t t) { adc_owned = false; }

@@ -1,0 +1,12 @@
+#ifndef RBOS_NRF_ADC_PINS_H
+#define RBOS_NRF_ADC_PINS_H
+
+#include <zephyr/devicetree.h>
+
+#define RBOS_ADC_PIN DT_PROP(DT_NODELABEL(rbos_adc_pins), pin)
+#define RBOS_ADC_AIN DT_PROP(DT_NODELABEL(rbos_adc_pins), ain)
+#define RBOS_ADC_UART_CONFLICT (IS_ENABLED(CONFIG_BM_SW_LPUARTE) || \
+  IS_ENABLED(CONFIG_NRF_SW_LPUART) || IS_ENABLED(CONFIG_NRFX_UARTE21) || \
+  DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(uart21)))
+
+#endif

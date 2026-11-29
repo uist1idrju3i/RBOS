@@ -7,6 +7,7 @@
 #include <zephyr/irq.h>
 #include <zephyr/kernel.h>
 #include CONFIG_NRFX_RESERVED_RESOURCES_HEADER
+#include "../../src/platform/nrf/adc_pins.h"
 
 #define BANK DT_NODELABEL(rbos_gpio_pins)
 BUILD_ASSERT(!DT_NODE_EXISTS(DT_NODELABEL(gpio0)) &&
@@ -39,6 +40,14 @@ BUILD_ASSERT(IS_ENABLED(CONFIG_SOFTDEVICE_S115) && IS_ENABLED(CONFIG_LOG_BACKEND
              "Unexpected peripheral owners");
 BUILD_ASSERT(BOARD_CONSOLE_UARTE_PIN_TX == 36 && BOARD_CONSOLE_UARTE_PIN_CTS == 39,
              "Unexpected UARTE20 pins");
+BUILD_ASSERT(RBOS_ADC_PIN == NRF_PIN_PORT_TO_PIN_NUMBER(12, 1) &&
+             RBOS_ADC_AIN == NRFX_ANALOG_EXTERNAL_AIN5,
+             "External ADC requires P1.12 / AIN5");
+BUILD_ASSERT(!RBOS_ADC_UART_CONFLICT,
+             "UARTE21/LPUARTE conflicts with external ADC");
+#define ADC_EXCLUDE_GPIO(node) \
+  BUILD_ASSERT(DT_PROP(node, pin) != RBOS_ADC_PIN, "External ADC pin conflicts with GPIO/Button");
+DT_FOREACH_CHILD_STATUS_OKAY(BANK, ADC_EXCLUDE_GPIO)
 BUILD_ASSERT((NRFX_GRTC_CONFIG_ALLOWED_CC_CHANNELS_MASK & SD_GRTC_CC_CHANNELS_USED) == 0 &&
              (NRFX_DPPI20_CHANNELS_USED & SD_DPPIC20_CHANNELS_USED) == SD_DPPIC20_CHANNELS_USED,
              "SoftDevice resource reservations overlap");

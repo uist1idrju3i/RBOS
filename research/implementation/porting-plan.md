@@ -52,13 +52,13 @@ GPIO/Button・温度・三電源 ADC と資源診断は実装済みです。[調
 - ダイ温度の読み出しを native API として追加する。利用者承認により backend は S115 公式の `sd_temp_get` を使う。MPSL が TEMP を予約するため、旧案の nrfx_temp/register 直接操作は採用せず、TEMP IRQ215も app で接続しない。0.25°C単位の値を約50 µsの同期 API で取得する仕様で、換算・校正と精度条件、他 Ruby task・BLE/tick への影響を確認する。BM board は `&temp` を削除しており、DT 駆動や OpenBlink の [Zephyr sensor API による温度 HAL](https://github.com/OpenBlink/openblink-demo-mdbt50q-db-40/blob/d6efc07877ebac6bd55519b8458be4629bef80c3/src/drv/hal/die_temperature.c)は流用しない。
 - 温度 API の契約は、利用者承認済みの `Temperature.read`、Float °C、取得失敗時の RuntimeError と同期経路にする。[契約と実装・検査の境界](temperature-api.md)を参照する。実機の受け入れは未完了。
 - DVDD・AVDD・VDD の ADC 読み出しを追加する。nRF54L15 の SAADC 内部入力 `NRF_SAADC_INPUT_DVDD` / `NRF_SAADC_INPUT_AVDD` / `NRF_SAADC_INPUT_VDD` を使う。DVDD と AVDD は内部 0.9 V のデジタル／アナログ電源、VDD は主電源であり、外部 analog pin 三本の測定とは区別する。
-- 電源 ADC の公開契約は、承認済みの `ADC.internal(:dvdd)`・`ADC.internal(:avdd)`・`ADC.internal(:vdd)` と、測定中の後発呼出しを busy で拒否する方式にする。MPIG の `ADC#read_voltage` と alias の `#read` は Float の V、`#read_raw` は換算前の signed Integer を返す。[型・換算・待機・request と DMA の寿命](adc-api.md)に、実装と検査の境界を定める。外部 pin ADC と実機の受け入れは未完了。
-- backend は nrfx_saadc を採用した。BM board は `&adc` node を削除するため、Zephyr の DT ADC driver を前提にしない。SAADC と IRQ 213、EasyDMA buffer、将来の外部 pin ADC との排他を予約表に含める。reference・gain・分解能・校正・入力切替時の条件と電圧換算を照合し、VDD に他 SoC の固定分圧比を流用しない。完了 IRQ は専用の固定長 mailbox に event bit と sample を置き、Ruby 処理は foreground で行う。待機中は呼出し task だけを待たせ、他 task の実行を止める C の spin 待機にしない。
+- 電源 ADC は `ADC.internal(:dvdd)`・`ADC.internal(:avdd)`・`ADC.internal(:vdd)`、外部 pin ADC は DK の P1.12 のみです。内部・外部で SAADC を共有し、測定中の後発呼出しは busy で拒否します。MPIG の `ADC#read_voltage` と alias の `#read` は V 単位の Float、`#read_raw` は換算前の signed Integer を返します。[ADC の契約](adc-api.md)に、実装と実機検査の境界を示します。
+- backend は nrfx_saadc を採用した。BM board は `&adc` node を削除するため、Zephyr の DT ADC driver を前提にしない。SAADC と IRQ 213、EasyDMA buffer を一つの owner で管理する。reference・gain・分解能・校正・入力切替時の条件と電圧換算を照合し、VDD に他 SoC の固定分圧比を流用しない。完了 IRQ は専用の固定長 mailbox に event bit と sample を置き、Ruby 処理は foreground で行う。待機中は呼出し task だけを待たせ、他 task の実行を止める C の spin 待機にしない。
 - 電源 ADC は Wasm fake で三入力の選択、換算の境界、不正入力、busy・timeout・driver failure を検査する。DK では VDD と実測電源値の比較、DVDD/AVDD の内部電源としての妥当性、入力切替と反復測定を確認する。許容誤差は仕様・校正条件から事前に定め、BLE 接続中の tick・stack/pool と map の増分も記録する。fake の値を実機の精度の証拠とは扱わない。
 - argc、type、範囲の検査を共有 C helper に集約し、所有権・エラー値/例外を共通規約にする。Wasm fake で正常・引数なし・nil・誤型・境界・driver failure を検査する。
 - ISR から Ruby へ直接入らない。Button は固定長 ring を介して foreground で通知し、SAADC の専用 mailbox と分離する。ring の overflow は newest を drop し、stats の overflow counter で観測する。Button edge は pin と generation ごとに coalesce して count を残す。console は利用者承認で UARTE20 を維持し、pairing/bonding は非対応のままとする。
 - native API を追加するたびに P1 の map 分類と stack/pool 観測方法で増分を記録する。標本 peak と厳密な上限は区別する。
-- 外部 pin 用 ADC と PWM/I2C/UART は要件と pin/IRQ の一覧が揃ってから追加する。上の三電源 ADC は P2 の対象に含めるが、公開契約・資源予約の照合前に実装しない。
+- PWM/I2C/UART は要件と pin/IRQ の一覧が揃ってから追加する。
 - [SDK component 表](../nrf-bm/component-catalog.md)の backend 候補から必要なものを選ぶ。共有 binding に Nordic header を入れず、製品動作は Ruby へ置く。UART/shell の instance 重複、NFC TIMER24、GRTC の所有を確認する。
 
 **受け入れ条件**: 正常、引数なし、nil、誤型、境界、driver failure、OOM をP6 で整える host test 基盤へ追加する。ハードウェア依存は mock と実機を分けて確認する。

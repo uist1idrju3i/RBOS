@@ -1,4 +1,4 @@
-# 三電源 ADC の契約
+# 内部・外部 ADC の契約
 
 ## 公開 API
 
@@ -11,18 +11,22 @@ dvdd = ADC.internal(:dvdd)
 vdd.read_voltage
 vdd.read
 vdd.read_raw
+input = ADC.new("P1.12")
+input.read_voltage
 ```
 
-DVDD と AVDD は内部 0.9 V rail、VDD は主電源です。物理 pin・DeviceTree label とは別の名前空間です。外部 pin 用の `ADC.new(pin, *params)` は予約のみで、現時点では `NotImplementedError`、pin 引数の欠落は `ArgumentError` になります。内部用 object の生成は SAADC を占有せず、未使用 object に `close` は不要です。
+DVDD と AVDD は内部 0.9 V rail、VDD は主電源です。外部 pin と内部 rail は別の名前空間です。どちらも object の生成だけでは SAADC を占有せず、`close` は不要です。
 
 | API / 入力 | 契約 |
 |---|---|
+| `ADC.new(pin)` | DK の P1.12 のみ。Integer `44` または String `"P1.12"` で指定する。AIN 番号、Symbol、追加パラメーターは受け付けない |
+| 外部 pin の検査 | 型違いは TypeError、不正な String 表記は ArgumentError、物理 pin の範囲外は RangeError、範囲内だが許可外は RuntimeError。外部 ADC 非対応 backend は NotImplementedError |
 | `ADC.internal(source)` | 小文字の `:dvdd`、`:avdd`、`:vdd` のみ。未知 Symbol は ArgumentError、他の型は TypeError |
 | `read_raw` | 引数なし。signed 16-bit sample を Integer で返す。nRF の測定設定は single-ended 12-bit、理想的な正方向の範囲は 0–4095。負値と範囲端も切り詰めない |
 | `read_voltage` / alias `read` | 引数なし。Float の V。負の raw も符号を保つ |
 | 位置引数の過不足・未知 keyword | backend 到達前に ArgumentError。空の `**{}` は keyword なしと同じ |
 | Float 無効 | 電圧読出しを取得前に NotImplementedError。raw 読出しには Float を要求しない |
-| busy | 同一・別 object、同一・別 rail とも、先行 request が残っていれば RuntimeError（`Device busy`）。待ち queue と自動再試行はない |
+| busy | 内部・外部を問わず、先行 request が残っていれば RuntimeError（`Device busy`）。待ち queue と自動再試行はない |
 | 取得失敗 | driver・校正開始・換算 metadata の不正は RuntimeError。未知 backend status も成功値として扱わない |
 | timeout | 100 ms の watchdog。foreground が次に動いたときに判定する。100 ms 以内の復帰や測定精度の保証ではない |
 
@@ -44,13 +48,17 @@ VM ID や TCB の再利用で他 task へ結果を push / resume することは
 
 Float 無効は binding の guard を host で検査した契約です。固定 VM 全体の Float 無効 build は [温度 API に記録した vendor header の制限](temperature-api.md#検査と未確認項目)で未対応であり、raw の契約だけから動作済みとは判断しません。
 
-[nRF adapter](../../src/platform/nrf/adc.c)は一つの SAADC、channel 0、NVIC IRQ 213 / priority 7 を専有します。BM の優先度 offset を引いた Zephyr priority で接続し、nrfx の設定と揃えます。S115 の予約と console UARTE に重ならない資源です。外部 pin ADC を追加するときも、この同じ owner を通す必要があります。
+[nRF adapter](../../src/platform/nrf/adc.c)は内部・外部共通で一つの SAADC、channel 0、NVIC IRQ 213 / priority 7 を専有します。BM の優先度 offset を引いた Zephyr priority で接続し、nrfx の設定と揃えます。S115 の予約と console UARTE に重ならない資源です。
+
+外部 pin は board overlay の `rbos,adc-pins` で P1.12 / AIN5 に固定します。GPIO/Button には公開せず、UARTE21/LPUARTE と同時に有効にできません。測定中は pad のデジタル入力 buffer と pull を無効にし、SAADC の停止を確認してから元の pad 設定を復元します。
 
 固定 nrfx の public input 型は `nrfx_analog_input_t` です。`NRFX_ANALOG_INTERNAL_DVDD` / `AVDD` / `VDD` を渡し、SDK の `nrfx_saadc_ain_get` が `NRF_SAADC_INPUT_*` へ変換します。HAL の encoded selector を nrfx の引数へ直接渡しません。BM は `&adc` を削除するため、DT ADC driver は使わず BM の `CONFIG_NRFX_SAADC` を有効にします。
 
 設定は内部基準 0.9 V、gain 1/4、single-ended 12-bit、oversampling 無効です。nrfx default の取得時間を使い、測定ごとに非同期 offset calibration を実行します。SDK が FICR trim を扱い、RBOS 独自の補正式は追加しません。DMA は 4-byte aligned な static RAM の signed 16-bit 一要素 buffer を使います。
 
 backend は `raw`、`full_scale_uv = 3600000`、`bits = 12` を成功時だけ返します。共有 binding の換算は `raw × full_scale_uv / (2**bits × 1_000_000)` V です。基準電圧と gain の補正を表すもので、VDD に他 SoC の VDDH/5 等の分圧倍率を加えません。三 selector の換算設定は同じで、DVDD/AVDD の測定対象が内部 rail である点は区別します。
+
+換算上の 3.6 V は外部 pin に印加できる上限ではありません。配線前に DK の版と実際の電源、SoC 仕様上の入力範囲、信号源の条件を確認してください。
 
 ## IRQ・DMA と取消しの境界
 
@@ -62,11 +70,11 @@ callback は固定長の event bit と signed sample のみを記録し、alloca
 
 host では [request lifecycle](../../tools/mrubyc-wasm/test_adc.c)、[nRF adapter fixture](../../tests/check-changes/test_adc_nrf.py)、[Float 無効 guard](../../tests/check-changes/test_adc_binding.py)を実行します。selector、開始・校正・測定の失敗、signed 境界、不正 metadata、busy、clock wrap、timeout、停止待ち、旧 token、VM-independent な出力寿命を検査します。
 
-Wasm は [API](../../tests/mruby/adc.rb)、[協調待機](../../tests/mruby/adc_concurrent.rb)、[worker](../../tests/mruby/adc_worker.rb)、[task 終了と VM ID 再利用](../../tests/mruby/adc_lifetime.rb)を runner で実行します。VM ID 再利用 fixture は、[専用 worker](../../tests/mruby/adc_lifetime_worker.rb)を native fixture から実際に生成・終了・削除し、同じ ID の新 task が旧結果を取得しないことを確かめます。これは本体の task 管理 API を拡張するものではありません。
+Wasm は [API](../../tests/mruby/adc.rb)、[協調待機](../../tests/mruby/adc_concurrent.rb)、[worker](../../tests/mruby/adc_worker.rb)、[task 終了と VM ID 再利用](../../tests/mruby/adc_lifetime.rb)を runner で実行します。外部 pin の整数・文字列表記、P1.12 以外の拒否、内部と外部の排他と timeout 後の再開も対象です。VM ID 再利用 fixture は、[専用 worker](../../tests/mruby/adc_lifetime_worker.rb)を native fixture から実際に生成・終了・削除し、同じ ID の新 task が旧結果を取得しないことを確かめます。これは本体の task 管理 API を拡張するものではありません。
 
 [実装・検証状況](status.md)に DK での反復サンプルの数値表示を記録しています。VDD の実測値との比較、DVDD/AVDD の妥当性、selector 切替え・校正、IRQ / STOPPED、DMA RAM、BLE 接続中の tick・latency・stack/pool・資源競合の受け入れは未完了です。許容誤差は試験前に電源条件・測定器・仕様から定めます。
 
-通常・stress の起動自己検査後には、三 rail の `adc rail=... raw=... volts=...` または `error=...` を診断として出します。raw と volts はそれぞれ独立した測定で、同じ sample の二表現ではありません。値を出しただけでは ADC の精度試験や P2 受け入れ PASS にはしません。OOM profile は ADC 診断を実行しません。
+通常・stress の起動自己検査後には、三 rail の `adc rail=... raw=... volts=...` と外部 pin の `adc pin=P1.12 raw=... volts=...` を診断として出します。失敗時は `p2 error=...` を出します。raw と volts は独立した測定で、同じ sample の二表現ではありません。外部入力の動作、測定範囲、精度、内部入力との交互測定は実機未確認です。OOM profile は ADC 診断を実行しません。
 
 ## 根拠と帰属
 

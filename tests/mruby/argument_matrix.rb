@@ -38,8 +38,8 @@ host_argument_case("native-arg-15", ArgumentError, false) { ADC.internal(:vdd, u
 host_argument_case("native-arg-16", ArgumentError, true) { ADC.internal(:vdd, unexpected: nil) }
 
 host_argument_case("native-arg-17", ArgumentError, false) { ADC.new() }
-host_argument_case("native-arg-18", NotImplementedError, false) { ADC.new(nil) }
-host_argument_case("native-arg-19", NotImplementedError, false) { ADC.new([]) }
+host_argument_case("native-arg-18", TypeError, false) { ADC.new(nil) }
+host_argument_case("native-arg-19", TypeError, false) { ADC.new([]) }
 host_argument_case("native-arg-20", ArgumentError, false) { ADC.new(0, unexpected: nil) }
 host_argument_case("native-arg-21", ArgumentError, true) { ADC.new(0, unexpected: nil) }
 
@@ -251,6 +251,9 @@ host_argument_case("native-arg-199", TypeError, false) { GPIO.write_at([], 0) }
 host_argument_case("native-arg-200", RangeError, false) { GPIO.write_at(-1, 0) }
 host_argument_case("native-arg-201", RangeError, false) { GPIO.write_at(2147483647, 0) }
 host_argument_case("native-arg-202", ArgumentError, false) { GPIO.write_at(:led1) }
+host_argument_case("native-arg-203", ArgumentError, false) { ADC.new(44, 0) }
+host_argument_case("native-arg-204", RangeError, false) { ADC.new(-1) }
+host_argument_case("native-arg-205", RangeError, false) { ADC.new(2147483647) }
 adc.__finish(request)
 NativeFixture.adc_service
 button.close

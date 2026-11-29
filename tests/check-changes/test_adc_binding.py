@@ -16,15 +16,17 @@ typedef int mrbc_vtype;
 typedef int mrbc_sym;
 typedef struct mrbc_class { int id; } mrbc_class;
 typedef struct instance { mrbc_class *cls; } instance;
+typedef struct { const char *data; size_t size; } test_string;
 typedef struct value { int tt; int32_t i; mrbc_sym sym_id;
-                       mrbc_class *cls; instance *instance; } mrbc_value;
+                       mrbc_class *cls; instance *instance; test_string *string; } mrbc_value;
 typedef struct VM { const char *error; } mrbc_vm;
 enum { MRBC_TT_EMPTY, MRBC_TT_CLASS, MRBC_TT_OBJECT, MRBC_TT_SYMBOL,
-       MRBC_TT_TRUE, MRBC_TT_FALSE, MRBC_TT_INTEGER, MRBC_TT_HASH };
+       MRBC_TT_TRUE, MRBC_TT_FALSE, MRBC_TT_INTEGER, MRBC_TT_HASH, MRBC_TT_STRING };
 typedef void (*callback)(mrbc_vm *, mrbc_value *, int);
 #define MRBC_CLASS(name) #name
 #define mrbc_type(v) ((v).tt)
 #define mrbc_integer(v) ((v).i)
+#define mrbc_integer_value(n) ((mrbc_value){ .tt = MRBC_TT_INTEGER, .i = (n) })
 #define SET_NIL_RETURN() ((void)0)
 #define SET_INT_RETURN(n) ((void)(n))
 #define MRBC_KW_END() ((v[argc+1].tt == MRBC_TT_HASH && v[argc+1].i) ? \
@@ -51,6 +53,7 @@ void hal_abort(const char *);
 static mrbc_class adc_class, req_class;
 static callback start_method;
 static int calls, allocations;
+static bool external;
 void rbos_button_service(void) {}
 const uint8_t rbos_adc_bytecode[] = {0};
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {
@@ -75,6 +78,7 @@ mrbc_value mrbc_instance_new(mrbc_vm *vm, mrbc_class *cls, int size) {
 void mrbc_instance_setiv(mrbc_value *v, mrbc_sym s, mrbc_value *a) { (void)v;(void)s;(void)a; }
 mrbc_value mrbc_instance_getiv(mrbc_value *v, mrbc_sym s) {
   (void)v; (void)s;
+  if (external) return mrbc_integer_value(44);
   return (mrbc_value){ .tt = MRBC_TT_SYMBOL, .sym_id = 1 };
 }
 mrbc_sym mrbc_str_to_symid(const char *s) { (void)s; return 1; }
@@ -82,9 +86,14 @@ const char *mrbc_symid_to_str(mrbc_sym s) { (void)s; return "vdd"; }
 int mrbc_run_mrblib(const void *b) { (void)b; return 1; }
 void hal_abort(const char *message) { (void)message; assert(0); }
 static uint32_t uptime(void *c) { (void)c; return 0; }
-static enum rbos_status adc_start(void *c, enum rbos_adc_input input, uint32_t token) {
+static enum rbos_status validate(void *c, uint32_t pin) {
+  (void)c;
+  return pin == 44 ? RBOS_OK : RBOS_RESERVED_PIN;
+}
+static enum rbos_status adc_start(void *c, struct rbos_adc_input input, uint32_t token) {
   (void)c; (void)token;
-  assert(input == RBOS_ADC_VDD);
+  assert(external ? input.kind == RBOS_ADC_EXTERNAL && input.pin == 44 :
+                    input.kind == RBOS_ADC_VDD && input.pin == 0);
   ++calls;
   return RBOS_IO_ERROR;
 }
@@ -95,6 +104,7 @@ static void adc_cancel(void *c, uint32_t token) { (void)c;(void)token; assert(0)
 int main(void) {
   struct rbos_backend backend = {
     .uptime_ms = uptime, .adc_start = adc_start, .adc_poll = adc_poll, .adc_cancel = adc_cancel,
+    .adc_pin_validate = validate,
   };
   rbos_adc_define(&backend);
   instance object = { .cls = &adc_class };
@@ -113,8 +123,15 @@ int main(void) {
   v[1].tt = MRBC_TT_FALSE;
   start_method(&vm, v, 1);
   assert(!strcmp(vm.error, "RuntimeError") && calls == 1 && allocations == 1);
+  external = true;
+  v[1].tt = MRBC_TT_TRUE;
+  start_method(&vm, v, 1);
+  assert(!strcmp(vm.error, "NotImplementedError") && calls == 1 && allocations == 1);
+  v[1].tt = MRBC_TT_FALSE;
+  start_method(&vm, v, 1);
+  assert(!strcmp(vm.error, "RuntimeError") && calls == 2 && allocations == 2);
 }
 '''
         self.compile_and_run(headers, program,
-                             ["src/rbos/adc_binding.c", "src/rbos/adc.c", "src/rbos/native.c"],
+                             ["src/rbos/adc_binding.c", "src/rbos/adc.c", "src/rbos/gpio.c", "src/rbos/native.c"],
                              ["-DMRBC_USE_FLOAT=0"])

@@ -11,7 +11,7 @@ mruby/c の VM と rrt0 task scheduler を中核に、Nordic nRF54L15-DK 上で�
 
 [firmware/](firmware/) に mruby/c・BM HAL・BLE の初期実装があります。P0 の build・実機確認に加え、P1 は利用者の DK log で自己検査、OOM、BLE 接続中の5分 stress、再接続と広告停止を確認しました。
 **P1 は承認済み closeout 条件に対して完了です。** quantum 1 tick の新既定 image `ef8514585aa2` で、公平性を含む自己検査10項目と完全接続400.140059秒の stress が PASS しました。[最終実機証拠と判定の範囲](research/implementation/retrospective-P1.md#新既定-image-の最終-dk-確認と-p1-完了判定)と [checklist](research/implementation/checklist.md#p1-vm-と時間)に記録しています。
-P2 の GPIO/Button、`Temperature.read`、内部三電源の `ADC.internal` は実装済みです。[PR #71](https://github.com/uist1idrju3i/RBOS/pull/71) の debug image で P1/P2 の自己検査、SW0〜SW3 の押下・解放、温度と三電源の数値表示を確認しました。温度・電圧の精度、BLE 接続中の負荷試験、release 実機は未確認です。外部 pin ADC は未実装です。実装と検査の範囲は [実装・検証状況](research/implementation/status.md)を参照してください。
+P2 の GPIO/Button、`Temperature.read`、内部三電源の `ADC.internal` は実装済みです。[PR #71](https://github.com/uist1idrju3i/RBOS/pull/71) の debug image で P1/P2 の自己検査、SW0〜SW3 の押下・解放、温度と三電源の数値表示を確認しました。外部 ADC は DK の P1.12 のみ対応し、`ADC.new(44)` または `ADC.new("P1.12")` で指定します。外部 ADC の実機動作、温度・電圧の精度、BLE 接続中の負荷、release 実機は未確認です。[ADC の契約](research/implementation/adc-api.md)と [実装・検証状況](research/implementation/status.md)を参照してください。
 
 ## 目標/特徴
 

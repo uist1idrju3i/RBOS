@@ -2,6 +2,7 @@
 #include <limits.h>
 #include "rbos/adc.h"
 #include "rbos/bindings.h"
+#include "rbos/gpio.h"
 #include "rbos/native.h"
 #include "rbos/button.h"
 
@@ -28,7 +29,7 @@ static bool receiver(mrbc_vm *vm, mrbc_value *value)
   return false;
 }
 
-static bool selector(mrbc_vm *vm, const mrbc_value *value, enum rbos_adc_input *input)
+static bool selector(mrbc_vm *vm, const mrbc_value *value, enum rbos_adc_kind *input)
 {
   if (!rbos_require_type(vm, value, MRBC_TT_SYMBOL)) return false;
   const char *name = mrbc_symid_to_str(value->sym_id);
@@ -42,25 +43,63 @@ static bool selector(mrbc_vm *vm, const mrbc_value *value, enum rbos_adc_input *
   return true;
 }
 
-static void internal(mrbc_vm *vm, mrbc_value v[], int argc)
+static bool factory(mrbc_vm *vm, mrbc_value v[], int argc)
 {
-  enum rbos_adc_input input;
   if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
-      !rbos_require_type(vm, &v[0], MRBC_TT_CLASS) ||
-      !selector(vm, &v[1], &input)) return;
+      !rbos_require_type(vm, &v[0], MRBC_TT_CLASS)) return false;
   if (v[0].cls != adc_class) {
     mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected ADC class");
-    return;
+    return false;
   }
+  return true;
+}
+
+static void make_adc(mrbc_vm *vm, mrbc_value *result, mrbc_value source)
+{
   mrbc_value object = mrbc_instance_new(vm, adc_class, 0);
-  mrbc_instance_setiv(&object, input_sym, &v[1]);
-  rbos_return_owned(&v[0], object);
+  mrbc_instance_setiv(&object, input_sym, &source);
+  rbos_return_owned(result, object);
+}
+
+static void internal(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  enum rbos_adc_kind kind;
+  if (!factory(vm, v, argc) || !selector(vm, &v[1], &kind)) return;
+  make_adc(vm, &v[0], v[1]);
+}
+
+static bool integer_pin(mrbc_vm *vm, mrbc_int_t value, uint32_t *pin)
+{
+  if (value < 0 || (uint64_t)value > UINT32_MAX)
+    return rbos_require_status(vm, RBOS_INVALID_PIN);
+  *pin = (uint32_t)value;
+  return true;
 }
 
 static void adc_new(mrbc_vm *vm, mrbc_value v[], int argc)
 {
-  if (!rbos_require_argc(vm, argc, 1, INT_MAX) || !MRBC_KW_END()) return;
-  mrbc_raise(vm, MRBC_CLASS(NotImplementedError), "External ADC pins are not implemented");
+  if (!factory(vm, v, argc)) return;
+  uint32_t pin;
+  switch (mrbc_type(v[1])) {
+  case MRBC_TT_INTEGER:
+    if (!integer_pin(vm, mrbc_integer(v[1]), &pin)) return;
+    break;
+  case MRBC_TT_STRING:
+    if (!rbos_pin_parse((const char *)v[1].string->data, v[1].string->size, &pin)) {
+      mrbc_raise(vm, MRBC_CLASS(ArgumentError), "Expected P<port>.<pin>");
+      return;
+    }
+    break;
+  default:
+    mrbc_raise(vm, MRBC_CLASS(TypeError), "Expected Integer or String pin");
+    return;
+  }
+  if (pin > INT32_MAX) {
+    rbos_require_status(vm, RBOS_INVALID_PIN);
+    return;
+  }
+  if (!rbos_require_status(vm, rbos_adc_pin_validate(&adc, pin))) return;
+  make_adc(vm, &v[0], mrbc_integer_value((mrbc_int_t)pin));
 }
 
 static void request_new(mrbc_vm *vm, mrbc_value v[], int argc)
@@ -81,9 +120,15 @@ static void start(mrbc_vm *vm, mrbc_value v[], int argc)
     return;
   }
 #endif
-  enum rbos_adc_input input;
+  struct rbos_adc_input input = {0};
   mrbc_value source = mrbc_instance_getiv(&v[0], input_sym);
-  bool valid = selector(vm, &source, &input);
+  bool valid;
+  if (mrbc_type(source) == MRBC_TT_INTEGER) {
+    input.kind = RBOS_ADC_EXTERNAL;
+    valid = integer_pin(vm, mrbc_integer(source), &input.pin);
+  } else {
+    valid = selector(vm, &source, &input.kind);
+  }
   mrbc_decref(&source);
   if (!valid) return;
   rbos_bindings_service();

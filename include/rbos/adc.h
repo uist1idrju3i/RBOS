@@ -17,7 +17,8 @@ struct rbos_adc {
   struct rbos_adc_sample sample;
 };
 
-enum rbos_status rbos_adc_start(struct rbos_adc *adc, enum rbos_adc_input input);
+enum rbos_status rbos_adc_pin_validate(const struct rbos_adc *adc, uint32_t pin);
+enum rbos_status rbos_adc_start(struct rbos_adc *adc, struct rbos_adc_input input);
 void rbos_adc_service(struct rbos_adc *adc);
 void rbos_adc_cancel(struct rbos_adc *adc, uint32_t token);
 enum rbos_status rbos_adc_take(struct rbos_adc *adc, uint32_t token,

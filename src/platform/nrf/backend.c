@@ -42,6 +42,7 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .temperature_read = temperature_read,
 #if defined(CONFIG_NRFX_SAADC)
     .uptime_ms = rbos_nrf_uptime_ms, .adc_start = rbos_nrf_adc_start,
+    .adc_pin_validate = rbos_nrf_adc_pin_validate,
     .adc_poll = rbos_nrf_adc_poll, .adc_cancel = rbos_nrf_adc_cancel,
 #endif
   };

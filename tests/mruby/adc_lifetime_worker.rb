@@ -1,6 +1,6 @@
 $adc_lifetime_started = true
 if $adc_lifetime_round == 1
-  ADC.internal(:vdd).read_raw
+  ADC.new(44).read_raw
   raise 'ADC terminated worker unexpectedly returned'
 elsif $adc_lifetime_round == 2
   begin

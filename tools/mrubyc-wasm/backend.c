@@ -27,12 +27,17 @@ static enum rbos_status pin_lookup(void *context, const char *label, uint32_t *p
   return RBOS_INVALID_PIN;
 }
 
+static bool pin_in_range(uint32_t pin)
+{
+  const uint8_t count[] = { 7, 16, 11 };
+  return pin / 32 < 3 && pin % 32 < count[pin / 32];
+}
+
 static enum rbos_status pin_validate(void *context, uint32_t pin)
 {
   ++backend_calls;
   (void)context;
-  const uint8_t count[] = { 7, 16, 11 };
-  if (pin / 32 >= 3 || pin % 32 >= count[pin / 32]) return RBOS_INVALID_PIN;
+  if (!pin_in_range(pin)) return RBOS_INVALID_PIN;
   if (pin == board_pins[0]) return RBOS_RESERVED_PIN;
   for (unsigned int i = 0; i < 8; ++i) if (pin == board_pins[i]) return RBOS_OK;
   return RBOS_RESERVED_PIN;
@@ -157,7 +162,7 @@ static struct {
   enum rbos_status status;
   uint32_t delay_ms, stop_ms, started, stopped, token;
   unsigned int calls;
-  int input;
+  struct rbos_adc_input input;
   int active, cancelling;
 } adc = { .raw = 1024 };
 
@@ -168,7 +173,14 @@ static uint32_t uptime_ms(void *context)
   return (uint32_t)emscripten_get_now();
 }
 
-static enum rbos_status adc_start(void *context, enum rbos_adc_input input, uint32_t token)
+static enum rbos_status adc_pin_validate(void *context, uint32_t pin)
+{
+  (void)context;
+  if (!pin_in_range(pin)) return RBOS_INVALID_PIN;
+  return pin == 44 ? RBOS_OK : RBOS_RESERVED_PIN;
+}
+
+static enum rbos_status adc_start(void *context, struct rbos_adc_input input, uint32_t token)
 {
   ++backend_calls;
   if (adc.active) return RBOS_BUSY;
@@ -215,7 +227,8 @@ void rbos_wasm_adc_configure(int32_t raw, enum rbos_status status, uint32_t dela
 }
 
 unsigned int rbos_wasm_adc_calls(void) { return adc.calls; }
-int rbos_wasm_adc_input(void) { return adc.input; }
+int rbos_wasm_adc_input(void) { return adc.input.kind; }
+uint32_t rbos_wasm_adc_pin(void) { return adc.input.pin; }
 int rbos_wasm_adc_active(void) { return adc.active; }
 
 static struct rbos_backend backend = {
@@ -224,6 +237,7 @@ static struct rbos_backend backend = {
   .button_watch = button_watch, .button_unwatch = button_unwatch,
   .event_take = event_take, .event_stats = event_stats,
   .temperature_read = temperature_read, .uptime_ms = uptime_ms,
+  .adc_pin_validate = adc_pin_validate,
   .adc_start = adc_start, .adc_poll = adc_poll, .adc_cancel = adc_cancel,
 };
 
