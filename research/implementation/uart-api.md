@@ -14,12 +14,14 @@ UART backend は既定で無効です。有効にするには、BM の build に
 |---|---|
 | `UART.new(unit = nil, baudrate: 9600, timeout: 1000)` | `nil` または `30` で UARTE30 を選びます。速度は 9600、19200、38400、57600、115200 baud。`baud:` は別名で、`baudrate:` と同時には指定できません。 |
 | `write(data)` | String の先頭から最大256 byte を送信用の固定領域へコピーし、その byte 数を返します。前の送信が進行中なら 0。線上での送信完了は `flush` で確認してください。 |
-| `read(count)` | 0〜256 byte を指定します。指定した長さまで待ち、時間切れなら取得済みの byte だけを String で返します。1 byte も届かなければ空 String です。 |
+| `read(count)` | 0〜256 byte を指定します。指定した長さまで待ちます。時間切れなら、最後の確認時に受信領域にある分を指定長まで読み取り、それ以上は待ちません。1 byte も届かなければ空 String です。 |
 | `read_nonblock(count)` / `bytes_available` | 前者は待たずに取得可能な byte だけを String で返し、後者は読み出せる byte 数を返します。 |
 | `flush` | 線上での送信完了を待って nil を返します。時間切れなら停止を要求して RuntimeError を送出します。送信済みの byte は取り消せません。 |
 | `close` | 送受信の停止を要求し、nil を返します。繰り返し呼べます。 |
 
 `timeout:` は RBOS 拡張で、`read` と `flush` に対する 0〜60000 ms の待機上限です。0 は待機しません。待機中は他の task が実行できます。処理が再開する実時刻は scheduler に依存します。未知 keyword・引数個数は ArgumentError、型違いは TypeError、未対応の unit・速度や範囲外の値は RangeError です。I/O と `close` は取得した task が行います。二重取得、別 task からの操作、閉じた instance の I/O、ドライバーの異常は RuntimeError です。
+
+実機では到着時刻を byte ごとに記録しません。最後の確認時に受信領域にあれば、期限の直前に届いた byte と直後に届いた byte は区別せずに返します。
 
 RX 領域は256 byte です。満杯の間に届いた byte は破棄し、次の読み出しまたは `bytes_available` でエラーを通知します。受信と送信には静的 DMA 領域を使います。close、参照消失、task 終了時は停止を確認してから pin の設定を戻します。確認前の再取得は RuntimeError になるため、別の tick で再試行してください。通信条件の変更、pin 指定、行単位 I/O、任意の parity やフロー制御は今回の対応範囲外です。
 

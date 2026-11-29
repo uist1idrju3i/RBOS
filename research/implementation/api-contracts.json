@@ -133,7 +133,7 @@
       "class": "UART",
       "methods": ["UART#read", "UART#read_nonblock"],
       "arguments": "受信長 0..256 byte。",
-      "returns": "String。read は指定長まで、時間切れなら受信済みの分だけ。read_nonblock は現在届いている分だけ。",
+      "returns": "String。read は指定長まで、時間切れなら最後の確認時に受信領域にある分を指定長まで返す。read_nonblock は現在届いている分だけ。",
       "suites": ["uart"]
     },
     {
