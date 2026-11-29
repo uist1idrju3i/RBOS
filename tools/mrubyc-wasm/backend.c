@@ -175,6 +175,7 @@ static uint32_t uptime_ms(void *context)
 
 static enum rbos_status adc_pin_validate(void *context, uint32_t pin)
 {
+  ++backend_calls;
   (void)context;
   if (!pin_in_range(pin)) return RBOS_INVALID_PIN;
   return pin == 44 ? RBOS_OK : RBOS_RESERVED_PIN;
