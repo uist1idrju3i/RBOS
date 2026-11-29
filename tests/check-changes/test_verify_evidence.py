@@ -154,13 +154,19 @@ class VerifyEvidenceTests(unittest.TestCase):
     def test_storage_configuration(self):
         enabled = CONFIG.replace("# CONFIG_BM_ZMS is not set", "CONFIG_BM_ZMS=y")
         enabled += "CONFIG_RBOS_STORAGE=y\nCONFIG_BM_ZMS_DATA_CRC=y\nCONFIG_BM_STORAGE_BACKEND_SD=y\n"
-        verifier.configuration(enabled, "debug")
+        verifier.configuration(enabled, "debug", expect_storage=True)
         for setting in ("CONFIG_RBOS_STORAGE", "CONFIG_BM_ZMS", "CONFIG_BM_ZMS_DATA_CRC",
                         "CONFIG_BM_STORAGE_BACKEND_SD"):
             with self.subTest(setting=setting), self.assertRaisesRegex(ValueError, "Unexpected configuration"):
-                verifier.configuration(enabled.replace(setting + "=y\n", ""), "debug")
+                verifier.configuration(enabled.replace(setting + "=y\n", ""), "debug", expect_storage=True)
         with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_RETENTION_FIXTURE"):
-            verifier.configuration(enabled + "CONFIG_RBOS_RETENTION_FIXTURE=y\n", "debug")
+            verifier.configuration(enabled + "CONFIG_RBOS_RETENTION_FIXTURE=y\n", "debug", expect_storage=True)
+        with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_STORAGE"):
+            verifier.configuration(enabled, "debug")
+
+    def test_debug_evidence_rejects_storage_disabled_when_expected(self):
+        with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_STORAGE"):
+            self.verify(expect_storage=True)
 
     def test_disabled_booleans_may_be_omitted_but_required_values_may_not(self):
         exercise = "CONFIG_RBOS_PERIPHERAL_EXERCISE"

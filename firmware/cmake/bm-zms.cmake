@@ -1,0 +1,17 @@
+function(rbos_patch_bm_zms)
+  set(source "${ZEPHYR_NRF_BM_MODULE_DIR}/subsys/fs/bm_zms")
+  set(output "${CMAKE_CURRENT_BINARY_DIR}/rbos-bm-zms")
+  file(MAKE_DIRECTORY "${output}")
+  configure_file("${source}/bm_zms.c" "${output}/bm_zms.c" COPYONLY)
+  configure_file("${source}/bm_zms_priv.h" "${output}/bm_zms_priv.h" COPYONLY)
+  set(fix "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bm-zms-01-pending-length.patch")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${fix}")
+  find_program(RBOS_PATCH patch REQUIRED)
+  execute_process(COMMAND "${RBOS_PATCH}" --batch --forward --fuzz=0 -p1
+    -i "${fix}"
+    WORKING_DIRECTORY "${output}" COMMAND_ERROR_IS_FATAL ANY)
+  get_target_property(sources ..__nrf-bm__subsys__fs__bm_zms SOURCES)
+  list(FILTER sources EXCLUDE REGEX "(^|/)bm_zms[.]c$")
+  set_property(TARGET ..__nrf-bm__subsys__fs__bm_zms PROPERTY SOURCES "${sources}")
+  target_sources(..__nrf-bm__subsys__fs__bm_zms PRIVATE "${output}/bm_zms.c")
+endfunction()

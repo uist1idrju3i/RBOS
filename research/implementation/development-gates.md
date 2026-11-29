@@ -56,6 +56,8 @@ tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evide
 python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION"
 ```
 
+製品 storage を有効にした成果物の検証には `--expect-storage debug` を追加します。CI の四構成では debug だけが該当します。
+
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
 bytecode manifest の schema 2 では UART の bytecode が必須です。schema 1 の証拠は、UART 導入前と導入直後のどちらも引き続き検査できます。
@@ -73,7 +75,7 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>" --expect-storage debug
 ```
 
 `--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
