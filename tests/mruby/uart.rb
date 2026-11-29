@@ -32,6 +32,10 @@ raise 'UART flush did not yield' unless $uart_unblocked
 raise 'UART wrong partial TX length' unless uart.write('z' * 257) == 256
 uart.flush
 raise 'UART wrong RX count' unless uart.bytes_available == 256 && uart.read(256) == 'z' * 256
+raise 'UART TX requires flush to complete' unless uart.write('a' * 256) == 256 && uart.bytes_available == 256
+raise 'UART overflow fixture could not send' unless uart.write('b') == 1
+uart_error(RuntimeError, 'Driver failure') { uart.bytes_available }
+raise 'UART overflow corrupted queued bytes' unless uart.read_nonblock(256) == 'a' * 256
 uart.close
 uart.close
 uart_error(RuntimeError, 'Device busy') { uart.read_nonblock(0) }

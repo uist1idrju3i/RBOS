@@ -310,7 +310,7 @@ void rbos_wasm_pwm_control(bool hold_stop, enum rbos_status status)
 }
 
 static struct {
-  bool open, hold_tx, hold_close, cancelled;
+  bool open, hold_tx, hold_close, cancelled, rx_error;
   uint32_t baud;
   uint16_t rx_count, tx_count;
   uint8_t rx[RBOS_UART_CAPACITY], tx[RBOS_UART_CAPACITY];
@@ -331,6 +331,10 @@ static enum rbos_status uart_rx_available(void *context, uint16_t *count)
   (void)context;
   ++backend_calls;
   if (!uart.open) return RBOS_IO_ERROR;
+  if (uart.rx_error) {
+    uart.rx_error = false;
+    return RBOS_IO_ERROR;
+  }
   *count = uart.rx_count;
   return RBOS_OK;
 }
@@ -343,6 +347,21 @@ static void uart_rx_take(void *context, uint8_t *data, uint16_t count)
   memmove(uart.rx, uart.rx + count, uart.rx_count);
 }
 
+static void uart_complete_tx(void)
+{
+  if (!uart.open || uart.hold_tx || !uart.tx_count) return;
+  if (!uart.cancelled) {
+    uint16_t count = uart.tx_count;
+    if (count > sizeof(uart.rx) - uart.rx_count) {
+      count = sizeof(uart.rx) - uart.rx_count;
+      uart.rx_error = true;
+    }
+    memcpy(uart.rx + uart.rx_count, uart.tx, count);
+    uart.rx_count += count;
+  }
+  uart.tx_count = 0;
+}
+
 static enum rbos_status uart_tx(void *context, const uint8_t *data, uint16_t count)
 {
   (void)context;
@@ -352,6 +371,7 @@ static enum rbos_status uart_tx(void *context, const uint8_t *data, uint16_t cou
   memcpy(uart.tx, data, count);
   uart.tx_count = count;
   uart.cancelled = false;
+  uart_complete_tx();
   return RBOS_OK;
 }
 
@@ -360,15 +380,7 @@ static enum rbos_status uart_tx_status(void *context)
   (void)context;
   ++backend_calls;
   if (!uart.open) return RBOS_IO_ERROR;
-  if (uart.tx_count && uart.hold_tx) return RBOS_PENDING;
-  if (!uart.cancelled && uart.tx_count) {
-    uint16_t count = uart.tx_count;
-    if (count > sizeof(uart.rx) - uart.rx_count) count = sizeof(uart.rx) - uart.rx_count;
-    memcpy(uart.rx + uart.rx_count, uart.tx, count);
-    uart.rx_count += count;
-  }
-  uart.tx_count = 0;
-  return RBOS_OK;
+  return uart.tx_count ? RBOS_PENDING : RBOS_OK;
 }
 
 static void uart_tx_cancel(void *context)
@@ -381,7 +393,7 @@ static bool uart_close(void *context)
 {
   (void)context;
   if (uart.hold_close) return false;
-  uart.open = uart.cancelled = false;
+  uart.open = uart.cancelled = uart.rx_error = false;
   uart.rx_count = uart.tx_count = 0;
   return true;
 }
@@ -390,7 +402,7 @@ void rbos_wasm_uart_control(bool hold_tx, bool hold_close)
 {
   uart.hold_tx = hold_tx;
   uart.hold_close = hold_close;
-  if (uart.open && !hold_tx) (void)uart_tx_status(NULL);
+  uart_complete_tx();
 }
 
 uint32_t rbos_wasm_uart_baud(void) { return uart.baud; }
