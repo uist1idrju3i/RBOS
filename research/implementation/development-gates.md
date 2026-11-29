@@ -17,7 +17,7 @@ tools/bm-build/preflight.sh "<workspace>" "<new-build-directory>"
 - `check-workspace.sh` で [固定 module](../../tools/bm-build/modules.txt) の path・SHA・clean な作業状態を照合します。
 - 通常 firmware と同じ Kconfig・board overlay を使い、生成 DT の Zephyr GPIO/GPIOTE node の削除、RBOS pin metadata、LED/Button alias と極性を検査します。
 - S115、DPPI/PPIB/GRTC、GPIOTE20/30、SAADC、UARTE20、IRQ 番号・優先度、shell/NFC 無効を compile-time assertion で照合します。
-- `preflight.c` が固定 SDK の GPIO/GPIOTE/SAADC と S115 温度 API を compile/link します。GPIO の設定保存は port decode と `PIN_CNF` を使い、存在しない helper を仮定しません。
+- `preflight.c` が固定 SDK の GPIO/GPIOTE/SAADC、S115 温度 API、PSA 乱数 API を compile/link します。GPIO の設定保存には port decode と `PIN_CNF` を使います。乱数は PSA の初期化と CRACEN CTR_DRBG の設定・リンクを確認します。
 
 これは VM を含まない検査用 application です。生成 image を DK に書き込んではいけません。probe は実 peripheral を動かす試験ではなく、通常 backend の build と実機検査を置き換えません。SDK API や予約を追加する場合は、この probe も同じ変更で更新します。
 

@@ -3,6 +3,8 @@
 #include <nrf_error.h>
 #include <nrf_sdm.h>
 #include <nrf_soc.h>
+#include <psa/crypto.h>
+#include <zephyr/sys/util.h>
 #include "backend.h"
 #if defined(CONFIG_RBOS_STORAGE)
 #include "storage.h"
@@ -36,6 +38,16 @@ static enum rbos_status temperature_read(void *context, int32_t *quarter_celsius
   return RBOS_OK;
 }
 
+BUILD_ASSERT(IS_ENABLED(CONFIG_PSA_CRYPTO_SYS_INIT) &&
+             IS_ENABLED(CONFIG_PSA_ACCEL_GENERATE_RANDOM) &&
+             IS_ENABLED(CONFIG_PSA_USE_CRACEN_CTR_DRBG_DRIVER));
+
+static enum rbos_status rng_bytes(void *context, uint8_t *data, uint16_t size)
+{
+  (void)context;
+  return psa_generate_random(data, size) == PSA_SUCCESS ? RBOS_OK : RBOS_IO_ERROR;
+}
+
 const struct rbos_backend *rbos_nrf_backend(void)
 {
   static const struct rbos_backend backend = {
@@ -49,6 +61,7 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .pwm_set = rbos_nrf_pwm_set, .pwm_service = rbos_nrf_pwm_service,
 #endif
     .temperature_read = temperature_read,
+    .rng_bytes = rng_bytes,
 #if defined(CONFIG_RBOS_STORAGE)
     .storage_status = rbos_nrf_storage_status, .storage_read = rbos_nrf_storage_read,
     .storage_write = rbos_nrf_storage_write,

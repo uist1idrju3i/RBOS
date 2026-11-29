@@ -26,4 +26,6 @@ west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
 grep -q 'preflight_gpiote20' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]rbos_uart_irq$' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]bm_zms_mount$' "$build/firmware/zephyr/zephyr.map"
+grep -q '[[:space:]]psa_generate_random$' "$build/firmware/zephyr/zephyr.map"
+grep -q '[[:space:]]cracen_get_random$' "$build/firmware/zephyr/zephyr.map"
 echo 'BM preflight: PASS (SDK API, generated DT, resource/IRQ guards, compile/link only; not hardware acceptance)'

@@ -446,7 +446,21 @@ void rbos_wasm_storage_control(int action)
   storage_state = action == 2 ? RBOS_IO_ERROR : RBOS_OK;
 }
 
+static bool rng_failed;
+
+void rbos_wasm_rng_fail(bool fail) { rng_failed = fail; }
+
+static enum rbos_status rng_bytes(void *context, uint8_t *data, uint16_t size)
+{
+  (void)context;
+  ++backend_calls;
+  if (rng_failed) return RBOS_IO_ERROR;
+  for (uint16_t i = 0; i < size; ++i) data[i] = i;
+  return RBOS_OK;
+}
+
 static struct rbos_backend backend = {
+  .rng_bytes = rng_bytes,
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
   .button_watch = button_watch, .button_unwatch = button_unwatch,
