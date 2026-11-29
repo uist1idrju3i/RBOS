@@ -11,6 +11,7 @@ static const mrbc_tcb *owner_task;
 static uint32_t pin, duty_ratio;
 static uint16_t period_us;
 static bool closing;
+static mrbc_func_t task_run;
 
 void rbos_pwm_service(void)
 {
@@ -21,6 +22,12 @@ void rbos_pwm_service(void)
     mrbc_decref_empty(&owner);
     owner_task = NULL;
   }
+}
+
+static void run_task(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  rbos_pwm_service();
+  task_run(vm, v, argc);
 }
 
 static bool number(mrbc_vm *vm, const mrbc_value *value, double *result)
@@ -192,6 +199,13 @@ static void close_pwm(mrbc_vm *vm, mrbc_value v[], int argc)
 void rbos_pwm_define(const struct rbos_backend *backend)
 {
   device = backend;
+  mrbc_class *task = mrbc_get_class_by_name("Task");
+  mrbc_method run;
+  if (task && mrbc_find_method(&run, task, mrbc_str_to_symid("run")) &&
+      run.c_func && run.func != run_task) {
+    task_run = run.func;
+    mrbc_define_method(NULL, task, mrbc_symid_to_str(run.sym_id), run_task);
+  }
   pwm_class = mrbc_define_class(NULL, "PWM", NULL);
   mrbc_define_method(NULL, pwm_class, "new", pwm_new);
   mrbc_define_method(NULL, pwm_class, "frequency", frequency);

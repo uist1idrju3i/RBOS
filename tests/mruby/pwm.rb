@@ -66,6 +66,21 @@ $pwm_worker_ready = true
 end
 raise 'PWM worker did not run' unless $old_pwm
 pwm_error(RuntimeError) { $old_pwm.duty(50) }
+worker = Task.get('pwm_worker')
+worker.terminate
+worker.rewind
+worker.run
+100.times do
+  break if $pwm_worker_restarted
+  sleep_ms(1)
+end
+raise 'PWM ownership survived task restart' unless $pwm_worker_restarted
+pwm_error(RuntimeError) { $old_pwm.duty(25) }
+$pwm_worker_done = true
+100.times do
+  break if worker.status == 'DORMANT'
+  sleep_ms(1)
+end
 pwm = PWM.new(:led3, frequency: 1000)
 $old_pwm.close
 raise 'stale PWM handle changed replacement' unless NativeFixture.pwm_period == 1000
