@@ -75,7 +75,7 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --baseline "<baseline-parent>" --expect-storage debug
 ```
 
 `--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
