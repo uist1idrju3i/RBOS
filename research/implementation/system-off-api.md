@@ -1,8 +1,8 @@
-# Button 0 で復帰する System OFF
+# Button 1 で復帰する System OFF
 
 [調査索引](../README.md) / [実装・検証状況](status.md)
 
-`Power.system_off(wake: :button0)` は MPIG にない RBOS 拡張です。DK の Button 0（SW0、P1.13）だけを受け付けます。wake を省略した場合、別の Symbol、余分な位置引数・キーワードは `ArgumentError`、nil や String など Symbol でない wake は `TypeError` です。
+`Power.system_off(wake: :button1)` は MPIG にない RBOS 拡張です。DK の Button 1（SW1、P1.09）だけを受け付けます。wake を省略した場合、別の Symbol、余分な位置引数・キーワードは `ArgumentError`、nil や String など Symbol でない wake は `TypeError` です。
 
 System OFF に入ると BLE を含めてアプリが停止し、復帰にはボタン操作などが必要です。誤操作でリモート管理できなくなるため、`firmware/system-off.conf` を加えたビルドでだけ有効にします。既定ビルドで有効な引数を渡すと `NotImplementedError` になります。CI の debug と BM preflight は有効にします。新しい Ruby bytecode はありません。
 
@@ -14,7 +14,7 @@ System OFF に入ると BLE を含めてアプリが停止し、復帰にはボ�
 
 - BLE 接続中、接続と advertising 停止が競合した場合、または DFU への reset が保留中。固定構成では MCUmgr の BLE 処理も Ruby と同じ foreground で走ります。
 - 製品 storage の初期化、書き込み、削除、または下位 storage の処理中。retention fixture を含むビルドでは常に拒否します。
-- ADC の要求を保持中、PWM が DMA を使用中または停止中、アプリ UART を開いている場合、Button 0 を通常の `Button` で監視中、または Button 0 を押している場合。
+- ADC の要求を保持中、PWM が DMA を使用中または停止中、アプリ UART を開いている場合、Button 1 を通常の `Button` で監視中、または Button 1 を押している場合。
 
 WDT30 は入口でも動作させます。nRF54L15 は System OFF に入ると WDT を停止・無効化します。WDT を復帰源にせず、復帰後は通常起動時に WDT を開始します。
 
@@ -22,7 +22,9 @@ WDT30 は入口でも動作させます。nRF54L15 は System OFF に入ると W
 
 NCS v3.3.0 / BM v2.0.1 の S115 に `sd_power_system_off` はありません。advertising を停止してから `nrf_sdh_disable_request()` で SoftDevice を無効化します。HFXO が動作中なら XOSTOP を発行し、停止を確認します。停止手順を開始した後に SoftDevice または HFXO の停止を確認できなければ、動作途中の状態で Ruby に戻さず cold reset します。
 
-GRTC のアプリ側タイマーを止め、DK の Button 0 を pull-up 入力として使います。GPIO の latch を消してから active-low の `SENSE_LOW` を設定します。通常の Button が使う GPIOTE の両エッジ検出は使いません。固定 Zephyr の `sys_poweroff()` は reset reason をクリアして `NRF_REGULATORS.SYSTEMOFF` を設定します。
+GRTC のアプリ側タイマーを止め、DK の Button 1 を pull-up 入力として使います。GPIO の latch を消してから active-low の `SENSE_LOW` を設定します。通常の Button が使う GPIOTE の両エッジ検出は使いません。固定 Zephyr の `sys_poweroff()` は reset reason をクリアして `NRF_REGULATORS.SYSTEMOFF` を設定します。
+
+Button 0（P1.13）は、MCUboot が [DFU モードに入るとき](../dfu/single-bank-dfu.md)に使うため、復帰には使いません。Button 1 は、通常の `Button` が監視していないときだけ復帰に使えます。
 
 成功時に実機の API は戻りません。電源停止直前にボタンを押した場合は、すぐに復帰することがあります。復帰は reset です。Ruby の継続実行や RAM の保持は提供しません。起動時は既存の書式で reset reason を記録し、OFF ビットがあれば別の行に `System OFF wake` を出します。その後、reset reason をクリアします。GPIO 以外のハードウェア復帰源（例: pin reset、デバッガー）の存在は変わりません。
 

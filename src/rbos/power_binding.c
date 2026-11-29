@@ -19,8 +19,8 @@ static void system_off(mrbc_vm *vm, mrbc_value v[], int argc)
     valid = false;
   }
   if (valid) valid = rbos_require_type(vm, &wake, MRBC_TT_SYMBOL);
-  if (valid && wake.sym_id != mrbc_str_to_symid("button0")) {
-    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "Only :button0 supports System OFF wake");
+  if (valid && wake.sym_id != mrbc_str_to_symid("button1")) {
+    mrbc_raise(vm, MRBC_CLASS(ArgumentError), "Only :button1 supports System OFF wake");
     valid = false;
   }
   MRBC_KW_DELETE(wake);
