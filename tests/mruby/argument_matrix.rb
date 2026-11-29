@@ -174,6 +174,29 @@ def check_optional_peripheral_arguments
   host_argument_case("native-arg-374", ArgumentError, true) { NFC.stop("tag") }
   host_argument_case("native-arg-375", ArgumentError, true) { NFC.stop(extra: nil) }
   host_argument_case("native-arg-376", TypeError, true) { NFC.new() }
+  host_argument_case("ble-arg-1", ArgumentError, true) { BLE.advertise() }
+  host_argument_case("ble-arg-2", ArgumentError, true) { BLE.advertise("rbos") }
+  host_argument_case("ble-arg-3", TypeError, true) { BLE.advertise(name: nil) }
+  host_argument_case("ble-arg-4", TypeError, true) { BLE.advertise(name: []) }
+  host_argument_case("ble-arg-5", RangeError, true) { BLE.advertise(name: "") }
+  host_argument_case("ble-arg-6", RangeError, true) { BLE.advertise(name: "a" * 27) }
+  host_argument_case("ble-arg-7", ArgumentError, true) { BLE.advertise(name: "RBOS", extra: nil) }
+  host_argument_case("ble-arg-10", TypeError, true) { BLE.value=(nil) }
+  host_argument_case("ble-arg-11", TypeError, true) { BLE.value=([]) }
+  host_argument_case("ble-arg-12", RangeError, true) { BLE.value=("x" * 21) }
+  host_argument_case("ble-arg-14", ArgumentError, true) { BLE.notify(nil) }
+  host_argument_case("ble-arg-15", ArgumentError, true) { BLE.notify([]) }
+  host_argument_case("ble-arg-16", ArgumentError, true) { BLE.notify(extra: nil) }
+  host_argument_case("ble-arg-17", ArgumentError, true) { BLE.connected?(nil) }
+  host_argument_case("ble-arg-18", ArgumentError, true) { BLE.connected?([]) }
+  host_argument_case("ble-arg-19", ArgumentError, true) { BLE.connected?(extra: nil) }
+  host_argument_case("ble-arg-20", ArgumentError, true) { BLE.subscribed?(nil) }
+  host_argument_case("ble-arg-21", ArgumentError, true) { BLE.subscribed?([]) }
+  host_argument_case("ble-arg-22", ArgumentError, true) { BLE.subscribed?(extra: nil) }
+  host_argument_case("ble-arg-23", ArgumentError, true) { BLE.close(nil) }
+  host_argument_case("ble-arg-24", ArgumentError, true) { BLE.close([]) }
+  host_argument_case("ble-arg-25", ArgumentError, true) { BLE.close(extra: nil) }
+  host_argument_case("ble-arg-26", TypeError, true) { BLE.new() }
 end
 check_optional_peripheral_arguments
 

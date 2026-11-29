@@ -11,6 +11,10 @@ config RBOS_BLE_NAME_PREFIX
 	  Names must fit legacy advertising with the three-byte Flags field.
 	  Empty or overlong prefixes are rejected during BLE initialization.
 
+config RBOS_BLE
+	bool "Ruby advertising and read/notify GATT service"
+	depends on SOFTDEVICE_S115 && NRF_SDH_BLE_VS_UUID_COUNT >= 3
+
 config RBOS_WDT
 	bool "Foreground progress watchdog"
 	default y

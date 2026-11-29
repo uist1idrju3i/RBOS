@@ -1,0 +1,8 @@
+class BLE
+  def self.advertise: (name: String, ?manufacturer_data: String?) -> nil
+  def self.value=: (String) -> String
+  def self.notify: () -> bool
+  def self.connected?: () -> bool
+  def self.subscribed?: () -> bool
+  def self.close: () -> nil
+end

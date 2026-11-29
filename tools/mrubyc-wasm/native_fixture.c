@@ -414,6 +414,26 @@ static void nfc_fail(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_NIL_RETURN();
 }
 
+static void ble_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t flags;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 31, &flags)) return;
+  rbos_wasm_ble_control(flags);
+  SET_NIL_RETURN();
+}
+
+static void ble_data(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t field;
+  if (!rbos_require_argc(vm, argc, 1, 1) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, 3, &field)) return;
+  uint8_t size;
+  const uint8_t *data = rbos_wasm_ble_data(field, &size);
+  mrbc_value result = mrbc_string_new(vm, data, size);
+  if (mrbc_type(result) == MRBC_TT_STRING) SET_RETURN(result);
+}
+
 void rbos_wasm_native_fixture_define(void)
 {
   mrbc_class *cls = mrbc_define_class(NULL, "NativeFixture", NULL);
@@ -432,6 +452,8 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "power_requests", power_requests);
   mrbc_define_method(NULL, cls, "nfc_payload", nfc_payload);
   mrbc_define_method(NULL, cls, "nfc_fail", nfc_fail);
+  mrbc_define_method(NULL, cls, "ble_control", ble_control);
+  mrbc_define_method(NULL, cls, "ble_data", ble_data);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);

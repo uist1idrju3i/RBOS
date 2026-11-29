@@ -6,6 +6,7 @@
   },
   "internal_methods": {
     "NFC.new": "インスタンス作成を拒否する。",
+    "BLE.new": "単一のサービスのためインスタンス作成を拒否する。",
     "Power.new": "インスタンス作成を拒否する。",
     "Clock.new": "インスタンス作成を拒否する。",
     "RNG.new": "インスタンス作成を拒否する。",
@@ -20,6 +21,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "BLE": {
+      "keywords": "advertise は必須の name: と任意の manufacturer_data:。",
+      "effects": "既存の広告の名前と manufacturer data を更新し、単一の GATT 値を公開する。",
+      "waiting": "すべて非待機。notify は送信完了ではなくキューへの受理を返す。",
+      "busy": "別 task の変更は RuntimeError。通知不可なら notify は false。無効構成では NotImplementedError。",
+      "cancellation": "送信キューへの受理後は取り消せない。",
+      "cleanup": "所有 task の終了または close で広告を既定に戻し、値を空にする。失敗時は所有権を維持する。",
+      "reuse": "close 後は別 task が所有できる。",
+      "abnormal": ["ble-close-failure"],
+      "lifetime": ["ble-termination"],
+      "hardware": ["SMP と DFU の共存、接続と CCCD、通知の送信完了とキュー満杯"]
+    },
     "NFC": {
       "keywords": "start は uri、または text と lang。stop はなし。",
       "effects": "DK を読取り専用 Type 2 タグにする。NDEF は1レコード、988 byte まで。",
@@ -187,6 +200,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "BLE",
+      "methods": ["BLE.advertise", "BLE.value=", "BLE.notify", "BLE.connected?", "BLE.subscribed?", "BLE.close"],
+      "arguments": "advertise は keyword。value= は String を1つ。他は引数なし。",
+      "returns": "advertise と close は nil、value= は入力 String、notify と状態照会は bool。",
+      "suites": ["ble", "argument_matrix"]
+    },
     {
       "class": "NFC",
       "methods": ["NFC.start", "NFC.stop"],
@@ -504,6 +524,8 @@
   ],
   "cases": [
     {"id":"nfc-failure","scope":"host_wasm","file":"tests/mruby/nfc.rb","marker":"NFC failed stop released payload"},
+    {"id":"ble-close-failure","scope":"host_wasm","file":"tests/mruby/ble.rb","marker":"BLE failed close changed advertising"},
+    {"id":"ble-termination","scope":"host_wasm","file":"tests/mruby/ble.rb","marker":"BLE task termination leaked state"},
     {"id":"nfc-termination","scope":"host_wasm","file":"tests/mruby/nfc.rb","marker":"NFC task termination leaked payload"},
     {"id":"gpio-irq-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-357"},
     {"id":"gpio-irq-close","scope":"host_wasm","file":"tests/mruby/gpio_irq.rb","marker":"GPIO IRQ accepted stale edge"},
@@ -706,6 +728,12 @@
       "name": "clock",
       "bytecode": ["clock"],
       "required_pass": ["PASS: Clock millisecond floor and wide microsecond precision"]
+    },
+    {
+      "name": "ble",
+      "bytecode": ["ble", "ble_worker"],
+      "required_pass": ["PASS: BLE advertising, value and notification contract",
+                        "PASS: BLE ownership and task termination"]
     },
     {
       "name": "nfc",

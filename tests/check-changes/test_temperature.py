@@ -163,6 +163,8 @@ void rbos_uart_define(const struct rbos_backend *backend) {}
 void rbos_uart_service(void) {}
 void rbos_nfc_service(void) {}
 void rbos_nfc_define(const struct rbos_backend *backend) { (void)backend; }
+void rbos_ble_service(void) {}
+void rbos_ble_define(const struct rbos_backend *backend) { (void)backend; }
 void rbos_storage_define(const struct rbos_backend *backend) {}
 void rbos_rng_define(const struct rbos_backend *backend) {}
 void rbos_clock_define(const struct rbos_backend *backend) {}

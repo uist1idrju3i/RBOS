@@ -7,6 +7,9 @@
 #include <zephyr/sys/util.h>
 #include "backend.h"
 #include "clock.h"
+#if defined(CONFIG_RBOS_BLE)
+#include "ble_peripheral.h"
+#endif
 #if defined(CONFIG_RBOS_NFC)
 #include "nfc.h"
 #endif
@@ -71,6 +74,11 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .temperature_read = temperature_read,
     .rng_bytes = rng_bytes,
     .monotonic_us = rbos_nrf_monotonic_us,
+#if defined(CONFIG_RBOS_BLE)
+    .ble_advertise = rbos_nrf_ble_advertise, .ble_close = rbos_nrf_ble_close,
+    .ble_set_value = rbos_nrf_ble_set_value, .ble_notify = rbos_nrf_ble_notify,
+    .ble_connected = rbos_nrf_ble_connected, .ble_subscribed = rbos_nrf_ble_subscribed,
+#endif
 #if defined(CONFIG_RBOS_NFC)
     .nfc_start = rbos_nrf_nfc_start, .nfc_stop = rbos_nrf_nfc_stop,
 #endif

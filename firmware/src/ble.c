@@ -6,16 +6,86 @@
 #include <bm/softdevice_handler/nrf_sdh.h>
 #include <bm/softdevice_handler/nrf_sdh_ble.h>
 #include <zephyr/logging/log.h>
-#include "runtime.h"
+#include "ble_runtime.h"
 #include "rbos/ble_name.h"
 #include "mcumgr_reset.h"
+#if defined(CONFIG_RBOS_BLE)
+#include "ble_peripheral.h"
+#endif
 
 LOG_MODULE_REGISTER(rbos_ble, CONFIG_RBOS_LOG_LEVEL);
 BLE_ADV_DEF(advertising);
+#if defined(CONFIG_RBOS_BLE)
+static char default_name[RBOS_BLE_NAME_CAPACITY];
+#endif
+
+static struct ble_adv_data smp_scan_response(ble_uuid_t *uuid)
+{
+	*uuid = (ble_uuid_t) {
+		.uuid = BLE_MCUMGR_SERVICE_UUID_SUB,
+		.type = ble_mcumgr_service_uuid_type(),
+	};
+	return (struct ble_adv_data) {
+#if defined(CONFIG_RBOS_BLE)
+		.uuid_lists.more_available = { .uuid = uuid, .len = 1 },
+#else
+		.uuid_lists.complete = { .uuid = uuid, .len = 1 },
+#endif
+	};
+}
+
+static uint32_t set_device_name(const uint8_t *name, uint16_t size)
+{
+	ble_gap_conn_sec_mode_t security;
+	BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&security);
+	return sd_ble_gap_device_name_set(&security, name, size);
+}
+
+#if defined(CONFIG_RBOS_BLE)
+enum rbos_status rbos_nrf_ble_advertise(const uint8_t *name, uint8_t size,
+				      const uint8_t *manufacturer, uint8_t manufacturer_size)
+{
+	uint8_t previous[RBOS_BLE_NAME_MAX];
+	uint16_t previous_size = sizeof(previous);
+	if (sd_ble_gap_device_name_get(previous, &previous_size) ||
+	    set_device_name(name, size)) return RBOS_IO_ERROR;
+
+	struct ble_adv_data_manufacturer data = {0};
+	if (manufacturer_size) {
+		data.company_identifier = manufacturer[0] | ((uint16_t)manufacturer[1] << 8);
+		data.data = (uint8_t *)manufacturer + 2;
+		data.len = manufacturer_size - 2;
+	}
+	const struct ble_adv_data adv = {
+		.name_type = BLE_ADV_DATA_FULL_NAME,
+		.flags = BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE,
+		.manufacturer_data = manufacturer_size ? &data : NULL,
+	};
+	ble_uuid_t uuid;
+	const struct ble_adv_data scan = smp_scan_response(&uuid);
+	ble_gap_adv_data_t previous_adv = advertising.adv_data;
+	if (!ble_adv_data_update(&advertising, &adv, &scan)) return RBOS_OK;
+
+	advertising.adv_data = previous_adv;
+	if (set_device_name(previous, previous_size)) LOG_ERR("Unable to restore BLE device name");
+	return RBOS_IO_ERROR;
+}
+
+enum rbos_status rbos_nrf_ble_close(void)
+{
+	const uint8_t empty = 0;
+	enum rbos_status status = rbos_nrf_ble_set_value(&empty, 0);
+	if (status != RBOS_OK) return status;
+	return rbos_nrf_ble_advertise((const uint8_t *)default_name, strlen(default_name), NULL, 0);
+}
+#endif
 
 static void on_ble_event(const ble_evt_t *evt, void *context)
 {
 	ARG_UNUSED(context);
+#if defined(CONFIG_RBOS_BLE)
+	if (!rbos_nrf_ble_event(evt)) return;
+#endif
 	uint32_t result = NRF_SUCCESS;
 	switch (evt->header.evt_id) {
 	case BLE_GAP_EVT_CONNECTED:
@@ -88,24 +158,34 @@ int rbos_ble_init(void)
 {
 	int err = nrf_sdh_enable_request();
 	if (err) return err;
+#if defined(CONFIG_RBOS_BLE)
+	uint32_t cfg_result = rbos_nrf_ble_configure();
+	if (cfg_result) {
+		LOG_ERR("BLE notification queue configuration failed: %#x", cfg_result);
+		return -EIO;
+	}
+#endif
 	err = nrf_sdh_ble_enable(CONFIG_NRF_SDH_BLE_CONN_TAG);
 	if (err) return err;
-	ble_gap_conn_sec_mode_t security;
-	BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&security);
 	uint8_t device_id[8];
 	char name[RBOS_BLE_NAME_CAPACITY];
 	rbos_ble_device_id_bytes(nrf_ficr_deviceid_get(NRF_FICR, 0),
 	                         nrf_ficr_deviceid_get(NRF_FICR, 1), device_id);
 	err = rbos_ble_name_generate(name, sizeof(name), CONFIG_RBOS_BLE_NAME_PREFIX, device_id);
 	if (err) return err;
-	uint32_t result = sd_ble_gap_device_name_set(&security, name, strlen(name));
+	uint32_t result = set_device_name((const uint8_t *)name, strlen(name));
 	if (result) return -EIO;
 	err = rbos_mcumgr_init();
 	if (err) return err;
-	ble_uuid_t uuid = {
-		.uuid = BLE_MCUMGR_SERVICE_UUID_SUB,
-		.type = ble_mcumgr_service_uuid_type(),
-	};
+#if defined(CONFIG_RBOS_BLE)
+	strcpy(default_name, name);
+	result = rbos_nrf_ble_add();
+	if (result) {
+		LOG_ERR("Ruby GATT service registration failed: %#x", result);
+		return -EIO;
+	}
+#endif
+	ble_uuid_t uuid;
 	struct ble_adv_config config = {
 		.conn_cfg_tag = CONFIG_NRF_SDH_BLE_CONN_TAG,
 		.evt_handler = on_adv_event,
@@ -113,7 +193,7 @@ int rbos_ble_init(void)
 			.name_type = BLE_ADV_DATA_FULL_NAME,
 			.flags = BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE,
 		},
-		.sr_data.uuid_lists.complete = { .uuid = &uuid, .len = 1 },
+		.sr_data = smp_scan_response(&uuid),
 	};
 	result = ble_adv_init(&advertising, &config);
 	if (result) return -EIO;

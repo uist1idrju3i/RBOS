@@ -9,6 +9,7 @@
 #include "rbos/clock.h"
 #include "rbos/power.h"
 #include "rbos/nfc.h"
+#include "rbos/ble.h"
 
 static const struct rbos_backend *device;
 static mrbc_func_t task_run;
@@ -18,6 +19,7 @@ static void run_task(mrbc_vm *vm, mrbc_value v[], int argc)
   rbos_pwm_service();
   rbos_uart_service();
   rbos_nfc_service();
+  rbos_ble_service();
   task_run(vm, v, argc);
 }
 
@@ -60,6 +62,7 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_clock_define(backend);
   rbos_power_define(backend);
   rbos_nfc_define(backend);
+  rbos_ble_define(backend);
   mrbc_class *task = mrbc_get_class_by_name("Task");
   mrbc_method run;
   if (task && mrbc_find_method(&run, task, mrbc_str_to_symid("run")) &&

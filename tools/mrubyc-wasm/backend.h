@@ -11,6 +11,8 @@ void rbos_wasm_system_off_busy(bool busy);
 unsigned int rbos_wasm_system_off_requests(void);
 const uint8_t *rbos_wasm_nfc_ndef(uint16_t *size);
 void rbos_wasm_nfc_fail(bool failure);
+void rbos_wasm_ble_control(unsigned flags);
+const uint8_t *rbos_wasm_ble_data(unsigned field, uint8_t *size);
 uint32_t rbos_wasm_uart_baud(void);
 void rbos_wasm_uart_clock(int32_t ms);
 
