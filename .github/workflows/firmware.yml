@@ -159,7 +159,11 @@ jobs:
         run: rm -f "$RUNNER_TEMP/keys/rbos-test-release.pem"
 
       - name: source・固定 SDK・image・map・IRQ・build log・鍵不在を照合する
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" --profile "$VARIANT" --revision "$GITHUB_SHA"
+        run: |
+          args=()
+          if [[ "$VARIANT" == debug ]]; then args+=(--expect-storage debug); fi
+          python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence-$VARIANT" \
+            --profile "$VARIANT" --revision "$GITHUB_SHA" "${args[@]}"
 
       - name: 構成の証拠を保存する
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -192,7 +196,7 @@ jobs:
           pattern: firmware-evidence-*-${{ github.sha }}
           path: ${{ runner.temp }}/evidence
       - name: 四構成の欠落を拒否し、同じ source・SDK・image 版を再照合する
-        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" | tee "$RUNNER_TEMP/firmware-verification.json"
+        run: python3 tools/bm-build/verify-evidence.py "$RUNNER_TEMP/evidence" --revision "$GITHUB_SHA" --expect-storage debug | tee "$RUNNER_TEMP/firmware-verification.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware-verification-${{ github.sha }}
