@@ -40,6 +40,10 @@ config RBOS_GPIO
 	bool "RBOS board GPIO and Button API"
 	default y
 
+config RBOS_UART
+	bool "Reserve UARTE30 and P0.00/P0.01 for the application UART"
+	depends on NRFX_UARTE
+
 config RBOS_PERIPHERAL_EXERCISE
 	bool "Run the P2 LED/Button diagnostic task after selftests"
 	default y

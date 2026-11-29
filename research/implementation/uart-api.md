@@ -6,6 +6,8 @@ RBOS は nRF54L15 DK の UARTE30 を、P0 ヘッダーの **P0.00（TX）と P0.
 
 UARTE30 は SoC の P0 にしか接続できません。P0 ヘッダーの残りは VCOM0 の RTS/CTS（P0.02/P0.03）と Button 3（P0.04）です。VCOM や既存用途と結線を共有しない pin 対はありません。
 
+UART backend は既定で無効です。有効にするには、BM の build に `-DEXTRA_CONF_FILE=<RBOS のパス>/firmware/uart.conf` を渡します。有効時だけ UARTE30 と P0.00/P0.01 を予約します。無効時は GPIO allow-list に登録したピンを従来どおり使えます。`UART.new` は `NotImplementedError` を送出します。
+
 ## API
 
 | 呼び出し | 動作 |

@@ -4,7 +4,7 @@
 #include <nrf_sdm.h>
 #include <nrf_soc.h>
 #include "backend.h"
-#if defined(CONFIG_NRFX_UARTE)
+#if defined(CONFIG_RBOS_UART)
 #include "uart.h"
 #endif
 #if defined(CONFIG_RBOS_GPIO)
@@ -46,7 +46,7 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .pwm_set = rbos_nrf_pwm_set, .pwm_service = rbos_nrf_pwm_service,
 #endif
     .temperature_read = temperature_read,
-#if defined(CONFIG_NRFX_UARTE)
+#if defined(CONFIG_RBOS_UART)
     .uart_open = rbos_nrf_uart_open, .uart_rx_available = rbos_nrf_uart_rx_available,
     .uart_rx_take = rbos_nrf_uart_rx_take, .uart_tx = rbos_nrf_uart_tx,
     .uart_tx_status = rbos_nrf_uart_tx_status, .uart_tx_cancel = rbos_nrf_uart_tx_cancel,
