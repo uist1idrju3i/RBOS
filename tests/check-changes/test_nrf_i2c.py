@@ -1,0 +1,108 @@
+import shutil
+import unittest
+
+import test_temperature
+
+
+HEADERS = {
+    "board-config.h": "",
+    "hal/nrf_gpio.h": "",
+    "hal/nrf_pwm.h": "",
+    "zephyr/devicetree.h": """
+#define DT_NODELABEL(node) node
+#define DT_NODE_HAS_STATUS_OKAY(node) 1
+#define DT_FOREACH_CHILD_STATUS_OKAY(node, fn)
+#define DT_PROP(node, prop) 1
+""",
+    "zephyr/sys/util.h": "#define BUILD_ASSERT(...)\n",
+    "zephyr/irq.h": """
+#define ISR_DIRECT_DECLARE(name) int name(void)
+typedef int IRQn_Type;
+unsigned int irq_lock(void);
+void irq_unlock(unsigned int key);
+void NVIC_ClearPendingIRQ(IRQn_Type irq);
+""",
+    "bm/bm_irq.h": "#define BM_IRQ_DIRECT_CONNECT(...)\n",
+    "nrfx_twim.h": """
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#define __aligned(n) __attribute__((aligned(n)))
+#define NRF_TWIM21 0
+#define NRFX_IRQ_NUMBER_GET(reg) 199
+#define NRF_TWIM_FREQ_400K 400000
+#define NRFX_TWIM_INSTANCE(reg) {reg}
+#define NRFX_TWIM_DEFAULT_CONFIG(scl, sda) {0, 0}
+#define NRFX_TWIM_XFER_DESC_TXRX(addr, tx, nt, rx, nr) {rx}
+#define NRFX_TWIM_XFER_DESC_TX(addr, tx, nt) {0}
+#define NRFX_TWIM_XFER_DESC_RX(addr, rx, nr) {rx}
+enum { NRFX_TWIM_EVT_ADDRESS_NACK, NRFX_TWIM_EVT_DONE, NRFX_TWIM_EVT_DATA_NACK };
+typedef struct { int p_twim; } nrfx_twim_t;
+typedef struct { unsigned frequency, interrupt_priority; } nrfx_twim_config_t;
+typedef struct { uint8_t *rx; } nrfx_twim_xfer_desc_t;
+typedef struct { int type; } nrfx_twim_event_t;
+typedef void (*twim_handler)(const nrfx_twim_event_t *, void *);
+int nrfx_twim_init(nrfx_twim_t *, nrfx_twim_config_t *, twim_handler, void *);
+void nrfx_twim_enable(nrfx_twim_t *);
+void nrfx_twim_uninit(nrfx_twim_t *);
+int nrfx_twim_xfer(nrfx_twim_t *, nrfx_twim_xfer_desc_t *, int);
+void nrfx_twim_irq_handler(nrfx_twim_t *);
+bool nrf_gpio_pin_present_check(unsigned int);
+uint16_t nrf_twim_rxd_amount_get(int);
+uint16_t nrf_twim_txd_amount_get(int);
+""",
+}
+
+HARNESS = """
+#include <assert.h>
+#include "nrfx_twim.h"
+#include "i2c.h"
+static twim_handler on_complete;
+static uint8_t *dma_rx;
+static uint16_t rx_amount;
+unsigned int irq_lock(void) { return 0; }
+void irq_unlock(unsigned int key) {}
+void NVIC_ClearPendingIRQ(int irq) {}
+int nrfx_twim_init(nrfx_twim_t *dev, nrfx_twim_config_t *cfg, twim_handler fn, void *ctx)
+{ on_complete = fn; return 0; }
+void nrfx_twim_enable(nrfx_twim_t *dev) {}
+void nrfx_twim_uninit(nrfx_twim_t *dev) {}
+int nrfx_twim_xfer(nrfx_twim_t *dev, nrfx_twim_xfer_desc_t *desc, int flags)
+{ dma_rx = desc->rx; return 0; }
+void nrfx_twim_irq_handler(nrfx_twim_t *dev) {}
+bool nrf_gpio_pin_present_check(unsigned int pin) { return true; }
+uint16_t nrf_twim_rxd_amount_get(int reg) { return rx_amount; }
+uint16_t nrf_twim_txd_amount_get(int reg) { return 2; }
+"""
+
+
+@unittest.skipUnless(shutil.which("cc"), "Host C compiler required")
+class NrfI2cTests(unittest.TestCase):
+    def run_driver(self, scenario, sources=(), headers=None, defines=()):
+        test_temperature.TemperatureTests.compile_and_run(
+            self, HEADERS | (headers or {}), HARNESS + scenario,
+            ["src/platform/nrf/i2c.c", *sources],
+            ["-I" + str(test_temperature.ROOT / "src/platform/nrf"), *defines])
+
+    def test_tx_data_nack_does_not_copy_previous_rx(self):
+        self.run_driver("""
+int main(void) {
+  uint8_t tx[] = {1, 2}, rx = 0;
+  uint16_t count;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, tx, 2, 1) == RBOS_OK);
+  *dma_rx = 0xab;
+  rx_amount = 1;
+  on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DONE}, 0);
+  assert(rbos_nrf_i2c_poll(&rx, &count) == RBOS_OK && count == 1 && rx == 0xab);
+
+  assert(rbos_nrf_i2c_start(0x50, tx, 2, 1) == RBOS_OK);
+  rx = 0;
+  on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DATA_NACK}, 0);
+  assert(rbos_nrf_i2c_poll(&rx, &count) == RBOS_OK && count == 0 && rx == 0);
+
+  assert(rbos_nrf_i2c_start(0x50, tx, 2, 0) == RBOS_OK);
+  on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DATA_NACK}, 0);
+  assert(rbos_nrf_i2c_poll(0, &count) == RBOS_OK && count == 1);
+}
+""")

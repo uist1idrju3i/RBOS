@@ -52,11 +52,14 @@ static void complete(nrfx_twim_event_t const *event, void *context)
     transferred = 0;
     result = RBOS_OK;
     break;
-  case NRFX_TWIM_EVT_DONE:
   case NRFX_TWIM_EVT_DATA_NACK:
+    transferred = reading ? 0 : nrf_twim_txd_amount_get(instance.p_twim);
+    if (transferred) --transferred;
+    result = RBOS_OK;
+    break;
+  case NRFX_TWIM_EVT_DONE:
     transferred = reading ? nrf_twim_rxd_amount_get(instance.p_twim)
                           : nrf_twim_txd_amount_get(instance.p_twim);
-    if (!reading && event->type == NRFX_TWIM_EVT_DATA_NACK && transferred) --transferred;
     result = RBOS_OK;
     break;
   default:
