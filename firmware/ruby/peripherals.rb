@@ -4,6 +4,7 @@ led.write(1)
 buttons = [:sw0, :sw1, :sw2, :sw3].map { |pin| Button.new(pin) }
 rails = [:dvdd, :avdd, :vdd]
 adcs = rails.map { |rail| ADC.internal(rail) }
+external_adc = ADC.new("P1.12")
 cycles = 0
 puts 'PASS: P2 native setup'
 loop do
@@ -20,6 +21,7 @@ loop do
       adcs.each_with_index do |adc, index|
         puts "adc rail=#{rails[index]} raw=#{adc.read_raw} volts=#{adc.read_voltage}"
       end
+      puts "adc pin=P1.12 raw=#{external_adc.read_raw} volts=#{external_adc.read_voltage}"
     rescue RuntimeError => error
       puts "p2 error=#{error.message}"
     end

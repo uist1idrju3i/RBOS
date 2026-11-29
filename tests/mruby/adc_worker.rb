@@ -10,6 +10,12 @@ rescue RuntimeError => error
   raise 'ADC concurrent wrong error' unless error.message == 'Device busy'
   $adc_busy = true
 end
+begin
+  ADC.new(44).read_raw
+  raise 'External ADC concurrent read was accepted'
+rescue RuntimeError => error
+  raise 'External ADC concurrent wrong error' unless error.message == 'Device busy'
+end
 deadline = NativeFixture.adc_time + 1000
 until $adc_done
   raise 'ADC concurrent completion timeout' if NativeFixture.adc_time >= deadline

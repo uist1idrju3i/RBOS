@@ -22,4 +22,11 @@
 		button2: button2 { pin = <40>; active-low; };
 		button3: button3 { pin = <4>; active-low; };
 	};
+	rbos_adc_pins: rbos-adc-pins {
+		compatible = "rbos,adc-pins";
+		adc_ext0: adc-ext0 {
+			pin = <44>;
+			ain = <5>;
+		};
+	};
 };

@@ -19,7 +19,11 @@ check_adc_error(ArgumentError) { ADC.internal }
 check_adc_error(ArgumentError) { ADC.internal(:vdd, :avdd) }
 check_adc_error(ArgumentError) { ADC.internal(:vdd, bad: 1) }
 check_adc_error(ArgumentError) { ADC.new }
-check_adc_error(NotImplementedError) { ADC.new(45) }
+check_adc_error(RuntimeError) { ADC.new(45) }
+check_adc_error(RuntimeError) { ADC.new("P1.11") }
+check_adc_error(ArgumentError) { ADC.new("P1.12\0") }
+check_adc_error(ArgumentError) { ADC.new(:p1_12) }
+check_adc_error(ArgumentError) { ADC.new(:led1) }
 check_adc_error(TypeError) { RBOSADCRequest.new }
 raise 'ADC invalid input reached backend' unless NativeFixture.adc_calls == before
 
@@ -34,6 +38,23 @@ raise 'ADC invalid input reached backend' unless NativeFixture.adc_calls == befo
 end
 
 adc = ADC.internal(:vdd, **{})
+before = NativeFixture.adc_calls
+external = ADC.new(44, **{})
+external_string = ADC.new("P1.12")
+external_label = ADC.new(:adc_ext0)
+raise 'ADC constructor started a measurement' unless NativeFixture.adc_calls == before
+[external, external_string, external_label].each do |input|
+  NativeFixture.adc_configure(1024, 0, 0, 0)
+  raise 'External ADC input did not read' unless input.read_raw == 1024
+  raise 'External ADC pin mapping' unless NativeFixture.adc_input == 3 && NativeFixture.adc_pin == 44
+end
+[-32768, -1, 0, 1, 4095, 32767].each do |raw|
+  NativeFixture.adc_configure(raw, 0, 0, 0)
+  raise 'External ADC signed raw' unless external.dup.read_raw == raw
+  raise 'External ADC pin mapping' unless NativeFixture.adc_input == 3 && NativeFixture.adc_pin == 44
+  raise 'External ADC signed volts' unless (external_string.read - raw * 3.6 / 4096).abs < 0.0001
+  raise 'External ADC voltage alias' unless external_string.read_voltage == external_string.read
+end
 [-32768, -1, 0, 1, 4095, 32767].each do |raw|
   NativeFixture.adc_configure(raw, 0, 0, 0)
   raise 'ADC signed raw' unless adc.read_raw == raw
@@ -63,6 +84,7 @@ NativeFixture.adc_configure(100, 0, 1000, 30)
 request = adc.__start(false)
 before = NativeFixture.adc_calls
 check_adc_error(RuntimeError) { ADC.internal(:avdd).read_raw }
+check_adc_error(RuntimeError) { external.read_raw }
 check_adc_error(RuntimeError) { adc.__poll(request.dup) }
 raise 'ADC busy started driver' unless NativeFixture.adc_calls == before
 adc.__finish(request)
@@ -80,8 +102,20 @@ request = nil
 
 NativeFixture.adc_configure(500, 0, 1000, 0)
 check_adc_error(RuntimeError) { adc.read_voltage }
+NativeFixture.adc_configure(500, 0, 1000, 50)
+check_adc_error(RuntimeError) { external.read_voltage }
+check_adc_error(RuntimeError) { adc.read_raw }
+deadline = NativeFixture.adc_time + 1000
+while NativeFixture.adc_active
+  raise 'External ADC STOPPED timeout' if NativeFixture.adc_time >= deadline
+  sleep_ms(1)
+  NativeFixture.adc_service
+end
+NativeFixture.adc_configure(500, 1, 0, 0)
+check_adc_error(RuntimeError) { external.read_raw }
 NativeFixture.adc_configure(1024, 0, 0, 0)
 raise 'ADC timeout recovery' unless adc.read_raw == 1024
+raise 'External ADC timeout recovery' unless external.read_raw == 1024
 
 # Warm method/ivar allocations before comparing live reference usage.
 10.times { ADC.internal(:dvdd).read_raw }

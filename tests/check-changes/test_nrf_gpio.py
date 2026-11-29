@@ -26,10 +26,12 @@ class NRFGPIOTests(unittest.TestCase):
 #define STRINGIFY(x) STRINGIFY_(x)
 """,
             "zephyr/devicetree.h": """#define DT_NODELABEL(n) n
+#define DT_CHILD(n,c) c
 #define DT_ALIAS(n) n
 #define DT_PROP_(n,p) DT_##n##_##p
 #define DT_PROP(n,p) DT_PROP_(n,p)
 #define DT_rbos_gpio_pins_port_pin_counts {7,16,11}
+#define DT_adc_ext0_pin 44
 #define DT_led0_pin 73
 #define DT_led1_pin 42
 #define DT_led2_pin 71
@@ -42,7 +44,8 @@ class NRFGPIOTests(unittest.TestCase):
 #define DT_sw1_pin 41
 #define DT_sw2_pin 40
 #define DT_sw3_pin 4
-#define DT_FOREACH_CHILD_STATUS_OKAY(n,F) F(led0) F(led1) F(led2) F(led3) F(button0) F(button1) F(button2) F(button3)
+#define DT_external_pin 44
+#define DT_FOREACH_CHILD_STATUS_OKAY(n,F) F(led0) F(led1) F(led2) F(led3) F(button0) F(button1) F(button2) F(button3) F(external)
 #define DT_FOREACH_NODELABEL_VARGS(n,F,arg) F(n,arg)
 """,
             "hal/nrf_gpio.h": """#include <stdbool.h>
@@ -83,6 +86,7 @@ int main(void) {
   assert(rbos_nrf_pin_validate(0,96)==RBOS_INVALID_PIN);
   assert(rbos_nrf_pin_validate(0,48)==RBOS_INVALID_PIN);
   assert(rbos_nrf_pin_validate(0,1)==RBOS_RESERVED_PIN);
+  assert(rbos_nrf_pin_validate(0,44)==RBOS_RESERVED_PIN);
   assert(rbos_nrf_pin_validate(0,BOARD_CONSOLE_UARTE_PIN_TX)==RBOS_RESERVED_PIN);
   assert(rbos_nrf_pin_validate(0,BOARD_CONSOLE_UARTE_PIN_CTS)==RBOS_RESERVED_PIN);
   level[BOARD_PIN_LED_0]=1;

@@ -175,6 +175,12 @@ static void adc_input(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_adc_input());
 }
 
+static void adc_pin(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  if (!rbos_require_argc(vm, argc, 0, 0)) return;
+  SET_INT_RETURN(rbos_wasm_adc_pin());
+}
+
 static void adc_service(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   if (!rbos_require_argc(vm, argc, 0, 0)) return;
@@ -327,6 +333,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "adc_configure", adc_configure);
   mrbc_define_method(NULL, cls, "adc_calls", adc_calls);
   mrbc_define_method(NULL, cls, "adc_input", adc_input);
+  mrbc_define_method(NULL, cls, "adc_pin", adc_pin);
   mrbc_define_method(NULL, cls, "adc_service", adc_service);
   mrbc_define_method(NULL, cls, "temperature_configure", temperature_configure);
   mrbc_define_method(NULL, cls, "temperature_available=", temperature_available);

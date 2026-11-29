@@ -75,7 +75,7 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
 - [ ] 温度 API を Wasm fake と DK 実機で試し、正常・driver failure・timeout の結果を記録する。
   - 共有 binding と S115 backend、Wasm の正常・引数・失敗・復帰・反復検査を追加しました。SDK はソフトウェア timeout/cancel を提供せず、校正・精度条件と実時間の DK 検証は未完了です。backend とこの項目は空欄のまま残します。
 - [x] DVDD・AVDD・VDD の電源 ADC の公開契約を決める。内部入力の選択方法は RBOS 拡張とし、物理 pin・DT label と区別する。MPIG の `read_voltage` / `read`（Float、V）と `read_raw`（換算前の Integer）を維持し、raw 値の範囲・符号、Float 無効時、busy・timeout・driver failure、待機・所有・解放と RBS を定義する。[承認済みの入口と busy 方針、実装契約](adc-api.md)を参照する。
-- [ ] SAADC backend で三電源の内部入力を実装する。DVDD/AVDD は内部 0.9 V 電源、VDD は主電源として区別する。BM の `&adc` 削除を踏まえ、nrfx_saadc、IRQ 213、EasyDMA buffer、将来の外部 pin ADC との排他を予約表と照合する。reference・gain・分解能・校正・入力切替と換算を確認し、VDD の固定分圧比を他 SoC から流用しない。
+- [ ] SAADC の三電源（DVDD/AVDD は内部 0.9 V、VDD は主電源）と外部 P1.12 の入力切替、校正、換算を実機で確認する。nrfx_saadc、IRQ 213、EasyDMA buffer と内部・外部の排他を予約表と照合する。VDD の固定分圧比は他 SoC から流用しない。
 - [ ] 電源 ADC の完了を IRQ から bounded event で foreground へ渡し、待機中も他 Ruby task と BM の保守処理が進むことを確認する。IRQ で Ruby を呼ばず、C の spin 待機だけで実装しない。
 - [ ] 三電源 ADC を Wasm fake と DK で検査する。fake は入力選択・換算境界・不正入力・busy・timeout・driver failure、DK は VDD と実測電源値の比較・DVDD/AVDD の妥当性・入力切替・反復測定を対象とする。許容誤差を仕様と校正条件から事前に決め、BLE 接続中の tick・stack/pool、map 増分を保存する。[計画と根拠](porting-plan.md#p2-native-class-と値の規約)参照。binding/backend と host/Wasm は実装・検査済みですが、実機試験が未完了のため空欄のままにします。
 - [x] application/shell UARTE30 は未初期化、NFC TIMER24 は NFC 無効、GRTC は既存予約を維持し、各 callback の実行 context を予約表で照合する。実機での競合は上記に残す。

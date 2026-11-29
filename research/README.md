@@ -23,7 +23,7 @@ P2 の [調査判断・検証結果と振り返り](implementation/retrospective
 
 実装済みの RBOS 拡張: [ダイ温度 API の契約・検査・未確認条件](implementation/temperature-api.md)。MPIG 六 class の実装完了や P2 全体の完了を意味しません。
 
-三電源 ADC: [内部入力・協調待機・busy・DMA 寿命と検査の境界](implementation/adc-api.md)。外部 pin ADC は未実装です。
+ADC: [内部三電源と DK の P1.12・協調待機・busy・DMA 寿命と検査の境界](implementation/adc-api.md)。
 
 GPIO/Button: [物理 pin・mode・foreground 配送・寿命と検査の境界](implementation/gpio-button-api.md)。
 

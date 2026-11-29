@@ -19,6 +19,7 @@ void rbos_wasm_adc_configure(int32_t raw, enum rbos_status status, uint32_t dela
                               uint32_t stop_ms);
 unsigned int rbos_wasm_adc_calls(void);
 int rbos_wasm_adc_input(void);
+uint32_t rbos_wasm_adc_pin(void);
 int rbos_wasm_adc_active(void);
 
 #endif

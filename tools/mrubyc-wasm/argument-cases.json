@@ -35,11 +35,11 @@
     },
     "ADC.new": {
       "missing": {"case":"native-arg-17"},
-      "excess": {"reason":"未実装の可変長 constructor。1個以上の positional は NotImplementedError。"},
+      "excess": {"case":"native-arg-203"},
       "nil": {"case":"native-arg-18"},
       "wrong_type": {"case":"native-arg-19"},
-      "lower": {"reason":"数値範囲の引数ではない。enum・boolean・request、または未実装 constructor。"},
-      "upper": {"reason":"数値範囲の引数ではない。enum・boolean・request、または未実装 constructor。"},
+      "lower": {"case":"native-arg-204"},
+      "upper": {"case":"native-arg-205"},
       "keyword": {"case":"native-arg-20"},
       "backend": {"case":"native-arg-21"}
     },
@@ -516,6 +516,9 @@
     "native-arg-199": {"method":"GPIO.write_at"},
     "native-arg-200": {"method":"GPIO.write_at"},
     "native-arg-201": {"method":"GPIO.write_at"},
-    "native-arg-202": {"method":"GPIO.write_at"}
+    "native-arg-202": {"method":"GPIO.write_at"},
+    "native-arg-203": {"method":"ADC.new"},
+    "native-arg-204": {"method":"ADC.new"},
+    "native-arg-205": {"method":"ADC.new"}
   }
 }

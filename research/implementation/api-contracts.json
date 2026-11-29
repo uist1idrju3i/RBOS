@@ -69,11 +69,11 @@
     },
     "ADC": {
       "keywords": "すべて拒否する。",
-      "effects": "SAADC を一要求で占有する。DVDD/AVDD は内部0.9 V電源、VDD は主電源。",
+      "effects": "内部・外部で SAADC を共有し、一要求で占有する。",
       "waiting": "開始・poll・finish に分け、待機中は sleep_ms で他 task と保守処理を進める。",
       "busy": "測定中の後発要求は queue に入れず RuntimeError。",
       "cancellation": "deadline/ensure/task 終了で取消し、foreground が STOPPED を確認する。",
-      "cleanup": "STOPPED を確認するまで DMA buffer と SAADC の所有を維持する。",
+      "cleanup": "DMA 停止確認まで SAADC と外部 pin を保持し、停止後に pad 設定を戻す。",
       "reuse": "token と VM-independent request を用い、旧結果を再利用 VM に渡さない。",
       "abnormal": [
         "adc-input"
@@ -254,8 +254,8 @@
       "methods": [
         "ADC.new"
       ],
-      "arguments": "外部 pin ADC は未対応で常に拒否する。引数なしは ArgumentError、pin 指定は NotImplementedError。",
-      "returns": "成功する呼出しはない。引数検査に応じて ArgumentError / NotImplementedError。",
+      "arguments": "DK の P1.12 のみ。Integer 44、String P1.12、DT ノードラベル Symbol :adc_ext0。追加引数・未知 keyword は拒否。",
+      "returns": "ADC。引数や pin の検査に応じて ArgumentError、TypeError、RangeError、RuntimeError。外部 ADC 非対応 backend は NotImplementedError。",
       "suites": [
         "adc"
       ]

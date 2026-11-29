@@ -15,7 +15,12 @@ enum rbos_status {
   RBOS_UNSUPPORTED,
 };
 
-enum rbos_adc_input { RBOS_ADC_DVDD, RBOS_ADC_AVDD, RBOS_ADC_VDD };
+enum rbos_adc_kind { RBOS_ADC_DVDD, RBOS_ADC_AVDD, RBOS_ADC_VDD, RBOS_ADC_EXTERNAL };
+
+struct rbos_adc_input {
+  enum rbos_adc_kind kind;
+  uint32_t pin;
+};
 
 struct rbos_adc_sample {
   int32_t raw;
@@ -40,8 +45,10 @@ struct rbos_backend {
   /* Borrow the output until return, and write it only on RBOS_OK. */
   enum rbos_status (*temperature_read)(void *context, int32_t *quarter_celsius);
   uint32_t (*uptime_ms)(void *context);
+  enum rbos_status (*adc_pin_lookup)(void *context, const char *label, uint32_t *pin);
+  enum rbos_status (*adc_pin_validate)(void *context, uint32_t pin);
   /* A failed start owns no resources. Never retain caller output pointers. */
-  enum rbos_status (*adc_start)(void *context, enum rbos_adc_input input, uint32_t token);
+  enum rbos_status (*adc_start)(void *context, struct rbos_adc_input input, uint32_t token);
   /* PENDING retains DMA ownership; any terminal status guarantees quiescence.
      Only OK writes the output. Calls and cancellation run in foreground. */
   enum rbos_status (*adc_poll)(void *context, uint32_t token, struct rbos_adc_sample *sample);

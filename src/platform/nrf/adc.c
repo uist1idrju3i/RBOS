@@ -1,10 +1,13 @@
 #include <errno.h>
+#include <string.h>
 #include <bm/bm_irq.h>
 #include <cmsis_core.h>
+#include <hal/nrf_gpio.h>
 #include <nrfx_saadc.h>
 #include <zephyr/kernel.h>
 #include <zephyr/irq.h>
 #include "adc.h"
+#include "adc_pins.h"
 
 enum { CALIBRATED = 1, DONE = 2, STOPPED = 4, BAD_SAMPLE = 8 };
 static nrf_saadc_value_t buffer[1] __aligned(4);
@@ -15,11 +18,17 @@ static struct {
   uint32_t token;
   unsigned int events;
   int16_t raw;
+  uint32_t pin;
+  uint32_t pin_cnf;
+  bool external;
 } state;
 
 BUILD_ASSERT(NRFX_IRQ_NUMBER_GET(NRF_SAADC) == 213);
 BUILD_ASSERT(NRFX_SAADC_REF_INTERNAL_VALUE == 900);
 BUILD_ASSERT(sizeof(nrf_saadc_value_t) == sizeof(int16_t));
+BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(RBOS_ADC_NODE));
+BUILD_ASSERT(RBOS_ADC_PIN == 44 && RBOS_ADC_AIN == NRFX_ANALOG_EXTERNAL_AIN5);
+BUILD_ASSERT(!RBOS_ADC_UART_CONFLICT);
 
 static bool foreground(void)
 {
@@ -61,19 +70,55 @@ uint32_t rbos_nrf_uptime_ms(void *context)
 static void release(void)
 {
   nrfx_saadc_uninit();
+  if (state.external) {
+    uint32_t pin = state.pin;
+    NRF_GPIO_Type *port = nrf_gpio_pin_port_decode(&pin);
+    port->PIN_CNF[pin] = state.pin_cnf;
+  }
   state.owned = false;
   state.events = 0;
 }
 
-enum rbos_status rbos_nrf_adc_start(void *context, enum rbos_adc_input input, uint32_t token)
+enum rbos_status rbos_nrf_adc_pin_lookup(void *context, const char *label, uint32_t *pin)
 {
   (void)context;
+  if (!label || !pin) return RBOS_IO_ERROR;
+#define ADC_LABEL_ENTRY(name) STRINGIFY(name),
+  static const char *const labels[] = { DT_FOREACH_NODELABEL(RBOS_ADC_NODE, ADC_LABEL_ENTRY) NULL };
+#undef ADC_LABEL_ENTRY
+  for (const char *const *name = labels; *name; ++name) {
+    if (strcmp(label, *name) == 0) {
+      *pin = RBOS_ADC_PIN;
+      return RBOS_OK;
+    }
+  }
+  return RBOS_INVALID_PIN;
+}
+
+enum rbos_status rbos_nrf_adc_pin_validate(void *context, uint32_t pin)
+{
+  (void)context;
+  static const uint8_t count[] = DT_PROP(DT_NODELABEL(rbos_gpio_pins), port_pin_counts);
+  uint32_t port = pin / 32;
+  if (port >= sizeof(count) || pin % 32 >= count[port] || !nrf_gpio_pin_present_check(pin))
+    return RBOS_INVALID_PIN;
+  return pin == RBOS_ADC_PIN ? RBOS_OK : RBOS_RESERVED_PIN;
+}
+
+enum rbos_status rbos_nrf_adc_start(void *context, struct rbos_adc_input input, uint32_t token)
+{
   if (!foreground() || !token) return RBOS_IO_ERROR;
   nrfx_analog_input_t pin;
-  switch (input) {
+  switch (input.kind) {
   case RBOS_ADC_DVDD: pin = NRFX_ANALOG_INTERNAL_DVDD; break;
   case RBOS_ADC_AVDD: pin = NRFX_ANALOG_INTERNAL_AVDD; break;
   case RBOS_ADC_VDD: pin = NRFX_ANALOG_INTERNAL_VDD; break;
+  case RBOS_ADC_EXTERNAL: {
+    enum rbos_status status = rbos_nrf_adc_pin_validate(context, input.pin);
+    if (status != RBOS_OK) return status;
+    pin = (nrfx_analog_input_t)RBOS_ADC_AIN;
+    break;
+  }
   default: return RBOS_IO_ERROR;
   }
   if (state.owned || nrfx_saadc_init_check()) return RBOS_BUSY;
@@ -84,6 +129,15 @@ enum rbos_status rbos_nrf_adc_start(void *context, enum rbos_adc_input input, ui
   state.events = 0;
   state.sampling = false;
   state.stopping = false;
+  state.external = input.kind == RBOS_ADC_EXTERNAL;
+  if (state.external) {
+    state.pin = input.pin;
+    uint32_t local_pin = input.pin;
+    NRF_GPIO_Type *port = nrf_gpio_pin_port_decode(&local_pin);
+    state.pin_cnf = port->PIN_CNF[local_pin];
+    nrf_gpio_cfg(input.pin, NRF_GPIO_PIN_DIR_INPUT, NRF_GPIO_PIN_INPUT_DISCONNECT,
+                 NRF_GPIO_PIN_NOPULL, NRF_GPIO_PIN_S0S1, NRF_GPIO_PIN_NOSENSE);
+  }
   nrfx_saadc_channel_t channel = NRFX_SAADC_DEFAULT_CHANNEL_SE(pin, 0);
   channel.channel_config.gain = NRF_SAADC_GAIN1_4;
   int result = nrfx_saadc_channels_config(&channel, 1);
