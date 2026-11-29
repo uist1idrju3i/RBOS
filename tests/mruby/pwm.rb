@@ -1,8 +1,9 @@
-def pwm_error(klass)
+def pwm_error(klass, message = nil)
   raised = false
   begin
     yield
-  rescue klass
+  rescue klass => error
+    raise if message && error.message != message
     raised = true
   end
   raise 'unexpected PWM result' unless raised
@@ -47,6 +48,7 @@ end
 led = GPIO.new(:led3, GPIO::OUT)
 pwm_error(RuntimeError) { PWM.new(:led3) }
 led.setmode(GPIO::HIGH_Z)
+pwm_error(RuntimeError, 'GPIO is not an output') { GPIO.write_at(:led3, 1) }
 NativeFixture.pwm_control(0, 1)
 pwm_error(RuntimeError) { PWM.new(:led3, freq: 1000, duty: 25) }
 NativeFixture.pwm_control(0, 0)
@@ -89,7 +91,7 @@ worker.run
 end
 raise 'PWM restart did not report busy before stop' unless $pwm_worker_busy
 raise 'PWM output changed before stop' unless NativeFixture.pwm_period == 1000
-pwm_error(RuntimeError) { GPIO.write_at(:led3, 1) }
+pwm_error(RuntimeError, 'Device busy') { GPIO.write_at(:led3, 1) }
 NativeFixture.pwm_control(0, 0)
 $pwm_worker_retry = true
 100.times do
