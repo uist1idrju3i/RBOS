@@ -331,6 +331,16 @@ static void uart_control(mrbc_vm *vm, mrbc_value v[], int argc)
   rbos_wasm_uart_control(hold_tx, hold_close);
   SET_NIL_RETURN();
 }
+static void clock_set_us(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t seconds, us;
+  if (!rbos_require_argc(vm, argc, 2, 2) || !MRBC_KW_END() ||
+      !rbos_require_integer(vm, &v[1], 0, INT32_MAX, &seconds) ||
+      !rbos_require_integer(vm, &v[2], 0, 999999, &us)) return;
+  rbos_wasm_clock_set_us((uint64_t)seconds * 1000000 + us);
+  SET_NIL_RETURN();
+}
+
 static void rng_fail(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t fail;
@@ -373,6 +383,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "uart_control", uart_control);
   mrbc_define_method(NULL, cls, "storage_control", storage_control);
   mrbc_define_method(NULL, cls, "rng_fail", rng_fail);
+  mrbc_define_method(NULL, cls, "clock_set_us", clock_set_us);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);
   mrbc_define_method(NULL, cls, "peripherals_delete", peripherals_delete);

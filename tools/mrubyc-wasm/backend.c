@@ -169,6 +169,21 @@ static struct {
 } adc = { .raw = 1024 };
 
 static int32_t uart_fixture_clock = -1;
+static uint64_t fixture_us;
+static bool fixture_clock_set;
+
+void rbos_wasm_clock_set_us(uint64_t us)
+{
+  fixture_us = us;
+  fixture_clock_set = true;
+}
+
+static uint64_t monotonic_us(void *context)
+{
+  (void)context;
+  ++backend_calls;
+  return fixture_clock_set ? fixture_us : (uint64_t)(emscripten_get_now() * 1000);
+}
 
 void rbos_wasm_uart_clock(int32_t ms) { uart_fixture_clock = ms; }
 
@@ -461,6 +476,7 @@ static enum rbos_status rng_bytes(void *context, uint8_t *data, uint16_t size)
 
 static struct rbos_backend backend = {
   .rng_bytes = rng_bytes,
+  .monotonic_us = monotonic_us,
   .pin_lookup = pin_lookup, .pin_validate = pin_validate,
   .gpio_configure = gpio_configure, .gpio_read = gpio_read, .gpio_write = gpio_write,
   .button_watch = button_watch, .button_unwatch = button_unwatch,

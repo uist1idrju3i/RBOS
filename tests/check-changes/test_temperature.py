@@ -55,6 +55,7 @@ int psa_generate_random(uint8_t *data, size_t size);
 #include <psa/crypto.h>
 #include "rbos/backend.h"
 const struct rbos_backend *rbos_nrf_backend(void);
+uint64_t rbos_nrf_monotonic_us(void *context) { return 0; }
 uint32_t ipsr, primask, basepri, faultmask;
 static int enabled = 1, state_error, temp_error, queries, readings;
 static int32_t sample = -1;
@@ -162,6 +163,7 @@ void rbos_uart_define(const struct rbos_backend *backend) {}
 void rbos_uart_service(void) {}
 void rbos_storage_define(const struct rbos_backend *backend) {}
 void rbos_rng_define(const struct rbos_backend *backend) {}
+void rbos_clock_define(const struct rbos_backend *backend) {}
 static int calls;
 static mrbc_class cls;
 void mrbc_raise(mrbc_vm *vm, const char *error, const char *message) {

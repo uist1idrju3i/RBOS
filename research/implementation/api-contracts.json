@@ -5,6 +5,7 @@
     "RBOSButtonSubscription": "Button の内部 lease。公開 constructor は拒否する。"
   },
   "internal_methods": {
+    "Clock.new": "インスタンス作成を拒否する。",
     "RNG.new": "インスタンス作成を拒否する。",
     "Storage.new": "インスタンス作成を拒否する。",
     "UART#__clock_ms": "待機の経過時間を測る内部時計。",
@@ -17,6 +18,18 @@
     "ADC#__measure": "raw/電圧の read が共用する Ruby wrapper の内部処理。"
   },
   "defaults": {
+    "Clock": {
+      "keywords": "指定できない。引数エラーでは時計を読まない。",
+      "effects": "既存の GRTC を読み取る。時刻設定、割り込み、資源予約は行わない。",
+      "waiting": "同期読み取り。周期通知や task の待機は行わない。",
+      "busy": "busy 状態はない。時計または倍精度 Float がなければ NotImplementedError。",
+      "cancellation": "非同期要求を作らないため取消しはない。",
+      "cleanup": "呼び出し後に保持する資源はない。",
+      "reuse": "同じカウンターを何度でも読める。",
+      "abnormal": ["clock-input"],
+      "lifetime": ["clock-repeat"],
+      "hardware": ["実機の分解能・精度、BLE とタスク待機との併用"]
+    },
     "RNG": {
       "keywords": "指定できない。",
       "effects": "正の長さでは CRACEN の TRNG で seed した PSA 乱数を取得する。",
@@ -148,6 +161,13 @@
     }
   },
   "contracts": [
+    {
+      "class": "Clock",
+      "methods": ["Clock.monotonic_ms", "Clock.monotonic_us"],
+      "arguments": "引数なし。",
+      "returns": "起点が未規定の単調時刻。指定単位に切り捨てた整数値を倍精度 Float で返す。",
+      "suites": ["clock", "argument_matrix"]
+    },
     {
       "class": "RNG",
       "methods": ["RNG.bytes"],
@@ -415,6 +435,8 @@
     }
   ],
   "cases": [
+    {"id":"clock-input","scope":"host_wasm","file":"tests/mruby/argument_matrix.rb","marker":"native-arg-339"},
+    {"id":"clock-repeat","scope":"host_wasm","file":"tests/mruby/clock.rb","marker":"Clock reading changed a frozen counter"},
     {"id":"rng-failure","scope":"host_wasm","file":"tests/mruby/rng.rb","marker":"RNG failure returned bytes"},
     {"id":"rng-recovery","scope":"host_wasm","file":"tests/mruby/rng.rb","marker":"RNG recovery failed"},
     {"id":"storage-corrupt","scope":"host_wasm","file":"tests/mruby/storage.rb","marker":"storage damage spread to another key"},
@@ -602,6 +624,11 @@
       "name": "rng",
       "bytecode": ["rng"],
       "required_pass": ["PASS: RNG binary bytes and failure recovery"]
+    },
+    {
+      "name": "clock",
+      "bytecode": ["clock"],
+      "required_pass": ["PASS: Clock millisecond floor and wide microsecond precision"]
     },
     {
       "name": "storage",

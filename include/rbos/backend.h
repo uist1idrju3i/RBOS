@@ -70,6 +70,7 @@ struct rbos_backend {
   enum rbos_status (*storage_read)(void *context, uint8_t key, uint8_t *record, uint8_t *size);
   enum rbos_status (*storage_write)(void *context, uint8_t key, const uint8_t *record, uint8_t size);
   enum rbos_status (*rng_bytes)(void *context, uint8_t *data, uint16_t size);
+  uint64_t (*monotonic_us)(void *context);
 };
 
 #endif

@@ -21,6 +21,8 @@ DK の LED3（P1.14）1本を [PWM](research/implementation/pwm-api.md) で制�
 
 [`RNG.bytes(length)`](research/implementation/rng-api.md) は nRF54L15 の CRACEN を利用して乱数を返します。実機での取得と BLE 併用時の動作は未確認です。
 
+[`Clock.monotonic_ms` と `Clock.monotonic_us`](research/implementation/clock-api.md) で、同じ起動内の経過時間を測れます。実機での精度は未確認です。
+
 GPIO の既定の DeviceTree 許可リストには DK の LED と Button が含まれます（LED0 は C 専用）。外部ヘッダの pin は、回路と資源の競合を確認してから [DeviceTree の許可リスト](research/implementation/gpio-button-api.md)にノードラベル付きの有効な子ノード（`status` は省略または `okay`）として追加できます。
 
 ## 目標/特徴
