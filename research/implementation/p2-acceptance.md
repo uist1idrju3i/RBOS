@@ -33,6 +33,14 @@ python3 tools/bm-build/check-p2-log.py debug.log --limits limits.json --min-samp
 
 後者は最後の boot だけを採用し、診断・probe の欠落、各 Button の押下/解放、反復回数、入力範囲、事前の許容区間を検査します。区間なしでは INCOMPLETE となり、終了値1です。この PASS は log にある値の検査であり、計測器との比較、IRQ latency、pool の瞬間 peak、SDH 枯渇からの回復を証明しません。
 
+外部 ADC も検査するときは、P1.12 の配線条件ごとに別のログを採取し、`--p1-12 p1-12.json` を追加します。JSON には測定器で確認した基準電圧 `reference_v` と、事前に決めた許容区間 `bounds_v`（V 単位の `[下限, 上限]`）を書きます。基準電圧は区間内に収めます。既定の電圧や区間はありません。許容入力範囲は [ADC の契約](adc-api.md)を参照してください。
+
+```sh
+python3 tools/bm-build/check-p2-log.py debug.log --limits limits.json --p1-12 p1-12.json
+```
+
+指定時は最後の boot に `adc pin=P1.12 raw=… volts=…` が設定回数以上必要です。raw の形式・範囲と報告電圧の許容区間を検査し、基準電圧と区間を結果にも記録します。raw と volts は別々の測定なので、同じサンプルとして照合しません。オプションを指定しなければ、従来どおり外部 ADC のないログも検査できます。
+
 ## IRQ・寿命・負荷
 
 1. [GPIO/Button 契約](gpio-button-api.md)の Ruby 例を診断 task と置き換え、`45` / `"P1.13"` / `:sw0` の物理値の一致、二重 watch・GPIO write の busy、close 後の再設定を確認します。
