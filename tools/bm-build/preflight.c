@@ -42,6 +42,14 @@ BUILD_ASSERT(DT_PROP(DT_NODELABEL(led0), pin) == 73 &&
 BUILD_ASSERT(DT_PROP(DT_ALIAS(sw0), active_low) && DT_PROP(DT_ALIAS(sw1), active_low) &&
              DT_PROP(DT_ALIAS(sw2), active_low) && DT_PROP(DT_ALIAS(sw3), active_low),
              "Unexpected Button polarity");
+#if defined(CONFIG_RBOS_SYSTEM_OFF)
+BUILD_ASSERT(RBOS_WAKE_PIN == BOARD_PIN_BTN_1 && RBOS_WAKE_PIN != BOARD_PIN_BTN_0 &&
+             RBOS_WAKE_PIN != RBOS_ADC_PIN && RBOS_WAKE_PIN != RBOS_PWM_PIN,
+             "System OFF wake must reserve Button 1, separate from DFU, ADC and PWM");
+#if defined(CONFIG_RBOS_UART)
+BUILD_ASSERT(!RBOS_UART_USES(RBOS_WAKE_PIN), "System OFF wake conflicts with UART");
+#endif
+#endif
 BUILD_ASSERT(NRFX_IRQ_NUMBER_GET(NRF_GPIOTE20) + NRF_GPIOTE_IRQ_GROUP == 219 &&
              NRFX_IRQ_NUMBER_GET(NRF_GPIOTE30) + NRF_GPIOTE_IRQ_GROUP == 269 &&
              NRFX_IRQ_NUMBER_GET(NRF_SAADC) == 213, "Unexpected peripheral IRQs");
