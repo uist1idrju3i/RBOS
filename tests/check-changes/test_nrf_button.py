@@ -32,6 +32,7 @@ class NRFButtonTests(unittest.TestCase):
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 uint64_t k_cycle_get_64(void);
 #define k_cyc_to_ms_floor64(c) ((c) / 1000)
+#define k_cyc_to_us_floor64(c) (c)
 """,
             "zephyr/irq.h": "unsigned int irq_lock(void);\nvoid irq_unlock(unsigned int);\n#define ISR_DIRECT_DECLARE(fn) int fn(void)\n",
             "bm/bm_irq.h": """#define GPIOTE20_0_IRQn 218
@@ -194,6 +195,14 @@ int main(void) {
   cycles=6000; vectors[0]();
   assert(rbos_nrf_event_take(0,&event) && event.source==43 && event.count==2 && event.value==1);
   assert(rbos_nrf_button_unwatch(0,43,10)==RBOS_OK && !allocations && ports[1].PIN_CNF[11]==42);
+  assert(rbos_nrf_gpio_edge_watch(0,43,11,RBOS_GPIO_RISING,10)==RBOS_OK);
+  cycles=1999; vectors[0]();
+  assert(rbos_nrf_event_take(0,&event) && event.count==1 && event.generation==11);
+  cycles=11000; vectors[0]();
+  assert(!rbos_nrf_event_take(0,&event));
+  cycles=11999; vectors[0]();
+  assert(rbos_nrf_event_take(0,&event) && event.count==1 && event.generation==11);
+  assert(rbos_nrf_button_unwatch(0,43,11)==RBOS_OK && !allocations);
 }
 '''
         self.compile_and_run(headers, program, ["src/platform/nrf/button.c", "src/rbos/event_queue.c"],
