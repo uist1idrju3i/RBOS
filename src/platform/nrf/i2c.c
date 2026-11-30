@@ -78,14 +78,8 @@ ISR_DIRECT_DECLARE(rbos_i2c_irq)
 
 static void uninit(void)
 {
-  nrfx_twim_uninit(&instance);
-  NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
-}
-
-static void finish_delayed_stop(void)
-{
   NRF_TWIM_Type *reg = instance.p_twim;
-  uninit();
+  nrfx_twim_uninit(&instance);
   (void)nrf_twim_errorsrc_get_and_clear(reg);
   nrf_twim_event_clear(reg, NRF_TWIM_EVENT_STOPPED);
   nrf_twim_event_clear(reg, NRF_TWIM_EVENT_ERROR);
@@ -94,6 +88,7 @@ static void finish_delayed_stop(void)
   nrf_twim_event_clear(reg, NRF_TWIM_EVENT_TXSTARTED);
   nrf_twim_event_clear(reg, NRF_TWIM_EVENT_LASTRX);
   nrf_twim_event_clear(reg, NRF_TWIM_EVENT_LASTTX);
+  NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
   stop_pending = false;
 }
 
@@ -101,7 +96,7 @@ void rbos_nrf_i2c_service(void)
 {
   unsigned int key = irq_lock();
   if (stop_pending && nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED))
-    finish_delayed_stop();
+    uninit();
   irq_unlock(key);
 }
 

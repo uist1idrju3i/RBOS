@@ -73,7 +73,7 @@ static twim_handler on_complete;
 static uint8_t *dma_rx;
 static uint16_t rx_amount;
 static unsigned int stop_tasks, wait_us, stop_after, uninit_calls, resume_tasks, uninit_at_stop;
-static bool stopped, interrupts_disabled;
+static bool stopped, stopped_at_uninit, interrupts_disabled;
 static uint32_t events, errorsrc;
 int rbos_i2c_irq(void);
 unsigned int irq_lock(void) { return 0; }
@@ -82,7 +82,7 @@ void NVIC_ClearPendingIRQ(int irq) {}
 int nrfx_twim_init(nrfx_twim_t *dev, nrfx_twim_config_t *cfg, twim_handler fn, void *ctx)
 { on_complete = fn; return 0; }
 void nrfx_twim_enable(nrfx_twim_t *dev) {}
-void nrfx_twim_uninit(nrfx_twim_t *dev) { ++uninit_calls; }
+void nrfx_twim_uninit(nrfx_twim_t *dev) { ++uninit_calls; stopped_at_uninit = stopped; }
 int nrfx_twim_xfer(nrfx_twim_t *dev, nrfx_twim_xfer_desc_t *desc, int flags)
 {
   stopped = false;
@@ -179,7 +179,7 @@ int main(void) {
   assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
   stop_after = 3;
   rbos_nrf_i2c_close();
-  assert(stop_tasks == 1 && uninit_calls == 3 && wait_us == 3 && stopped);
+  assert(stop_tasks == 1 && uninit_calls == 3 && wait_us == 3 && stopped_at_uninit && !stopped);
 
   assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
   assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
@@ -196,25 +196,33 @@ int main(void) {
 }
 """)
 
-    def test_delayed_stop_does_not_leave_nack_for_next_read(self):
+    def test_stop_does_not_leave_nack_for_next_read(self):
         self.run_driver("""
-int main(void) {
+static void test_reopen(unsigned int stop_delay, unsigned int expected_uninit_calls) {
   uint8_t rx = 0;
   uint16_t count;
   assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
   assert(rbos_nrf_i2c_start(0x50, 0, 0, 1) == RBOS_OK);
-  rbos_nrf_i2c_close();
+  stop_after = stop_delay;
+  wait_us = 0;
+  if (!stop_delay) rbos_nrf_i2c_close();
   errorsrc = 1;
   for (int event = NRF_TWIM_EVENT_STOPPED; event <= NRF_TWIM_EVENT_LASTTX; ++event)
     events |= 1u << event;
-  stopped = true;
-  assert(rbos_nrf_i2c_open(100000) == RBOS_OK && uninit_calls == 1);
+  if (stop_delay) rbos_nrf_i2c_close();
+  else stopped = true;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK && uninit_calls == expected_uninit_calls);
   assert(rbos_nrf_i2c_start(0x50, 0, 0, 1) == RBOS_OK);
   *dma_rx = 0xab;
   rx_amount = 1;
   rbos_i2c_irq();
   assert(rbos_nrf_i2c_poll(&rx, &count) == RBOS_OK && count == 1 && rx == 0xab);
   assert(events == 0);
+  rbos_nrf_i2c_close();
+}
+int main(void) {
+  test_reopen(0, 1);
+  test_reopen(3, 3);
 }
 """)
 
