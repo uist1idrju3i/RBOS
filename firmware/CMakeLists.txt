@@ -25,6 +25,7 @@ target_sources_ifdef(CONFIG_RBOS_SYSTEM_OFF app PRIVATE ../src/platform/nrf/powe
 target_sources_ifdef(CONFIG_RBOS_NFC app PRIVATE ../src/platform/nrf/nfc.c)
 target_sources_ifdef(CONFIG_RBOS_BLE app PRIVATE ../src/platform/nrf/ble.c)
 target_sources_ifdef(CONFIG_RBOS_I2C app PRIVATE ../src/platform/nrf/i2c.c)
+target_sources_ifdef(CONFIG_RBOS_SPI app PRIVATE ../src/platform/nrf/spi.c)
 zephyr_get(RBOS_PREFLIGHT SYSBUILD LOCAL)
 if(RBOS_PREFLIGHT)
   target_include_directories(app PRIVATE ../include)

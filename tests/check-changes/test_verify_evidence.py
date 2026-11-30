@@ -179,6 +179,17 @@ class VerifyEvidenceTests(unittest.TestCase):
         disabled = enabled.replace("CONFIG_RBOS_I2C=y\n", "# CONFIG_RBOS_I2C is not set\n")
         verifier.configuration(disabled, "debug", expect_i2c="release")
 
+    def test_spi_matches_expected_profile(self):
+        enabled = CONFIG + "CONFIG_RBOS_SPI=y\nCONFIG_NRFX_SPIM=y\n"
+        verifier.configuration(enabled, "debug", expect_spi="debug")
+        for setting in ("CONFIG_RBOS_SPI", "CONFIG_NRFX_SPIM"):
+            with self.subTest(setting=setting), self.assertRaisesRegex(ValueError, setting):
+                verifier.configuration(enabled.replace(setting + "=y\n", ""), "debug", expect_spi="debug")
+        with self.assertRaisesRegex(ValueError, "CONFIG_RBOS_SPI"):
+            verifier.configuration(enabled, "debug", expect_spi="release")
+        disabled = enabled.replace("CONFIG_RBOS_SPI=y\n", "# CONFIG_RBOS_SPI is not set\n")
+        verifier.configuration(disabled, "debug", expect_spi="release")
+
     def test_system_off_matches_expected_profile(self):
         setting = "CONFIG_RBOS_SYSTEM_OFF"
         config = self.root / "firmware/zephyr/.config"

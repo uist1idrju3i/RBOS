@@ -7,6 +7,7 @@
 #include "rbos/gpio.h"
 #include "rbos/uart.h"
 #include "rbos/i2c.h"
+#include "rbos/spi.h"
 #include "rbos/storage.h"
 
 static const uint32_t board_pins[] = { 73, 42, 71, 46, 45, 41, 40, 4 };
@@ -464,7 +465,7 @@ void rbos_wasm_uart_control(bool hold_tx, bool hold_close)
 uint32_t rbos_wasm_uart_baud(void) { return uart.baud; }
 
 static struct {
-  bool open;
+  bool open, transfer_active;
   uint8_t flags, address;
   uint16_t tx_count, rx_count;
   uint32_t speed, started;
@@ -489,6 +490,7 @@ static enum rbos_status i2c_start(uint8_t address, const uint8_t *tx, uint16_t t
   i2c.tx_count = tx_count;
   i2c.rx_count = rx_count;
   i2c.started = uptime_ms(NULL);
+  i2c.transfer_active = true;
   return RBOS_OK;
 }
 
@@ -496,6 +498,7 @@ static enum rbos_status i2c_poll(uint8_t *rx, uint16_t *count)
 {
   ++backend_calls;
   if (i2c.flags & 1 || uptime_ms(NULL) - i2c.started < 4) return RBOS_PENDING;
+  i2c.transfer_active = false;
   if (i2c.flags & 2) return RBOS_IO_ERROR;
   *count = rx ? i2c.rx_count : i2c.tx_count;
   if (*count && i2c.flags & 4) --*count;
@@ -508,9 +511,77 @@ static void i2c_close(void)
 {
   ++backend_calls;
   i2c.open = false;
+  i2c.transfer_active = false;
+}
+
+static struct {
+  bool open, transfer_active;
+  uint8_t mode, flags;
+  bool lsb_first;
+  uint16_t tx_count, rx_count;
+  uint32_t frequency, started;
+  uint8_t tx[RBOS_SPI_CAPACITY];
+} spi;
+
+static enum rbos_status spi_configure(uint32_t frequency, uint8_t mode, bool lsb_first)
+{
+  ++backend_calls;
+  spi.open = true;
+  spi.frequency = frequency;
+  spi.mode = mode;
+  spi.lsb_first = lsb_first;
+  return RBOS_OK;
+}
+
+static enum rbos_status spi_start(const uint8_t *tx, uint16_t tx_count, uint16_t rx_count)
+{
+  ++backend_calls;
+  if (!spi.open || tx_count > sizeof(spi.tx) || rx_count > sizeof(spi.tx)) return RBOS_IO_ERROR;
+  memcpy(spi.tx, tx, tx_count);
+  spi.tx_count = tx_count;
+  spi.rx_count = rx_count;
+  spi.started = uptime_ms(NULL);
+  spi.transfer_active = true;
+  return RBOS_OK;
+}
+
+static enum rbos_status spi_poll(uint8_t *rx, uint16_t rx_count)
+{
+  ++backend_calls;
+  if (spi.flags & 1 || uptime_ms(NULL) - spi.started < 4) return RBOS_PENDING;
+  spi.transfer_active = false;
+  if (spi.flags & 6 || rx_count != spi.rx_count) return RBOS_IO_ERROR;
+  for (uint16_t i = 0; i < rx_count; ++i) rx[i] = (i < spi.tx_count ? spi.tx[i] : 0) ^ 0x80;
+  return RBOS_OK;
+}
+
+static void spi_close(void)
+{
+  ++backend_calls;
+  spi.open = false;
+  spi.transfer_active = false;
+}
+
+void rbos_wasm_spi_control(uint8_t flags) { spi.flags = flags; }
+bool rbos_wasm_spi_open(void) { return spi.open; }
+bool rbos_wasm_spi_transfer_active(void) { return spi.transfer_active; }
+
+uint32_t rbos_wasm_spi_setup(uint8_t *mode, bool *lsb_first)
+{
+  *mode = spi.mode;
+  *lsb_first = spi.lsb_first;
+  return spi.frequency;
+}
+
+const uint8_t *rbos_wasm_spi_tx(uint16_t *size)
+{
+  *size = spi.tx_count;
+  return spi.tx;
 }
 
 void rbos_wasm_i2c_control(uint8_t flags) { i2c.flags = flags; }
+bool rbos_wasm_i2c_open(void) { return i2c.open; }
+bool rbos_wasm_i2c_transfer_active(void) { return i2c.transfer_active; }
 
 uint32_t rbos_wasm_i2c_speed(void) { return i2c.speed; }
 
@@ -695,6 +766,7 @@ static struct rbos_backend backend = {
   .uart_tx = uart_tx, .uart_tx_status = uart_tx_status, .uart_tx_cancel = uart_tx_cancel,
   .uart_close = uart_close,
   .i2c_open = i2c_open, .i2c_start = i2c_start, .i2c_poll = i2c_poll, .i2c_close = i2c_close,
+  .spi_configure = spi_configure, .spi_start = spi_start, .spi_poll = spi_poll, .spi_close = spi_close,
   .storage_status = storage_status, .storage_read = storage_read, .storage_write = storage_write,
   .system_off = system_off,
   .nfc_start = nfc_start, .nfc_stop = nfc_stop,

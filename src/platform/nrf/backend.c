@@ -25,6 +25,9 @@
 #if defined(CONFIG_RBOS_I2C)
 #include "i2c.h"
 #endif
+#if defined(CONFIG_RBOS_SPI)
+#include "spi.h"
+#endif
 #if defined(CONFIG_RBOS_GPIO)
 #include "gpio.h"
 #include "button.h"
@@ -101,6 +104,10 @@ const struct rbos_backend *rbos_nrf_backend(void)
 #if defined(CONFIG_RBOS_I2C)
     .i2c_open = rbos_nrf_i2c_open, .i2c_start = rbos_nrf_i2c_start,
     .i2c_poll = rbos_nrf_i2c_poll, .i2c_close = rbos_nrf_i2c_close,
+#endif
+#if defined(CONFIG_RBOS_SPI)
+    .spi_configure = rbos_nrf_spi_configure, .spi_start = rbos_nrf_spi_start,
+    .spi_poll = rbos_nrf_spi_poll, .spi_close = rbos_nrf_spi_close,
 #endif
 #if defined(CONFIG_NRFX_SAADC)
     .uptime_ms = rbos_nrf_uptime_ms, .adc_start = rbos_nrf_adc_start,

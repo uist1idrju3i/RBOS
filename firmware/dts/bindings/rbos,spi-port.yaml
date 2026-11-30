@@ -1,0 +1,12 @@
+description: RBOS SPI port
+compatible: "rbos,spi-port"
+properties:
+  sck-pin:
+    type: int
+    required: true
+  mosi-pin:
+    type: int
+    required: true
+  miso-pin:
+    type: int
+    required: true

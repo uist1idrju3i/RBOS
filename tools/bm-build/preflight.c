@@ -34,6 +34,9 @@
 #if defined(CONFIG_RBOS_I2C)
 #include "i2c.h"
 #endif
+#if defined(CONFIG_RBOS_SPI)
+#include "spi.h"
+#endif
 BUILD_ASSERT(!DT_NODE_EXISTS(DT_NODELABEL(gpio0)) &&
              !DT_NODE_EXISTS(DT_NODELABEL(gpio1)) &&
              !DT_NODE_EXISTS(DT_NODELABEL(gpio2)) &&
@@ -182,6 +185,13 @@ int main(void)
     (void)rbos_nrf_i2c_start(0x50, &i2c_byte, 1, 1);
     (void)rbos_nrf_i2c_poll(&i2c_byte, &i2c_count);
     rbos_nrf_i2c_close();
+#endif
+#if defined(CONFIG_RBOS_SPI)
+    uint8_t spi_byte = 0;
+    (void)rbos_nrf_spi_configure(1000000, 0, false);
+    (void)rbos_nrf_spi_start(&spi_byte, 1, 1);
+    (void)rbos_nrf_spi_poll(&spi_byte, 1);
+    rbos_nrf_spi_close();
 #endif
 #if defined(CONFIG_RBOS_SYSTEM_OFF)
     nrf_gpio_cfg_input(RBOS_WAKE_PIN, NRF_GPIO_PIN_PULLUP);

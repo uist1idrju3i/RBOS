@@ -163,6 +163,8 @@ void rbos_uart_define(const struct rbos_backend *backend) {}
 void rbos_uart_service(void) {}
 void rbos_i2c_define(const struct rbos_backend *backend) {}
 void rbos_i2c_service(void) {}
+void rbos_spi_define(const struct rbos_backend *backend) {}
+void rbos_spi_service(void) {}
 void rbos_nfc_service(void) {}
 void rbos_nfc_define(const struct rbos_backend *backend) { (void)backend; }
 void rbos_ble_service(void) {}

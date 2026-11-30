@@ -22,6 +22,7 @@ S115 の予約は `vendor/sdk-nrf-bm/components/softdevice/nrf54l/s115/s115_API/
 | SWI00–02 | S115、mask `0x7` | SD event は SWI01 IRQ29、NVIC priority6。独自 handler に置き換えない |
 | UARTE20 / SERIAL20 IRQ198 | BM console/logging、既定 NVIC priority5 | TX=P1.04、任意 CTS=P1.07。SPIM/TWIM 等の同じ SERIAL20 instance と共有しない |
 | UARTE30 / SERIAL30 IRQ260、NVIC priority7 | `CONFIG_RBOS_UART=y` のときだけ RBOS の [UART](uart-api.md) | TX/RX=P0.00/P0.01。RTS/CTS は使わない。shell と同じ SERIAL30 の TWIM/SPIM は併用しない |
+| SPIM22 / SERIAL22 IRQ200、NVIC priority7 | `CONFIG_RBOS_SPI=y` のときだけ RBOS の [SPI](spi-api.md) | SCK・MOSI・MISO は overlay。CS は GPIO を使い、同じ SERIAL22 の別機能は併用しない |
 | TIMER24 IRQ206 | NFC の nrfx_nfct が使う候補 | NFC を採用した構成では予約し、汎用 timer と重ねない。現 app で NFC は初期化していない |
 | GPIOTE20 IRQ1=219、GPIOTE30 IRQ1=269、各 NVIC priority7 | Button backend が instance を所有 | 通常 image は P1 Button0..2 が20、P0 Button3 が30。watch ごとに IN channel を確保・解放し、PORT/SENSE/DPPI は使わない。[A7 fixture](a7-fixtures.md)限定で sw0 を P1.11 の OUT＋PORT/SENSE に置換し、TIMER21→DPPIC20 の接続を動的確保する |
 | GPIO P0/P1/P2 | DT メタデータに列挙した8 pinだけを GPIO へ公開 | LED0..3=73/42/71/46、Button0..3=45/41/40/4。全 pin 表記で物理値。Button 所有中は再設定・write を busy にし、その他の pin は reserved |

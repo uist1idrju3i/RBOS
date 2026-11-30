@@ -54,7 +54,7 @@ def bytecode(source, symbol):
     return bytes(int(token.strip(), 16) for token in arrays[0][1].split(',') if token.strip())
 
 
-def inventory(tasks, uart=True, i2c=False):
+def inventory(tasks, uart=True, i2c=False, spi=False):
     require(isinstance(tasks, list) and all(isinstance(name, str) for name in tasks), 'invalid task list')
     require(len(set(tasks)) == len(tasks), 'duplicate tasks')
     for name in tasks:
@@ -66,6 +66,8 @@ def inventory(tasks, uart=True, i2c=False):
         result['rbos_uart_bytecode'] = ('library', None, ['src/rbos/uart.rb'])
     if i2c:
         result['rbos_i2c_bytecode'] = ('library', None, ['src/rbos/i2c.rb'])
+    if spi:
+        result['rbos_spi_bytecode'] = ('library', None, ['src/rbos/spi.rb'])
     result.update({f'rbos_task_{index}': ('task', name, ['firmware/ruby/' + name])
                    for index, name in enumerate(tasks)})
     return result
@@ -112,14 +114,14 @@ def compile_blob(args):
     source = output.read_bytes()
     data = bytecode(source.decode(), symbol)
     tasks = json.loads(args.tasks_file.read_text())
-    expected = inventory(tasks, i2c=True)
+    expected = inventory(tasks, i2c=True, spi=True)
     require(symbol in expected, 'unexpected symbol')
     role, task, names = expected[symbol]
     require([item['path'] for item in inputs] == names, 'unexpected inputs')
     revisions = {name: subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
                  for name, path in [('rbos', repo), ('mruby', repo / 'vendor/mruby'), ('mrubyc', repo / 'vendor/mrubyc')]}
     compiler = compiler_path(args.compiler, repo, build)
-    record = {'schema': 3, 'profile': args.profile, 'tasks': tasks, 'revisions': revisions,
+    record = {'schema': 4, 'profile': args.profile, 'tasks': tasks, 'revisions': revisions,
               'compiler': {'path': compiler, 'version': version,
                            'sha256': digest(args.compiler.read_bytes())},
               'blob': {'symbol': symbol, 'role': role, 'task': task, 'inputs': inputs,
@@ -158,7 +160,7 @@ def verify(root, revision, profile):
     manifest = json.loads((root / 'manifest.json').read_text())
     require(isinstance(manifest, dict) and set(manifest) == {'schema', 'profile', 'tasks', 'revisions', 'compiler', 'blobs'},
             'missing/unknown manifest fields')
-    require(type(manifest['schema']) is int and manifest['schema'] in (1, 2, 3), 'unknown schema')
+    require(type(manifest['schema']) is int and manifest['schema'] in (1, 2, 3, 4), 'unknown schema')
     require(profile in PROFILES and manifest['profile'] == profile, 'profile mismatch')
     revisions = manifest['revisions']
     require(isinstance(revisions, dict) and set(revisions) == {'rbos', 'mruby', 'mrubyc'} and
@@ -188,7 +190,7 @@ def verify(root, revision, profile):
     has_uart = any(isinstance(blob, dict) and blob.get('symbol') == 'rbos_uart_bytecode'
                    for blob in manifest['blobs'])
     expected = inventory(manifest['tasks'], manifest['schema'] >= 2 or has_uart,
-                         manifest['schema'] >= 3)
+                         manifest['schema'] >= 3, manifest['schema'] >= 4)
     require(len(manifest['blobs']) == len(expected), 'missing/duplicate blobs')
     seen = set()
     for blob in manifest['blobs']:
