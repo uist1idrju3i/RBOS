@@ -24,19 +24,34 @@ end
 bus.close
 puts "PASS: SPI full duplex, zero output and driver errors"
 
-NativeFixture.spi_control(1)
 $spi_worker_start = true
+deadline = Clock.monotonic_ms + 250
+until $spi_worker_owner
+  raise "SPI worker did not get bus" if Clock.monotonic_ms >= deadline
+  sleep_ms(1)
+end
+raise "SPI bus was not open and idle" unless NativeFixture.spi_open && !NativeFixture.spi_transfer_active
+before = NativeFixture.backend_calls
+[:write, :read, :transfer].each do |operation|
+  begin
+    case operation
+    when :write then $spi_worker_owner.write("x")
+    when :read then $spi_worker_owner.read(1)
+    when :transfer then $spi_worker_owner.transfer("x")
+    end
+    raise "SPI #{operation} allowed from non-owner"
+  rescue RuntimeError => error
+    raise unless error.message == "Device busy"
+  end
+end
+raise "SPI non-owner reached backend" unless NativeFixture.backend_calls == before
+
+NativeFixture.spi_control(1)
+$spi_worker_transfer = true
 deadline = Clock.monotonic_ms + 250
 until NativeFixture.spi_transfer_active
   raise "SPI worker did not start a transfer" if Clock.monotonic_ms >= deadline
   sleep_ms(1)
-end
-raise "SPI worker did not get bus" unless $spi_worker_owner
-begin
-  $spi_worker_owner.read(1)
-  raise "SPI transfer allowed from non-owner"
-rescue RuntimeError => error
-  raise unless error.message == "Device busy"
 end
 raise "SPI bus closed before cancellation" unless NativeFixture.spi_open
 Task.get("spi-owner").terminate
