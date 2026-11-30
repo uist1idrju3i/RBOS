@@ -82,6 +82,21 @@ static void uninit(void)
   NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
 }
 
+static void finish_delayed_stop(void)
+{
+  NRF_TWIM_Type *reg = instance.p_twim;
+  uninit();
+  (void)nrf_twim_errorsrc_get_and_clear(reg);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_STOPPED);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_ERROR);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_SUSPENDED);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_RXSTARTED);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_TXSTARTED);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_LASTRX);
+  nrf_twim_event_clear(reg, NRF_TWIM_EVENT_LASTTX);
+  stop_pending = false;
+}
+
 enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
 {
   nrfx_twim_config_t config = NRFX_TWIM_DEFAULT_CONFIG(I2C_SCL, I2C_SDA);
@@ -91,8 +106,7 @@ enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
     return RBOS_INVALID_PIN;
   if (stop_pending) {
     if (!nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED)) return RBOS_IO_ERROR;
-    uninit();
-    stop_pending = false;
+    finish_delayed_stop();
   }
   if (frequency == 400000) config.frequency = NRF_TWIM_FREQ_400K;
   config.interrupt_priority = I2C_PRIO;

@@ -38,9 +38,12 @@ void NVIC_ClearPendingIRQ(IRQn_Type irq);
 #define NRFX_TWIM_XFER_DESC_TX(addr, tx, nt) {0}
 #define NRFX_TWIM_XFER_DESC_RX(addr, rx, nr) {rx}
 enum { NRFX_TWIM_EVT_ADDRESS_NACK, NRFX_TWIM_EVT_DONE, NRFX_TWIM_EVT_DATA_NACK };
-enum { NRF_TWIM_TASK_RESUME, NRF_TWIM_TASK_STOP, NRF_TWIM_EVENT_STOPPED };
+enum { NRF_TWIM_TASK_RESUME, NRF_TWIM_TASK_STOP, NRF_TWIM_EVENT_STOPPED,
+       NRF_TWIM_EVENT_ERROR, NRF_TWIM_EVENT_SUSPENDED, NRF_TWIM_EVENT_RXSTARTED,
+       NRF_TWIM_EVENT_TXSTARTED, NRF_TWIM_EVENT_LASTRX, NRF_TWIM_EVENT_LASTTX };
 #define NRF_TWIM_ALL_INTS_MASK 1
-typedef struct { int p_twim; } nrfx_twim_t;
+typedef struct { int unused; } NRF_TWIM_Type;
+typedef struct { NRF_TWIM_Type *p_twim; } nrfx_twim_t;
 typedef struct { unsigned frequency, interrupt_priority; } nrfx_twim_config_t;
 typedef struct { uint8_t *rx; } nrfx_twim_xfer_desc_t;
 typedef struct { int type; } nrfx_twim_event_t;
@@ -51,12 +54,14 @@ void nrfx_twim_uninit(nrfx_twim_t *);
 int nrfx_twim_xfer(nrfx_twim_t *, nrfx_twim_xfer_desc_t *, int);
 void nrfx_twim_irq_handler(nrfx_twim_t *);
 bool nrf_gpio_pin_present_check(unsigned int);
-uint16_t nrf_twim_rxd_amount_get(int);
-uint16_t nrf_twim_txd_amount_get(int);
-bool nrf_twim_event_check(int, int);
-void nrf_twim_task_trigger(int, int);
-void nrf_twim_shorts_set(int, uint32_t);
-void nrf_twim_int_disable(int, uint32_t);
+uint16_t nrf_twim_rxd_amount_get(NRF_TWIM_Type *);
+uint16_t nrf_twim_txd_amount_get(NRF_TWIM_Type *);
+bool nrf_twim_event_check(NRF_TWIM_Type *, int);
+void nrf_twim_event_clear(NRF_TWIM_Type *, int);
+uint32_t nrf_twim_errorsrc_get_and_clear(NRF_TWIM_Type *);
+void nrf_twim_task_trigger(NRF_TWIM_Type *, int);
+void nrf_twim_shorts_set(NRF_TWIM_Type *, uint32_t);
+void nrf_twim_int_disable(NRF_TWIM_Type *, uint32_t);
 """,
 }
 
@@ -69,6 +74,8 @@ static uint8_t *dma_rx;
 static uint16_t rx_amount;
 static unsigned int stop_tasks, wait_us, stop_after, uninit_calls, resume_tasks, uninit_at_stop;
 static bool stopped, interrupts_disabled;
+static uint32_t events, errorsrc;
+int rbos_i2c_irq(void);
 unsigned int irq_lock(void) { return 0; }
 void irq_unlock(unsigned int key) {}
 void NVIC_ClearPendingIRQ(int irq) {}
@@ -77,15 +84,36 @@ int nrfx_twim_init(nrfx_twim_t *dev, nrfx_twim_config_t *cfg, twim_handler fn, v
 void nrfx_twim_enable(nrfx_twim_t *dev) {}
 void nrfx_twim_uninit(nrfx_twim_t *dev) { ++uninit_calls; }
 int nrfx_twim_xfer(nrfx_twim_t *dev, nrfx_twim_xfer_desc_t *desc, int flags)
-{ stopped = false; dma_rx = desc->rx; return 0; }
-void nrfx_twim_irq_handler(nrfx_twim_t *dev) {}
+{
+  stopped = false;
+  nrf_twim_event_clear(dev->p_twim, NRF_TWIM_EVENT_ERROR);
+  dma_rx = desc->rx;
+  return 0;
+}
+void nrfx_twim_irq_handler(nrfx_twim_t *dev)
+{
+  int type = nrf_twim_errorsrc_get_and_clear(dev->p_twim) ?
+      NRFX_TWIM_EVT_DATA_NACK : NRFX_TWIM_EVT_DONE;
+  on_complete(&(nrfx_twim_event_t){type}, 0);
+}
 bool nrf_gpio_pin_present_check(unsigned int pin) { return true; }
-uint16_t nrf_twim_rxd_amount_get(int reg) { return rx_amount; }
-uint16_t nrf_twim_txd_amount_get(int reg) { return 2; }
-bool nrf_twim_event_check(int reg, int event) { return stopped; }
-void nrf_twim_shorts_set(int reg, uint32_t mask) { assert(mask == 0); }
-void nrf_twim_int_disable(int reg, uint32_t mask) { interrupts_disabled = true; }
-void nrf_twim_task_trigger(int reg, int task) {
+uint16_t nrf_twim_rxd_amount_get(NRF_TWIM_Type *reg) { return rx_amount; }
+uint16_t nrf_twim_txd_amount_get(NRF_TWIM_Type *reg) { return 2; }
+bool nrf_twim_event_check(NRF_TWIM_Type *reg, int event) { return stopped; }
+void nrf_twim_event_clear(NRF_TWIM_Type *reg, int event)
+{
+  events &= ~(1u << event);
+  if (event == NRF_TWIM_EVENT_STOPPED) stopped = false;
+}
+uint32_t nrf_twim_errorsrc_get_and_clear(NRF_TWIM_Type *reg)
+{
+  uint32_t error = errorsrc;
+  errorsrc = 0;
+  return error;
+}
+void nrf_twim_shorts_set(NRF_TWIM_Type *reg, uint32_t mask) { assert(mask == 0); }
+void nrf_twim_int_disable(NRF_TWIM_Type *reg, uint32_t mask) { interrupts_disabled = true; }
+void nrf_twim_task_trigger(NRF_TWIM_Type *reg, int task) {
   if (task == NRF_TWIM_TASK_RESUME) ++resume_tasks;
   if (task == NRF_TWIM_TASK_STOP) {
     assert(resume_tasks == stop_tasks + 1);
@@ -165,6 +193,28 @@ int main(void) {
   assert(!rbos_nrf_i2c_busy());
   assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
   assert(uninit_calls == 4 && stop_tasks == 2);
+}
+""")
+
+    def test_delayed_stop_does_not_leave_nack_for_next_read(self):
+        self.run_driver("""
+int main(void) {
+  uint8_t rx = 0;
+  uint16_t count;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, 0, 0, 1) == RBOS_OK);
+  rbos_nrf_i2c_close();
+  errorsrc = 1;
+  for (int event = NRF_TWIM_EVENT_STOPPED; event <= NRF_TWIM_EVENT_LASTTX; ++event)
+    events |= 1u << event;
+  stopped = true;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK && uninit_calls == 1);
+  assert(rbos_nrf_i2c_start(0x50, 0, 0, 1) == RBOS_OK);
+  *dma_rx = 0xab;
+  rx_amount = 1;
+  rbos_i2c_irq();
+  assert(rbos_nrf_i2c_poll(&rx, &count) == RBOS_OK && count == 1 && rx == 0xab);
+  assert(events == 0);
 }
 """)
 
