@@ -1,6 +1,10 @@
-# P1/P2 runtime
+# RBOS のファームウェア
+
+[実装・検証状況](../research/implementation/status.md) / [固定 SDK でのビルド](../research/implementation/bm-build.md) / [DK の試験順と証拠](../research/implementation/checklist.md#残る-dk-試験の進め方)
 
 ## BLE の名前・広告・交渉（0.2.0）
+
+この節は既定の BLE 構成を扱います。[Ruby BLE](../research/implementation/ble-api.md) を有効にする `ble.conf` は BM preflight に含まれますが、firmware CI の debug job には含まれません。
 
 app の広告名は `RBOS_XXXX` です。`CONFIG_RBOS_BLE_NAME_PREFIX` の既定値は `RBOS`。FICR DEVICEID の word 1、word 0 の順に、各 word を big-endian の4 bytesにして連結します。固定 Zephyr の `hwinfo_get_device_id()` と同じ8 bytesを、OpenBlink と同じ reflected CRC16（多項式引数 `0x9EB2`、seed `0xFFFF`、最終 XOR なし）へ渡し、`%04X` の大文字16進4桁にします。CRC は BM の `crc16_reflect()` を使い、名前の生成と byte 順は host unittest で検査します。
 
@@ -113,9 +117,9 @@ build と Wasm の成功だけでは、実機の tick 精度、stack の余裕�
 
 Kconfig choice `RBOS_TEST_PROFILE` の既定は SELFTEST です。STRESS/OOM は debug build の west build の `--` の後に、それぞれ `-DEXTRA_CONF_FILE=<RBOS>/firmware/stress.conf` / `-DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf` を渡して選びます。全 profile が user task だけを生成します。CI は debug/release に加えて stress/oom を build し、同じ `firmware-evidence-<variant>-<sha>` 形式で証拠を保存します。
 
-STRESS は自己検査三 task に spinner 二 task を追加します。spinner は priority 128 で、coordinator の最終 PASS 後の `$p1_done` を sleep_ms で待ち、開始行を出して常時 ready の loop に入ります。各 spinner は VM tick で10000 msごとに `stress a=<count>` / `stress b=<count>` を出し、count は int32 の範囲に収めるため100万で巡回します。loop 内に sleep はありません。診断有効時は既定8 VMに対して計6 taskです。利用者承認済みの完全接続窓5分を採用しますが、この構成での実機確認は未完了です。
+STRESS は自己検査三 task に spinner 二 task を追加します。spinner は priority 128 で、coordinator の最終 PASS 後の `$p1_done` を sleep_ms で待ち、開始行を出して常時 ready の loop に入ります。各 spinner は VM tick で10000 msごとに `stress a=<count>` / `stress b=<count>` を出し、count は int32 の範囲に収めるため100万で巡回します。loop 内に sleep はありません。診断有効時は既定8 VMに対して計6 taskです。完全接続窓5分の条件は旧イメージで確認済みです。現行版での負荷試験は [実装・検証状況](../research/implementation/status.md)のとおり未確認です。
 
-OOM は `fault/oom.rb` 一つだけです。`OOM: start` の後、配列に1024 byteの文字列を保持し続けます。`vendor/mrubyc/src/alloc.c:570-578` の枯渇分岐は HAL の MRBC_OUT_OF_MEMORY を呼び、`src/hal/hal.h` では `mrbc_hal_abort("Ruby pool exhausted\n")` に展開します。想定する最終行は `RBOS fatal: Ruby pool exhausted` で、LOG_PANIC 後に halt し、自動 reboot はしません。NoMemoryError の rescue loop ではありません。DK での fatal log はまだ未確認です。Wasm は OOM task を runner の HAL で実行しますが、firmware 固有の fatal 処理は確認しません。
+OOM は `fault/oom.rb` 一つだけを実行します。`OOM: start` の後、配列に1024 byte の文字列を保持し続けます。pool が枯渇すると HAL の `mrbc_hal_abort` が `RBOS fatal: Ruby pool exhausted` を記録します。NoMemoryError の rescue loop ではありません。旧 debug イメージで fatal log を確認しましたが、現行版の halt や release の再起動は未確認です。Wasm は runner の HAL で実行するため、ファームウェア固有の fatal 処理は確認しません。
 
 BM evidence の `supervisor-link.json` は rrt0 の VM 呼出し relocation と、最終 ELF の `mrbc_run → __wrap_mrbc_vm_run → mrbc_vm_run` を記録します。GNU `--wrap` は link 時に参照を書き換えるため、link 前の obj の参照名は `mrbc_vm_run` のままです。最終呼出し先と両関数の byte hash を signed image と照合し、wrapper symbol の存在だけで合格にはしません。full ELF と秘密鍵は収集しません。host 試験では wrap なしの対照 link を拒否します。
 

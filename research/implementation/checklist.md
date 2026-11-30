@@ -2,6 +2,14 @@
 
 チェックは、記載した条件を満たす証拠がある項目だけに入れます。複合項目で一部だけ確認した場合の内訳は [実装・検証状況](status.md)を参照してください。方針は [判断記録](../architecture/decisions.md)、実施順は [段階計画](porting-plan.md)に記載しています。
 
+## 残る DK 試験の進め方
+
+1. **基準イメージと計測をそろえる。** [DK の準備](dk-provisioning.md)に従い、対象イメージで起動と自己検査を確認します。[P2 実機手順](p2-acceptance.md)に沿って、Button、温度、内部三電源と外部 ADC を確認します。測定前に基準電圧と許容区間を決めます。
+2. **外部配線と周辺機器を試す。** [対応範囲](../hardware/nrf54l15-dk-capabilities.md)と [資源予約](resource-reservations.md)を照合して追加設定と配線を選びます。外部 GPIO IRQ、PWM、UART、I2C、SPI を試し、波形・通信エラー・中断後の再取得を該当 API の条件で確認します。RNG、Clock、System OFF は取得、時刻精度、消費電流と復帰をそれぞれ確認します。
+3. **同時動作、更新と復旧を試す。** NFC と Ruby BLE を必要な製品構成で試し、SMP と共存することを確認します。現行 app から別版への DFU、保存データの保持、電源断からの復旧、WDT と長時間負荷は P3・P5・P6 の条件と [A7 fixture](a7-fixtures.md)に従います。
+
+試験ごとに commit、ビルド構成、DK revision、配線、測定条件、イメージとログの SHA-256 を残します。[ログと証拠の検査](development-gates.md)で判定できる項目には既存の checker を使い、波形や消費電流など checker が判定しないものは測定結果を別に残します。
+
 ## P0: 環境と target
 
 - [x] NCS/toolchain v3.3.0、BM v2.0.1、全 module SHA を固定する。[modules.txt](../../tools/bm-build/modules.txt) と `check-workspace.sh` で照合します。
@@ -71,14 +79,13 @@ GPIO/Button・Temperature・三電源 ADC の binding/backend、固定 ring と 
   - ring、IRQ 保護、nRF producer、foreground mailbox と Ruby 通知を実装し、host/Wasm で検査しました。実機の IRQ 競合・計数・電気特性は未確認のため、この項目は空欄のままです。
 - [x] 温度 API の契約を決める（class/method 名、返り値の型と単位、失敗時の例外、同期・非同期の扱い）。MPIG の六 class に温度は含まれないため、RBOS 独自の契約として決める。
   - 利用者承認済みの `Temperature.read`、Float °C、RuntimeError と同期経路を実装しました。[契約と RBS・検査の境界](temperature-api.md)を参照してください。
-- [ ] S115 公式の `sd_temp_get` で温度 backend を実装し、0.25°C 単位の換算と校正・精度条件を確認する。利用者承認により、MPSL が予約する TEMP を nrfx_temp/register から直接操作する旧案は置換する。TEMP IRQ215 は app で接続しない。約50 µsの同期処理が他 Ruby task・BLE/tick に与える影響を実機で確認する。
-- [ ] 温度 API を Wasm fake と DK 実機で試し、正常・driver failure・timeout の結果を記録する。
-  - 共有 binding と S115 backend、Wasm の正常・引数・失敗・復帰・反復検査を追加しました。SDK はソフトウェア timeout/cancel を提供せず、校正・精度条件と実時間の DK 検証は未完了です。backend とこの項目は空欄のまま残します。
+- [x] S115 の `sd_temp_get` を使用し、0.25°C 単位の値を換算する。MPSL が予約する TEMP を直接操作せず、app は TEMP IRQ215 を接続しない。Wasm fake で正常・引数・失敗・復帰・反復を検査する。
+- [ ] 温度の校正・精度と、同期処理が他の Ruby task、BLE、tick に与える影響を DK で確認する。SDK はソフトウェア timeout/cancel を提供しない。
 - [x] DVDD・AVDD・VDD の電源 ADC の公開契約を決める。内部入力の選択方法は RBOS 拡張とし、物理 pin・DT label と区別する。MPIG の `read_voltage` / `read`（Float、V）と `read_raw`（換算前の Integer）を維持し、raw 値の範囲・符号、Float 無効時、busy・timeout・driver failure、待機・所有・解放と RBS を定義する。[承認済みの入口と busy 方針、実装契約](adc-api.md)を参照する。
 - [ ] SAADC の三電源（DVDD/AVDD は内部 0.9 V、VDD は主電源）と外部 P1.12 の入力切替、校正、換算を実機で確認する。nrfx_saadc、IRQ 213、EasyDMA buffer と内部・外部の排他を予約表と照合する。VDD の固定分圧比は他 SoC から流用しない。
 - [ ] 電源 ADC の完了を IRQ から bounded event で foreground へ渡し、待機中も他 Ruby task と BM の保守処理が進むことを確認する。IRQ で Ruby を呼ばず、C の spin 待機だけで実装しない。
 - [ ] 三電源 ADC を Wasm fake と DK で検査する。fake は入力選択・換算境界・不正入力・busy・timeout・driver failure、DK は VDD と実測電源値の比較・DVDD/AVDD の妥当性・入力切替・反復測定を対象とする。許容誤差を仕様と校正条件から事前に決め、BLE 接続中の tick・stack/pool、map 増分を保存する。[計画と根拠](porting-plan.md#p2-native-class-と値の規約)参照。binding/backend と host/Wasm は実装・検査済みですが、実機試験が未完了のため空欄のままにします。
-- [x] UART 有効時は application の UARTE30 を UART 専用とし、shell は無効のままにする。NFC TIMER24 は NFC を無効にして使用せず、GRTC は既存予約を維持する。各 callback の実行 context を予約表で照合し、実機での競合は上記に残す。
+- [x] UART 有効時は UARTE30 を Ruby UART 専用とし、shell は無効のままにする。NFC 有効時は NFCT と TIMER24 を専用とし、GRTC は既存予約を維持する。各 callback の実行 context は[資源予約表](resource-reservations.md)を参照する。
 - [x] bonding は今回は採用せず、現行の非対応を維持する。将来採用時に BM_ZMS/SD backend と peer partition の予算を確保する。
 
 ## P3: C supervisor と信頼境界

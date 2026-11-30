@@ -46,4 +46,4 @@ SoftDevice の初期化、接続、広告の再開は既存の経路を使いま
 
 ## 検証
 
-Wasm fake は広告のバイト列、値、通知の受理、購読、送信待ち、SMP 優先、ドライバー失敗を再現します。BM preflight は S115 の API と既存の SMP・広告を同時にリンクします。実機では、初期化時の SoftDevice RAM 要求、scan response、read・notify と write 拒否、再接続、通知直後の SMP reset と DFU の完了を確認してください。
+Wasm fake は広告のバイト列、値、通知の受理、購読、送信待ち、SMP 優先、ドライバー失敗を再現します。BM preflight は `ble.conf` を含み、S115 の API と既存の SMP・広告を同時にリンクします。firmware CI の debug job は `ble.conf` を含みません。実機では、初期化時の SoftDevice RAM 要求、scan response、read・notify と write 拒否、再接続、通知直後の SMP reset と DFU の完了を確認してください。

@@ -1,68 +1,98 @@
 {
   "repo_notes": [
     {
-      "content": "RBOS は Ruby のバイトコードを実行するオペレーティングシステムを目指すリポジトリです。現在は初期段階で、README.md、LICENSE、.gitmodules、vendor/ の shallow submodule、エージェント向けの AGENTS.md・skills・DeepWiki 設定が中心です。未実装の OS 機能を、既にある機能のように説明しないでください。"
+      "content": "Wiki は日本語で書きます。コード、識別子、ファイル名、コマンドは原表記を使います。"
     },
     {
-      "content": "Wiki は日本語で書いてください。コード、識別子、ファイル名、コマンドは英語のまま記載します。README.md、AGENTS.md、.agents/skills/、.devin/wiki.json の文書も日本語です。"
+      "content": "対象は nRF54L15-DK の CPUAPP、固定 NCS Bare Metal、S115、MCUboot です。README.md で概要を、research/hardware/nrf54l15-dk-capabilities.md で対応範囲を確認してください。SoC の機能一覧を RBOS の実装一覧として扱わないでください。"
     },
     {
-      "content": "vendor/ 配下（vendor/yomiyasu、vendor/mrubyc、vendor/sdk-nrf-bm、vendor/sdk-mcuboot）は shallow submodule で取り込んだ外部コードです。内部を詳しく説明する必要はありません。RBOS がどの submodule をどの tag/commit で使っているかは .gitmodules と git submodule status を根拠にしてください。"
+      "content": "現行コードと research/implementation/status.md をもとに、既定構成、追加設定が必要な構成、未実装を区別してください。実装、host/Wasm、BM ビルド、DK 実機の証拠は別です。旧イメージの観測は、その版と試験条件に限って説明してください。"
     },
     {
-      "content": "docs/ は GitHub Pages で公開するサイト専用です。内部文書や設計メモを docs/ に置かないでください。公開サイトの内容は AGENTS.md の規則に従います。"
+      "content": "外部依存は .gitmodules と gitlink、固定 west workspace は tools/bm-build/modules.txt を確認してください。直接の submodule は vendor/yomiyasu、vendor/mrubyc、vendor/mruby、vendor/sdk-nrf-bm です。MCUboot は固定 west workspace の依存です。"
     },
     {
-      "content": "確認済みの事実と未確認事項を区別してください。現時点では OS の実装、ビルド、実機検証はありません。実験や測定を行っていない項目を結果として書かないでください。"
+      "content": "docs/ は GitHub Pages 専用です。設計、作業手順、試験証拠の根拠は research/ や firmware/README.md を参照してください。取りやめた計画は現行の仕様として書かないでください。"
     }
   ],
   "pages": [
     {
-      "title": "概要とプロジェクトの目的",
-      "purpose": "README.md の目的と現在の開発状況を説明する",
+      "title": "RBOS の概要と対応範囲",
+      "purpose": "対象ボードと、RBOS で利用できる機能を説明する",
       "page_notes": [
         {
-          "content": "README.md と .devin/wiki.json の repo_notes を主な根拠にしてください。未実装の機能を既存の機能として書かないでください。"
+          "content": "README.md、research/hardware/nrf54l15-dk-capabilities.md、research/implementation/status.md を根拠にしてください。"
         }
       ]
     },
     {
-      "title": "リポジトリ構成と開発ルール",
-      "purpose": "ディレクトリ構成、AGENTS.md の作業規約（main 保護、日本語、vendor/ の扱い、docs/ の役割、スキル）、Codex と Claude Code 向けのスキルリンクを説明する",
-      "parent": "概要とプロジェクトの目的",
+      "title": "起動と Ruby 実行",
+      "purpose": "MCUboot からの起動、const bytecode、VM、C supervisor の役割を説明する",
+      "parent": "RBOS の概要と対応範囲",
       "page_notes": [
         {
-          "content": "AGENTS.md、CLAUDE.md、.agents/skills/、.claude/skills/、.github/workflows/agent-docs.yml を根拠にしてください。"
+          "content": "firmware/CMakeLists.txt、firmware/src/main.c、firmware/src/runtime.c、firmware/src/supervisor.c、firmware/src/hal/、research/implementation/p4-host-acceptance.md を参照してください。Ruby task は user のみです。"
         }
       ]
     },
     {
-      "title": "vendor依存関係とshallow submodule",
-      "purpose": "vendor/yomiyasu、vendor/mrubyc、vendor/sdk-nrf-bm、vendor/sdk-mcuboot の役割、固定 commit、shallow 設定、更新時の確認を説明する",
-      "parent": "リポジトリ構成と開発ルール",
+      "title": "DK の配線と資源予約",
+      "purpose": "ボードの接続と、S115、BM、RBOS での資源の分担を説明する",
+      "parent": "RBOS の概要と対応範囲",
       "page_notes": [
         {
-          "content": ".gitmodules、git submodule status、.agents/skills/vendor-update/SKILL.md、各 vendor の README と LICENSE を根拠にしてください。vendor 内部の実装詳細は説明しないでください。"
+          "content": "research/hardware/nrf54l15-dk.md、research/implementation/resource-reservations.md、firmware/boards/、firmware/src/resources.c を参照してください。"
         }
       ]
     },
     {
-      "title": "公開サイト（docs/）",
-      "purpose": "docs/ が GitHub Pages で公開するサイト専用であること、内部文書を置かないこと、公開してよい内容だけを置くことを説明する",
-      "parent": "リポジトリ構成と開発ルール",
+      "title": "Ruby API と有効にする設定",
+      "purpose": "Ruby の標準構成と opt-in 構成を説明する",
+      "parent": "RBOS の概要と対応範囲",
       "page_notes": [
         {
-          "content": "AGENTS.md の言語と書式の節と .devin/wiki.json の repo_notes を根拠にしてください。docs/ が未作成の場合は、サイト内容を推測して書かないでください。"
+          "content": "sig/、src/rbos/、src/platform/nrf/、firmware/Kconfig、firmware/*.conf、research/implementation/api-contracts.json と各 API 文書を参照してください。"
         }
       ]
     },
     {
-      "title": "ライセンス",
-      "purpose": "リポジトリのライセンスと vendor submodule のライセンスを説明する",
-      "parent": "概要とプロジェクトの目的",
+      "title": "BLE・SMP・DFU",
+      "purpose": "S115 peripheral、任意の Ruby BLE、app の reset と署名済み更新の違いを説明する",
+      "parent": "RBOS の概要と対応範囲",
       "page_notes": [
         {
-          "content": "LICENSE と vendor/yomiyasu、vendor/mrubyc、vendor/sdk-nrf-bm、vendor/sdk-mcuboot の LICENSE・NOTICE を根拠にしてください。"
+          "content": "firmware/README.md、firmware/src/ble.c、firmware/src/mcumgr_reset.c、research/implementation/ble-api.md、research/dfu/ を参照してください。"
+        }
+      ]
+    },
+    {
+      "title": "ビルド・CI・実機証拠",
+      "purpose": "再現手順と、各検査が確認できる範囲を説明する",
+      "parent": "RBOS の概要と対応範囲",
+      "page_notes": [
+        {
+          "content": "research/implementation/bm-build.md、development-gates.md、status.md、checklist.md、tools/bm-build/、tools/mrubyc-wasm/、tests/、.github/workflows/ を参照してください。firmware CI の debug job と BM preflight の追加設定を区別してください。"
+        }
+      ]
+    },
+    {
+      "title": "開発規約と公開サイト",
+      "purpose": "作業規約、スキル、GitHub Pages の役割を説明する",
+      "parent": "RBOS の概要と対応範囲",
+      "page_notes": [
+        {
+          "content": "AGENTS.md、CLAUDE.md、.agents/skills/、.claude/skills/、docs/ を参照してください。"
+        }
+      ]
+    },
+    {
+      "title": "固定依存とライセンス",
+      "purpose": "直接の submodule、west workspace の依存、ライセンスの出典を説明する",
+      "parent": "開発規約と公開サイト",
+      "page_notes": [
+        {
+          "content": "LICENSE、.gitmodules、tools/bm-build/modules.txt、research/implementation/bm-build.md を参照してください。外部依存の内部実装ではなく、RBOS が使う版と役割を説明してください。"
         }
       ]
     }
