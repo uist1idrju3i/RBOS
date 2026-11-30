@@ -6,7 +6,7 @@
 
 1. **基準イメージと計測をそろえる。** [DK の準備](dk-provisioning.md)に従い、対象イメージで起動と自己検査を確認します。[P2 実機手順](p2-acceptance.md)に沿って、Button、温度、内部三電源と外部 ADC を確認します。測定前に基準電圧と許容区間を決めます。
 2. **外部配線と周辺機器を試す。** [対応範囲](../hardware/nrf54l15-dk-capabilities.md)と [資源予約](resource-reservations.md)を照合して追加設定と配線を選びます。外部 GPIO IRQ、PWM、UART、I2C、SPI を試し、波形・通信エラー・中断後の再取得を該当 API の条件で確認します。RNG、Clock、System OFF は取得、時刻精度、消費電流と復帰をそれぞれ確認します。
-3. **同時動作、更新と復旧を試す。** NFC と Ruby BLE を必要な製品構成で試し、SMP と共存することを確認します。現行 app から別版への DFU、保存データの保持、電源断からの復旧、WDT と長時間負荷は P3・P5・P6 の条件と [A7 fixture](a7-fixtures.md)に従います。
+3. **同時動作、更新と復旧を試す。** NFC と Ruby BLE を必要な製品構成で試し、SMP と共存することを確認します。現行 app から別版への DFU、電源断からの復旧、WDT と長時間負荷は P3・P5・P6 の条件と [A7 fixture](a7-fixtures.md)に従います。製品設定を保存する ZMS 領域の保持は、[Storage API の「中断からの復旧と DFU」](storage-api.md#中断からの復旧と-dfu)に従って実機で確認します。A7 の保持試験が確認するのは、別領域の `storage0` に書いた試験データです。
 
 試験ごとに commit、ビルド構成、DK revision、配線、測定条件、イメージとログの SHA-256 を残します。[ログと証拠の検査](development-gates.md)で判定できる項目には既存の checker を使い、波形や消費電流など checker が判定しないものは測定結果を別に残します。
 
