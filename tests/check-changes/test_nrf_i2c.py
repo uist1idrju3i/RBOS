@@ -75,10 +75,19 @@ static uint16_t rx_amount;
 static unsigned int stop_tasks, wait_us, stop_after, uninit_calls, resume_tasks, uninit_at_stop;
 static bool stopped, stopped_at_uninit, interrupts_disabled;
 static uint32_t events, errorsrc;
+static unsigned int pending_clear_calls;
+static uint32_t events_at_pending_clear, errorsrc_at_pending_clear;
+static bool stopped_at_pending_clear;
 int rbos_i2c_irq(void);
 unsigned int irq_lock(void) { return 0; }
 void irq_unlock(unsigned int key) {}
-void NVIC_ClearPendingIRQ(int irq) {}
+void NVIC_ClearPendingIRQ(int irq)
+{
+  ++pending_clear_calls;
+  events_at_pending_clear = events;
+  errorsrc_at_pending_clear = errorsrc;
+  stopped_at_pending_clear = stopped;
+}
 int nrfx_twim_init(nrfx_twim_t *dev, nrfx_twim_config_t *cfg, twim_handler fn, void *ctx)
 { on_complete = fn; return 0; }
 void nrfx_twim_enable(nrfx_twim_t *dev) {}
@@ -206,12 +215,15 @@ static void test_reopen(unsigned int stop_delay, unsigned int expected_uninit_ca
   stop_after = stop_delay;
   wait_us = 0;
   if (!stop_delay) rbos_nrf_i2c_close();
+  unsigned int before_clear = pending_clear_calls;
   errorsrc = 1;
   for (int event = NRF_TWIM_EVENT_STOPPED; event <= NRF_TWIM_EVENT_LASTTX; ++event)
     events |= 1u << event;
   if (stop_delay) rbos_nrf_i2c_close();
   else stopped = true;
   assert(rbos_nrf_i2c_open(100000) == RBOS_OK && uninit_calls == expected_uninit_calls);
+  assert(pending_clear_calls == before_clear + 1);
+  assert(events_at_pending_clear == 0 && errorsrc_at_pending_clear == 0 && !stopped_at_pending_clear);
   assert(rbos_nrf_i2c_start(0x50, 0, 0, 1) == RBOS_OK);
   *dma_rx = 0xab;
   rx_amount = 1;
