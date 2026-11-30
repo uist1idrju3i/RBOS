@@ -261,6 +261,15 @@ int main(void) {
   assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 1);
   on_complete(&(nrfx_twim_event_t){NRFX_TWIM_EVT_DONE}, 0);
   assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 2);
+
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  rbos_nrf_i2c_close();
+  assert(wait_us == 1000 && !stopped && uninit_calls == 0);
+  assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 2);
+  stopped = true;
+  rbos_nrf_i2c_service();
+  assert(uninit_calls == 1);
+  assert(rbos_nrf_system_off(0) == RBOS_BUSY && wake_checks == 3);
 }
 """, ["firmware/src/power.c"], {
             "bm/softdevice_handler/nrf_sdh.h": "int nrf_sdh_disable_request(void);\n",
