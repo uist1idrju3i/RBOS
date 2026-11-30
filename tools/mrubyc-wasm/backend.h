@@ -5,6 +5,7 @@
 
 void rbos_wasm_i2c_control(uint8_t flags);
 bool rbos_wasm_i2c_open(void);
+bool rbos_wasm_i2c_transfer_active(void);
 void rbos_wasm_spi_control(uint8_t flags);
 bool rbos_wasm_spi_open(void);
 bool rbos_wasm_spi_transfer_active(void);

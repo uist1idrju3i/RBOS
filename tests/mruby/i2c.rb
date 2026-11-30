@@ -24,8 +24,9 @@ puts "PASS: I2C bytes, repeated start and short transfers"
 
 NativeFixture.i2c_control(1)
 $i2c_worker_start = true
-100.times do
-  break if $i2c_worker_owner
+deadline = Clock.monotonic_ms + 250
+until NativeFixture.i2c_transfer_active
+  raise "I2C worker did not start a transfer" if Clock.monotonic_ms >= deadline
   sleep_ms(1)
 end
 raise "I2C worker did not get bus" unless $i2c_worker_owner
@@ -43,6 +44,7 @@ while NativeFixture.i2c_open
   raise "I2C cancellation did not close the bus" if Clock.monotonic_ms >= deadline
   sleep_ms(1)
 end
+raise "I2C transfer stayed active after cancellation" if NativeFixture.i2c_transfer_active
 NativeFixture.i2c_control(0)
 bus = I2C.new
 raise "I2C after cancellation" unless bus.read(0x50, 1) == "P"

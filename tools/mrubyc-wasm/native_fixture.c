@@ -433,6 +433,11 @@ static void i2c_open(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_BOOL_RETURN(rbos_wasm_i2c_open());
 }
 
+static void i2c_transfer_active(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  SET_BOOL_RETURN(rbos_wasm_i2c_transfer_active());
+}
+
 static void i2c_tx(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   uint16_t size;
@@ -515,6 +520,7 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "ble_control", ble_control);
   mrbc_define_method(NULL, cls, "i2c_control", i2c_control);
   mrbc_define_method(NULL, cls, "i2c_open", i2c_open);
+  mrbc_define_method(NULL, cls, "i2c_transfer_active", i2c_transfer_active);
   mrbc_define_method(NULL, cls, "i2c_speed", i2c_speed);
   mrbc_define_method(NULL, cls, "i2c_tx", i2c_tx);
   mrbc_define_method(NULL, cls, "spi_control", spi_control);
