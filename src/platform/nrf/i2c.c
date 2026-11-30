@@ -42,7 +42,7 @@ DT_FOREACH_CHILD_STATUS_OKAY(DT_NODELABEL(rbos_gpio_pins), I2C_EXCLUDE_GPIO)
 static nrfx_twim_t instance = NRFX_TWIM_INSTANCE(NRF_TWIM21);
 static uint8_t tx_dma[RBOS_I2C_CAPACITY] __aligned(4);
 static uint8_t rx_dma[RBOS_I2C_CAPACITY] __aligned(4);
-static bool opened, reading, stop_timed_out;
+static bool opened, reading, stop_pending;
 static enum rbos_status result;
 static uint16_t transferred;
 
@@ -72,18 +72,28 @@ static void complete(nrfx_twim_event_t const *event, void *context)
 
 ISR_DIRECT_DECLARE(rbos_i2c_irq)
 {
-  nrfx_twim_irq_handler(&instance);
+  if (!stop_pending) nrfx_twim_irq_handler(&instance);
   return 0;
+}
+
+static void uninit(void)
+{
+  nrfx_twim_uninit(&instance);
+  NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
 }
 
 enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
 {
   nrfx_twim_config_t config = NRFX_TWIM_DEFAULT_CONFIG(I2C_SCL, I2C_SDA);
   if (frequency != 100000 && frequency != 400000) return RBOS_UNSUPPORTED;
-  if (stop_timed_out) return RBOS_IO_ERROR;
   if (opened) return RBOS_BUSY;
   if (!nrf_gpio_pin_present_check(I2C_SCL) || !nrf_gpio_pin_present_check(I2C_SDA))
     return RBOS_INVALID_PIN;
+  if (stop_pending) {
+    if (!nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED)) return RBOS_IO_ERROR;
+    uninit();
+    stop_pending = false;
+  }
   if (frequency == 400000) config.frequency = NRF_TWIM_FREQ_400K;
   config.interrupt_priority = I2C_PRIO;
   BM_IRQ_DIRECT_CONNECT(I2C_IRQ, I2C_PRIO, rbos_i2c_irq, 0);
@@ -130,7 +140,8 @@ enum rbos_status rbos_nrf_i2c_poll(uint8_t *rx, uint16_t *count)
 bool rbos_nrf_i2c_busy(void)
 {
   unsigned int key = irq_lock();
-  bool busy = opened && result == RBOS_PENDING;
+  bool busy = (opened && result == RBOS_PENDING) ||
+    (stop_pending && !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED));
   irq_unlock(key);
   return busy;
 }
@@ -147,10 +158,14 @@ void rbos_nrf_i2c_close(void)
     for (unsigned int elapsed = 0; elapsed < I2C_STOP_TIMEOUT_US &&
          !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED); ++elapsed)
       k_busy_wait(1);
-    stop_timed_out = !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED);
+    stop_pending = !nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED);
   }
-  nrfx_twim_uninit(&instance);
-  NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
+  if (stop_pending) {
+    nrf_twim_int_disable(instance.p_twim, NRF_TWIM_ALL_INTS_MASK);
+    NVIC_ClearPendingIRQ((IRQn_Type)I2C_IRQ);
+  } else {
+    uninit();
+  }
   opened = false;
   irq_unlock(key);
 }

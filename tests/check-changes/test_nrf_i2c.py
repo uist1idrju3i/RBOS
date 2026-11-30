@@ -39,6 +39,7 @@ void NVIC_ClearPendingIRQ(IRQn_Type irq);
 #define NRFX_TWIM_XFER_DESC_RX(addr, rx, nr) {rx}
 enum { NRFX_TWIM_EVT_ADDRESS_NACK, NRFX_TWIM_EVT_DONE, NRFX_TWIM_EVT_DATA_NACK };
 enum { NRF_TWIM_TASK_RESUME, NRF_TWIM_TASK_STOP, NRF_TWIM_EVENT_STOPPED };
+#define NRF_TWIM_ALL_INTS_MASK 1
 typedef struct { int p_twim; } nrfx_twim_t;
 typedef struct { unsigned frequency, interrupt_priority; } nrfx_twim_config_t;
 typedef struct { uint8_t *rx; } nrfx_twim_xfer_desc_t;
@@ -55,6 +56,7 @@ uint16_t nrf_twim_txd_amount_get(int);
 bool nrf_twim_event_check(int, int);
 void nrf_twim_task_trigger(int, int);
 void nrf_twim_shorts_set(int, uint32_t);
+void nrf_twim_int_disable(int, uint32_t);
 """,
 }
 
@@ -66,7 +68,7 @@ static twim_handler on_complete;
 static uint8_t *dma_rx;
 static uint16_t rx_amount;
 static unsigned int stop_tasks, wait_us, stop_after, uninit_calls, resume_tasks, uninit_at_stop;
-static bool stopped;
+static bool stopped, interrupts_disabled;
 unsigned int irq_lock(void) { return 0; }
 void irq_unlock(unsigned int key) {}
 void NVIC_ClearPendingIRQ(int irq) {}
@@ -82,6 +84,7 @@ uint16_t nrf_twim_rxd_amount_get(int reg) { return rx_amount; }
 uint16_t nrf_twim_txd_amount_get(int reg) { return 2; }
 bool nrf_twim_event_check(int reg, int event) { return stopped; }
 void nrf_twim_shorts_set(int reg, uint32_t mask) { assert(mask == 0); }
+void nrf_twim_int_disable(int reg, uint32_t mask) { interrupts_disabled = true; }
 void nrf_twim_task_trigger(int reg, int task) {
   if (task == NRF_TWIM_TASK_RESUME) ++resume_tasks;
   if (task == NRF_TWIM_TASK_STOP) {
@@ -154,8 +157,14 @@ int main(void) {
   assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
   stop_after = 0;
   rbos_nrf_i2c_close();
-  assert(stop_tasks == 2 && uninit_calls == 4 && wait_us == 1003 && !stopped);
+  assert(stop_tasks == 2 && uninit_calls == 3 && wait_us == 1003 && !stopped);
+  assert(interrupts_disabled && rbos_nrf_i2c_busy());
   assert(rbos_nrf_i2c_open(100000) == RBOS_IO_ERROR);
+  assert(uninit_calls == 3);
+  stopped = true;
+  assert(!rbos_nrf_i2c_busy());
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(uninit_calls == 4 && stop_tasks == 2);
 }
 """)
 
