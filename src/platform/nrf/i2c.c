@@ -97,6 +97,14 @@ static void finish_delayed_stop(void)
   stop_pending = false;
 }
 
+void rbos_nrf_i2c_service(void)
+{
+  unsigned int key = irq_lock();
+  if (stop_pending && nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED))
+    finish_delayed_stop();
+  irq_unlock(key);
+}
+
 enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
 {
   nrfx_twim_config_t config = NRFX_TWIM_DEFAULT_CONFIG(I2C_SCL, I2C_SDA);
@@ -104,10 +112,8 @@ enum rbos_status rbos_nrf_i2c_open(uint32_t frequency)
   if (opened) return RBOS_BUSY;
   if (!nrf_gpio_pin_present_check(I2C_SCL) || !nrf_gpio_pin_present_check(I2C_SDA))
     return RBOS_INVALID_PIN;
-  if (stop_pending) {
-    if (!nrf_twim_event_check(instance.p_twim, NRF_TWIM_EVENT_STOPPED)) return RBOS_IO_ERROR;
-    finish_delayed_stop();
-  }
+  rbos_nrf_i2c_service();
+  if (stop_pending) return RBOS_IO_ERROR;
   if (frequency == 400000) config.frequency = NRF_TWIM_FREQ_400K;
   config.interrupt_priority = I2C_PRIO;
   BM_IRQ_DIRECT_CONNECT(I2C_IRQ, I2C_PRIO, rbos_i2c_irq, 0);

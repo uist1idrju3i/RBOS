@@ -7,6 +7,9 @@
 #include "mcumgr_reset.h"
 #include "rbos/native.h"
 #include "rbos/bindings.h"
+#if defined(CONFIG_RBOS_I2C)
+#include "i2c.h"
+#endif
 #if defined(CONFIG_RBOS_SATURATION_FIXTURE) || defined(CONFIG_RBOS_RETENTION_FIXTURE)
 #include "rbos_fixture.h"
 #endif
@@ -80,6 +83,9 @@ void rbos_maintenance(bool idle)
 	rbos_retention_poll();
 #endif
 	rbos_bindings_service();
+#if defined(CONFIG_RBOS_I2C)
+	rbos_nrf_i2c_service();
+#endif
 	uint32_t drain_us = k_cyc_to_us_floor32(k_cycle_get_32() - drain_start);
 	if (drain_us > drain_max_us) drain_max_us = drain_us;
 	for (int i = 0; i < 4; ++i) {

@@ -218,6 +218,24 @@ int main(void) {
 }
 """)
 
+    def test_service_uninitializes_delayed_stop_without_another_open(self):
+        self.run_driver("""
+int main(void) {
+  const uint8_t tx = 1;
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK);
+  assert(rbos_nrf_i2c_start(0x50, &tx, 1, 0) == RBOS_OK);
+  rbos_nrf_i2c_close();
+  rbos_nrf_i2c_service();
+  assert(uninit_calls == 0 && rbos_nrf_i2c_busy());
+  stopped = true;
+  rbos_nrf_i2c_service();
+  assert(uninit_calls == 1 && !rbos_nrf_i2c_busy());
+  rbos_nrf_i2c_service();
+  assert(uninit_calls == 1);
+  assert(rbos_nrf_i2c_open(100000) == RBOS_OK && uninit_calls == 1);
+}
+""")
+
     def test_system_off_rejects_active_transfer_before_touching_hardware(self):
         self.run_driver("""
 #include "power.h"
