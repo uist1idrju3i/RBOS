@@ -22,7 +22,7 @@ title: ロードマップ
 
 P0・P1 は承認済みの条件で完了しました。GPIO/Button、温度、内部三電源 ADC を実装し、debug image で Button の押下・解放と温度・電圧の数値表示を確認しました。Wasm と nRF firmware の build は CI で検査します。精度、実機の長時間試験、DFU の障害試験は残っています。
 
-現在は Ruby bytecode を firmware に埋め込みます。OpenBlink の BLE bytecode 転送、storage、動的 reload、転送時の認証は将来計画です。
+現在は Ruby bytecode をファームウェアに埋め込みます。製品設定を内蔵 RRAM に保存する機能は追加設定で使えますが、OpenBlink の BLE bytecode 転送、bytecode を個別に保存する仕組み、動的 reload、転送時の認証は未実装です。
 
 ## 参加するときの資料
 

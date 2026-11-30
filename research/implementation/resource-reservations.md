@@ -22,13 +22,14 @@ S115 の予約は `vendor/sdk-nrf-bm/components/softdevice/nrf54l/s115/s115_API/
 | SWI00–02 | S115、mask `0x7` | SD event は SWI01 IRQ29、NVIC priority6。独自 handler に置き換えない |
 | UARTE20 / SERIAL20 IRQ198 | BM console/logging、既定 NVIC priority5 | TX=P1.04、任意 CTS=P1.07。SPIM/TWIM 等の同じ SERIAL20 instance と共有しない |
 | UARTE30 / SERIAL30 IRQ260、NVIC priority7 | `CONFIG_RBOS_UART=y` のときだけ RBOS の [UART](uart-api.md) | TX/RX=P0.00/P0.01。RTS/CTS は使わない。shell と同じ SERIAL30 の TWIM/SPIM は併用しない |
+| TWIM21 / SERIAL21 IRQ199、NVIC priority7 | `CONFIG_RBOS_I2C=y` のときだけ RBOS の [I2C](i2c-api.md) | SCL・SDA は overlay。同じ SERIAL21 の別機能とは併用しない |
 | SPIM22 / SERIAL22 IRQ200、NVIC priority7 | `CONFIG_RBOS_SPI=y` のときだけ RBOS の [SPI](spi-api.md) | SCK・MOSI・MISO は overlay。CS は GPIO を使い、同じ SERIAL22 の別機能は併用しない |
-| TIMER24 IRQ206 | NFC の nrfx_nfct が使う候補 | NFC を採用した構成では予約し、汎用 timer と重ねない。現 app で NFC は初期化していない |
+| NFCT、TIMER24 IRQ206 | `CONFIG_RBOS_NFC=y` のときだけ [NFC](nfc-api.md) | TIMER24 は NFCT の不具合回避に使う。割込みの優先度は5で、汎用 timer として使わない |
 | GPIOTE20 IRQ1=219、GPIOTE30 IRQ1=269、各 NVIC priority7 | Button backend が instance を所有 | 通常 image は P1 Button0..2 が20、P0 Button3 が30。watch ごとに IN channel を確保・解放し、PORT/SENSE/DPPI は使わない。[A7 fixture](a7-fixtures.md)限定で sw0 を P1.11 の OUT＋PORT/SENSE に置換し、TIMER21→DPPIC20 の接続を動的確保する |
-| GPIO P0/P1/P2 | DT メタデータに列挙した8 pinだけを GPIO へ公開 | LED0..3=73/42/71/46、Button0..3=45/41/40/4。全 pin 表記で物理値。Button 所有中は再設定・write を busy にし、その他の pin は reserved |
+| GPIO P0/P1/P2 | 既定では LED1〜3、Button 0〜3 を公開 | LED1〜3=42/71/46、Button 0〜3=45/41/40/4。Button 所有中の再設定・書き込みは busy。外部ピンは DT の許可リストで追加する |
 | SAADC channel0、IRQ213 / NVIC priority7、4-byte aligned static sample | ADC backend | S115 の上記予約には含まれない。内部 DVDD/AVDD/VDD と外部 P1.12（AIN5）を一つの owner で排他し、後発は busy。P1.12 は GPIO/Button と UARTE21/LPUARTE に開放しない。[停止確認と寿命](adc-api.md) |
 | PWM20 channel0、P1.14、静的 DMA word | PWM backend | LED3 を GPIO と排他。PWM IRQ は接続せず、停止確認は foreground で行う。[PWM の使い方](pwm-api.md) |
-| LED0=P2.09 | 起動 C、自己検査後は Ruby 診断 task | GPIO API へ引き渡して点灯。現行 board の LED は active-high |
+| LED0=P2.09 | C の状態表示専用 | GPIO と Button には公開しない。現行 board の LED は active-high |
 
 IRQ 接続の根拠は `vendor/sdk-nrf-bm/subsys/softdevice_handler/irq_connect.c:47-74`、SD event は `vendor/sdk-nrf-bm/components/softdevice/nrf54l/s115/s115_API/include/nrf_soc.h:81-85`、BM の予約は `vendor/sdk-nrf-bm/doc/nrf-bm/drivers/allocation_interrupts.rst:9-18,26-38` です。pin は `vendor/sdk-nrf-bm/boards/nordic/bm_nrf54l15dk/include/board-config.h:36-107` に従います。NFC timer は `vendor/sdk-nrf-bm/doc/nrf-bm/libraries/nfc/integration_notes.rst:33-57` が根拠です。board-config の override は各 backend 追加時にも再照合します。
 
@@ -63,7 +64,7 @@ IRQ 接続の根拠は `vendor/sdk-nrf-bm/subsys/softdevice_handler/irq_connect.
 
 BM scheduler は `sizeof(struct bm_scheduler_event) + len` を固定 heap から `K_NO_WAIT` で確保し、payload をコピーします。handler 実行が終わるまでその allocation は解放されません。512 Bを512件、あるいは `512 / header` 件の保証として扱いません。`resource_probe.c` は SoftDevice 有効化・VM 作成前に payload 0/16/64 Bを各最大64件まで defer し、drain 後の再確保・内容・件数を確認します。`scheduler_probe payload=… accepted=… delivered=… exhausted=… recovered=…` を出し、64件到達で exhausted=0なら容量は下限だけです。probe の host 検査と実 SDK build は成功しても、実機での件数・SDH producer が同居する時の余裕は未確認です。起動後の queue を意図的に枯渇させる試験は行いません。`bm_scheduler_process()` は空になるまで drain するため、厳密な時間上限は P6 に残します。出典: `vendor/sdk-nrf-bm/lib/bm_scheduler/bm_scheduler.c:22-80`。
 
-console は利用者承認の UARTE20 を維持し、`resources.c` は BM UARTE と shell/NFC 無効を build 時に検査します。UART を有効にした build でも、UARTE30 は取得時だけ初期化します。pairing/bonding は現行どおり拒否するため、P2 では peer partition や BM_ZMS/SD storage の予算を追加しません。将来採用する際に改めて予約します。
+console は利用者承認の UARTE20 を維持します。[資源のビルド時検査](../../firmware/src/resources.c)では、BM UARTE を必須とし、shell と NFC Type 4 Tag ライブラリを禁止します。`CONFIG_RBOS_NFC` と NFC Type 2 Tag ライブラリ（`CONFIG_NFC_T2T_NRFXLIB`）は両方有効か、両方無効でなければなりません。UART を有効にした build でも、UARTE30 は取得時だけ初期化します。pairing/bonding は現行どおり拒否するため、P2 では peer partition や BM_ZMS/SD storage の予算を追加しません。将来採用する際に改めて予約します。
 
 ## SD RAM と build の証拠
 

@@ -112,7 +112,9 @@ west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   -DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf
 ```
 
-UART、製品 storage、System OFF、NFC を使わないローカルの build では、対応する追加設定を省きます。UART が無効なら P0.00/P0.01 は UART 用に予約されません。製品 storage、System OFF、NFC を release で使う場合は、`-DEXTRA_CONF_FILE` に対応する設定を指定してください。
+firmware CI の debug job は上記の追加設定を使い、BM preflight ではさらに `ble.conf` を読み込みます。Ruby BLE を実機で試す場合は、製品ビルドの `-DEXTRA_CONF_FILE` に `ble.conf` を加えてください。preflight の検査用イメージは書き込まないでください。既定の release は追加設定なしです。
+
+追加機能を使わないローカルビルドでは、対応する設定を省きます。UART が無効なら P0.00/P0.01 は Ruby UART 用に予約されません。I2C・SPI を有効にするときは、信号ピンを指定する overlay も追加してください。
 
 外部 GPIO 割込みを使わない場合は `gpio-irq.overlay` を省きます。CI の debug と preflight だけが、この例の P1.11 入力を追加します。
 

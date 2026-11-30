@@ -4,16 +4,16 @@ title: 構成とタスクモデル
 ---
 {% include nav.html %}
 
-## 構成案
+## 現行の構成
 
-以下は実装を進めるための設計方針です。nRF 上での RBOS 動作を確認した完成構成ではありません。
+以下は nRF54L15-DK 向けファームウェアの構成です。実機での確認範囲は[検証状況](https://github.com/uist1idrju3i/RBOS/blob/main/research/implementation/status.md)を参照してください。
 
 ```text
 MCUboot
   ├─ slot0: RBOS application
   │    ├─ mruby/c VM + rrt0 scheduler
   │    ├─ Bare Metal HAL + shared Ruby bindings
-  │    ├─ system Ruby tasks
+  │    ├─ C supervisor
   │    └─ user Ruby tasks
   ├─ slot1: BLE MCUmgr firmware loader
   └─ shared SoftDevice S115 / metadata / application storage
@@ -37,7 +37,7 @@ mruby/c の loader は元 bytecode への参照を保持しますが、IREP の�
 
 rrt0 は priority と同 priority 内の巡回を用いて VM を切り替えます。Ruby は sleep、pass、Mutex、join などを使って task を連携させます。tick と native callback の実行時間は応答性に影響するため、Wasm CI と実機 timing 試験の両方が必要です。
 
-system task と user task の権限を分ける計画ですが、class を登録しただけではアクセス制御になりません。特権 method で caller の権限を検査し、task の生成・破棄に合わせて失効させる仕組みは今後の実装対象です。
+管理処理は C supervisor が担当し、Ruby task は user のみです。Ruby task 間の隔離は実装していません。
 
 ## 根拠と詳細
 

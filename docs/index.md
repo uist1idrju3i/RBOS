@@ -8,17 +8,17 @@ title: RBOS — Ruby Bytecode OS
 
 RBOS（Ruby Bytecode OS）は、mruby/c の VM と rrt0 scheduler を OS の中核に置くプロジェクトです。Nordic の nRF Connect SDK Bare Metal 上で、複数の Ruby task を動かす構成を研究しています。
 
-目標は、製品開発者が主に Ruby を書き、通常は C を編集せずに利用できることです。DeviceTree などの board 設定は必要です。周辺機器への接続や Ruby API は RBOS 側で整備する方針です。
+製品開発者が主に Ruby を書き、通常は C を編集せずに使えることを目指しています。接続する機器に応じて、DeviceTree などでボードを設定します。
 
 ## 現在の状況
 
-研究・実装準備の段階です。技術調査、Wasm 上の mruby/c smoke CI、共有 Ruby API の登録入口と backend の土台があります。nRF 用の RBOS firmware、実際の device API、system-task の権限モデルはまだ実装されていません。
+nRF54L15-DK 向けのファームウェアで Ruby task を実行できます。Ruby から GPIO、ADC、PWM を使えます。UART、I2C、SPI、NFC には追加設定が必要です。[対応範囲](https://github.com/uist1idrju3i/RBOS/blob/main/research/hardware/nrf54l15-dk-capabilities.md)では、未実装の機能も区別しています。
 
-CI は task・Mutex・例外処理などを確認しますが、実機の動作、BLE、DFU、消費電力を保証するものではありません。製品への導入手順が完成している段階ではありません。
+一部の機能は旧イメージで実機動作を確認しました。製品への導入に必要な試験は残っています。[実装・検証状況](https://github.com/uist1idrju3i/RBOS/blob/main/research/implementation/status.md)では、実機で観測した範囲を CI の検査と分けて示しています。
 
 ## 対象ハードウェア
 
-対象は **Nordic Semiconductor nRF54L15-DK** です。central は使わず、SoftDevice は **S115** を選びます。想定する board target は次のとおりです。
+対象は **Nordic Semiconductor nRF54L15-DK** です。central は使わず、SoftDevice は **S115** を使います。ビルド対象は次のとおりです。
 
 ```text
 bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot
