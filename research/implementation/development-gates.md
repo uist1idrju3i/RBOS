@@ -53,14 +53,14 @@ build の終了値を保持する `pipefail` 環境で全 build log を保存し
 
 ```sh
 tools/bm-build/collect-evidence.sh "<workspace>" "<build-directory>" "<new-evidence-directory>" "<build.log>"
-python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug
+python3 tools/bm-build/verify-evidence.py "<evidence-directory>" --profile debug --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --expect-i2c debug
 ```
 
 CI では debug だけで製品 storage を有効にするため、上の例では `--expect-storage debug` を指定します。製品 storage が無効な成果物を検証するときは、この引数を省略します。
 
 `REVISION` は期待する source の完全な40桁 SHA です。image 版は checkout の `firmware/VERSION` と照合し、別の版なら `--version X.Y.Z+TWEAK` を明示します。検査結果は JSON と終了値で返します。
 
-bytecode manifest の schema 2 では UART の bytecode が必須です。schema 1 の証拠は、UART 導入前と導入直後のどちらも引き続き検査できます。
+bytecode manifest の schema 3 では UART と I2C の bytecode が必須です。schema 1 と 2 の証拠も、従来どおり検査できます。
 
 検査対象は source SHA と dirty 状態、固定 SDK/module の path と SHA、checksum の完全性、MCUboot header の magic・長さ・版・flags、profile 別の `.config`、秘密鍵の file/content 不在、symlink と危険な checksum path、map と build log の使用量、IRQ vector です。IRQ 213/219/269 は map の `saadc_irq` / `button_irq20` / `button_irq30` の Thumb address と照合します。
 
@@ -75,10 +75,10 @@ RAM は Memory Configuration の容量ではなく、RAM origin から最後の 
 四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --expect-i2c debug --baseline "<baseline-parent>"
 ```
 
-`--expect-system-off debug` と `--expect-nfc debug` は CI と同じく、debug だけで各機能が有効なことを照合します。NFC の検査では BM の NFC platform と Type 2 タグライブラリの設定も確認します。過去の成果物や別の構成を検査するときは省略できます。
+`--expect-system-off debug`、`--expect-nfc debug`、`--expect-i2c debug` は CI と同じく、debug だけで各機能が有効なことを照合します。I2C を有効にした成果物は IRQ 199 のベクタも照合します。過去の成果物や別の構成を検査するときは該当する引数を省略できます。
 
 `--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
 

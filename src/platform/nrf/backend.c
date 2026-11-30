@@ -22,6 +22,9 @@
 #if defined(CONFIG_RBOS_UART)
 #include "uart.h"
 #endif
+#if defined(CONFIG_RBOS_I2C)
+#include "i2c.h"
+#endif
 #if defined(CONFIG_RBOS_GPIO)
 #include "gpio.h"
 #include "button.h"
@@ -94,6 +97,10 @@ const struct rbos_backend *rbos_nrf_backend(void)
     .uart_rx_take = rbos_nrf_uart_rx_take, .uart_tx = rbos_nrf_uart_tx,
     .uart_tx_status = rbos_nrf_uart_tx_status, .uart_tx_cancel = rbos_nrf_uart_tx_cancel,
     .uart_close = rbos_nrf_uart_close,
+#endif
+#if defined(CONFIG_RBOS_I2C)
+    .i2c_open = rbos_nrf_i2c_open, .i2c_start = rbos_nrf_i2c_start,
+    .i2c_poll = rbos_nrf_i2c_poll, .i2c_close = rbos_nrf_i2c_close,
 #endif
 #if defined(CONFIG_NRFX_SAADC)
     .uptime_ms = rbos_nrf_uptime_ms, .adc_start = rbos_nrf_adc_start,

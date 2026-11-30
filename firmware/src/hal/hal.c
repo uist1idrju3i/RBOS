@@ -27,7 +27,7 @@ static void tick_handler(void *context)
 	uint64_t elapsed = now - last_ms;
 	if (elapsed > 1) ++ticks.catchups;
 	while (last_ms < now) {
-		mrbc_tick();
+		rbos_supervisor_tick();
 		++ticks.count;
 		++last_ms;
 	}

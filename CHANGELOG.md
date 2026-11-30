@@ -17,6 +17,7 @@
 - DT で登録した外部入力に `GPIO#irq`、`irq_poll`、`irq_close` を追加しました。CI のピンは DK の P1.11 です。実機は未確認です。
 - `firmware/nfc.conf` を追加すると、DK を読み取り専用の NFC Type 2 タグとして使えます。`NFC.start` で URI またはテキストを設定し、`NFC.stop` で停止します。実機は未確認です。
 - `firmware/ble.conf` を追加すると、Ruby から BLE 広告の名前と manufacturer data を設定し、独自の GATT characteristic の値を読み取り・通知用に公開できます。実機は未確認です。
+- `firmware/i2c.conf` と DT overlay を追加すると、Ruby から 7-bit I2C を 100/400 kHz で使えます。既定のイメージはピンを割り当てません。実機は未確認です。
 
 - `CONFIG_RBOS_UART=y` で、nRF54L15-DK の UARTE30 を Ruby の UART として使えます。P0.00/P0.01 のループバック手順を追加しました。実機の送受信は未確認です。
 - `CONFIG_RBOS_STORAGE=y` で、nRF54L15-DK の専用 RRAM 領域に Ruby から設定値を保存できます。固定版 ZMS の補正により、セクター回収を挟んだ書き込みや削除でも元の記録長を使います。電源断の復旧と DFU 後の保持は実機未確認です。

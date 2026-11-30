@@ -4,6 +4,7 @@
 #include "rbos/button.h"
 #include "rbos/pwm.h"
 #include "rbos/uart.h"
+#include "rbos/i2c.h"
 #include "rbos/storage.h"
 #include "rbos/rng.h"
 #include "rbos/clock.h"
@@ -18,6 +19,7 @@ static void run_task(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   rbos_pwm_service();
   rbos_uart_service();
+  rbos_i2c_service();
   rbos_nfc_service();
   rbos_ble_service();
   task_run(vm, v, argc);
@@ -57,6 +59,7 @@ void rbos_define_classes(const struct rbos_backend *backend)
   rbos_button_define(backend);
   rbos_pwm_define(backend);
   rbos_uart_define(backend);
+  rbos_i2c_define(backend);
   rbos_storage_define(backend);
   rbos_rng_define(backend);
   rbos_clock_define(backend);

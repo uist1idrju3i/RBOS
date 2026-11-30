@@ -1,0 +1,10 @@
+description: RBOS application I2C pin metadata
+compatible: "rbos,i2c-port"
+
+properties:
+  scl-pin:
+    type: int
+    required: true
+  sda-pin:
+    type: int
+    required: true

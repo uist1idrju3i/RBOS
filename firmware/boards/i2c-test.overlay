@@ -1,0 +1,7 @@
+/ {
+	rbos_i2c_port: rbos-i2c-port {
+		compatible = "rbos,i2c-port";
+		scl-pin = <37>;
+		sda-pin = <38>;
+	};
+};

@@ -22,8 +22,8 @@ fi
 cd -- "$workspace"
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   "$repo/firmware" --sysbuild -d "$build" -- -Dfirmware_RBOS_PREFLIGHT=ON \
-  "-DEXTRA_DTC_OVERLAY_FILE=$repo/firmware/boards/gpio-irq.overlay" \
-  "-DEXTRA_CONF_FILE=$repo/firmware/uart.conf;$repo/firmware/storage.conf;$repo/firmware/system-off.conf;$repo/firmware/nfc.conf;$repo/firmware/ble.conf"
+  "-DEXTRA_DTC_OVERLAY_FILE=$repo/firmware/boards/gpio-irq.overlay;$repo/firmware/boards/i2c-test.overlay" \
+  "-DEXTRA_CONF_FILE=$repo/firmware/uart.conf;$repo/firmware/storage.conf;$repo/firmware/system-off.conf;$repo/firmware/nfc.conf;$repo/firmware/ble.conf;$repo/firmware/i2c.conf"
 grep -q 'preflight_gpiote20' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]rbos_uart_irq$' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]bm_zms_mount$' "$build/firmware/zephyr/zephyr.map"
@@ -39,4 +39,6 @@ grep -q 'libnfc_t2t\.a(' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]rbos_nrf_ble_add$' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]rbos_nrf_ble_notify$' "$build/firmware/zephyr/zephyr.map"
 grep -q '[[:space:]]ble_adv_data_update$' "$build/firmware/zephyr/zephyr.map"
+grep -q '[[:space:]]rbos_i2c_irq$' "$build/firmware/zephyr/zephyr.map"
+grep -q '[[:space:]]nrfx_twim_xfer$' "$build/firmware/zephyr/zephyr.map"
 echo 'BM preflight: PASS (SDK API, generated DT, resource/IRQ guards, compile/link only; not hardware acceptance)'

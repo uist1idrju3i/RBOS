@@ -31,6 +31,9 @@
 #endif
 
 #define BANK DT_NODELABEL(rbos_gpio_pins)
+#if defined(CONFIG_RBOS_I2C)
+#include "i2c.h"
+#endif
 BUILD_ASSERT(!DT_NODE_EXISTS(DT_NODELABEL(gpio0)) &&
              !DT_NODE_EXISTS(DT_NODELABEL(gpio1)) &&
              !DT_NODE_EXISTS(DT_NODELABEL(gpio2)) &&
@@ -171,6 +174,14 @@ int main(void)
 #if defined(CONFIG_RBOS_UART)
     (void)rbos_nrf_uart_open(NULL, 9600);
     (void)rbos_nrf_uart_close(NULL);
+#endif
+#if defined(CONFIG_RBOS_I2C)
+    uint8_t i2c_byte = 0;
+    uint16_t i2c_count;
+    (void)rbos_nrf_i2c_open(100000);
+    (void)rbos_nrf_i2c_start(0x50, &i2c_byte, 1, 1);
+    (void)rbos_nrf_i2c_poll(&i2c_byte, &i2c_count);
+    rbos_nrf_i2c_close();
 #endif
 #if defined(CONFIG_RBOS_SYSTEM_OFF)
     nrf_gpio_cfg_input(RBOS_WAKE_PIN, NRF_GPIO_PIN_PULLUP);

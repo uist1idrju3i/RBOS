@@ -57,6 +57,7 @@ static bool external;
 void rbos_button_service(void) {}
 void rbos_pwm_service(void) {}
 void rbos_uart_service(void) {}
+void rbos_i2c_service(void) {}
 void rbos_nfc_service(void) {}
 void rbos_ble_service(void) {}
 const uint8_t rbos_adc_bytecode[] = {0};

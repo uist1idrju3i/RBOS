@@ -115,8 +115,13 @@ class ContractInventoryTests(unittest.TestCase):
                 row['backend'] = {'reason': 'not tested'}
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 checker.validate_arguments(table, methods)
-        source = (ROOT / original['file']).read_text()
+        matrix_path = ROOT / original['file']
+        read_text = Path.read_text
+        source = read_text(matrix_path)
         for before, after in (('Temperature.read(', 'ADC.read('), ('adc.read(', 'gpio.read(')):
-            with self.subTest(receiver=after), mock.patch.object(Path, 'read_text', return_value=source.replace(before, after)):
+            with self.subTest(receiver=after), mock.patch.object(
+                Path, 'read_text',
+                lambda path: source.replace(before, after) if path == matrix_path else read_text(path),
+            ):
                 with self.assertRaisesRegex(ValueError, 'Wrong argument receiver'):
                     checker.validate_arguments(original, methods)
