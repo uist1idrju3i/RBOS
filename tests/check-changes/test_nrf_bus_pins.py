@@ -103,3 +103,14 @@ class NrfBusPinsTests(unittest.TestCase):
                         result = self.compile(bus, pin)
                         self.assertNotEqual(result.returncode, 0, result.stderr)
                         self.assertIn(f"{bus.upper()} pin conflicts with GPIO/Button", result.stderr)
+
+    def test_only_enabled_uart_and_nfc_reserve_pins(self):
+        for bus in ("i2c", "spi"):
+            for feature, pins in (("UART", (0, 1)), ("NFC", (34, 35))):
+                for pin in pins:
+                    with self.subTest(bus=bus, feature=feature, pin=pin):
+                        disabled = self.compile(bus, pin)
+                        self.assertEqual(disabled.returncode, 0, disabled.stderr)
+                        enabled = self.compile(bus, pin, f"CONFIG_RBOS_{feature}")
+                        self.assertNotEqual(enabled.returncode, 0, enabled.stderr)
+                        self.assertIn(f"{bus.upper()} pin conflicts with {feature}", enabled.stderr)

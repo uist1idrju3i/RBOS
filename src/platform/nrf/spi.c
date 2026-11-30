@@ -4,9 +4,14 @@
 #include <zephyr/irq.h>
 #include <zephyr/kernel.h>
 #include "adc_pins.h"
-#include "nfc.h"
+#include "pwm_policy.h"
 #include "spi.h"
+#if defined(CONFIG_RBOS_NFC)
+#include "nfc.h"
+#endif
+#if defined(CONFIG_RBOS_UART)
 #include "uart_policy.h"
+#endif
 
 #define SPI_NODE DT_NODELABEL(rbos_spi_port)
 #define SPI_SCK DT_PROP(SPI_NODE, sck_pin)
@@ -33,10 +38,14 @@ BUILD_ASSERT(!IS_ENABLED(CONFIG_SERIAL) &&
              "SERIAL22 may only be owned by RBOS SPI");
 BUILD_ASSERT(!SPI_USES(RBOS_ADC_PIN) && !SPI_USES(RBOS_PWM_PIN) &&
              !SPI_USES(BOARD_PIN_LED_0) &&
-             !SPI_USES(RBOS_UART_TX) && !SPI_USES(RBOS_UART_RX) &&
-             !SPI_USES(RBOS_NFC_PIN_1) && !SPI_USES(RBOS_NFC_PIN_2) &&
              !SPI_USES(BOARD_CONSOLE_UARTE_PIN_TX) && !SPI_USES(BOARD_CONSOLE_UARTE_PIN_CTS),
              "SPI pin conflicts with another board function");
+#if defined(CONFIG_RBOS_UART)
+BUILD_ASSERT(!SPI_USES(RBOS_UART_TX) && !SPI_USES(RBOS_UART_RX), "SPI pin conflicts with UART");
+#endif
+#if defined(CONFIG_RBOS_NFC)
+BUILD_ASSERT(!SPI_USES(RBOS_NFC_PIN_1) && !SPI_USES(RBOS_NFC_PIN_2), "SPI pin conflicts with NFC");
+#endif
 #if defined(CONFIG_RBOS_I2C)
 BUILD_ASSERT(!SPI_USES(DT_PROP(DT_NODELABEL(rbos_i2c_port), scl_pin)) &&
              !SPI_USES(DT_PROP(DT_NODELABEL(rbos_i2c_port), sda_pin)),

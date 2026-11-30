@@ -5,8 +5,13 @@
 #include <zephyr/kernel.h>
 #include "adc_pins.h"
 #include "i2c.h"
+#include "pwm_policy.h"
+#if defined(CONFIG_RBOS_NFC)
 #include "nfc.h"
+#endif
+#if defined(CONFIG_RBOS_UART)
 #include "uart_policy.h"
+#endif
 
 #define I2C_NODE DT_NODELABEL(rbos_i2c_port)
 #define I2C_SCL DT_PROP(I2C_NODE, scl_pin)
@@ -30,10 +35,14 @@ BUILD_ASSERT(!RBOS_ADC_UART_CONFLICT && !IS_ENABLED(CONFIG_SERIAL) &&
              "SERIAL21 may only be owned by RBOS I2C");
 BUILD_ASSERT(!I2C_USES(RBOS_ADC_PIN) && !I2C_USES(RBOS_PWM_PIN) &&
              !I2C_USES(BOARD_PIN_LED_0) &&
-             !I2C_USES(RBOS_UART_TX) && !I2C_USES(RBOS_UART_RX) &&
-             !I2C_USES(RBOS_NFC_PIN_1) && !I2C_USES(RBOS_NFC_PIN_2) &&
              !I2C_USES(BOARD_CONSOLE_UARTE_PIN_TX) && !I2C_USES(BOARD_CONSOLE_UARTE_PIN_CTS),
              "I2C pin conflicts with another board function");
+#if defined(CONFIG_RBOS_UART)
+BUILD_ASSERT(!I2C_USES(RBOS_UART_TX) && !I2C_USES(RBOS_UART_RX), "I2C pin conflicts with UART");
+#endif
+#if defined(CONFIG_RBOS_NFC)
+BUILD_ASSERT(!I2C_USES(RBOS_NFC_PIN_1) && !I2C_USES(RBOS_NFC_PIN_2), "I2C pin conflicts with NFC");
+#endif
 #define I2C_EXCLUDE_GPIO(node) \
   BUILD_ASSERT(!I2C_USES(DT_PROP(node, pin)), "I2C pin conflicts with GPIO/Button");
 DT_FOREACH_CHILD_STATUS_OKAY(DT_NODELABEL(rbos_gpio_pins), I2C_EXCLUDE_GPIO)
