@@ -91,6 +91,9 @@
 
 ### Fixed
 
+- GPIO の IRQ を購読したタスクを終了してすぐに再起動しても、同じピンを再び購読できます。古い購読の解除に失敗した場合は、解除に成功するまでピンを予約し、保守処理や次の購読時に解除を再試行します。
+- nRF54L15-DK の GPIO IRQ は、エッジの間隔をマイクロ秒で比較し、デバウンスの指定時間より早いエッジを除外します。
+
 - nRF54L15 secure application の GPIOTE interrupt group に合わせ、Button の GPIOTE20/30 handler を IRQ219/269 へ接続するように修正しました。従来は IRQ218/268 へ接続し、Button 押下時に unhandled IRQ fatal と reboot になりました。API と VERSION は変更しません。修正後の実機で SW0〜SW3 の押下と解放を確認しました。
 
 - firmware で picolibc の浮動小数点 printf を有効にし、実機で Temperature.read と ADC.read_voltage の文字列表示が *float*.0 になる原因を取り除きました。API と VERSION は変更しません。修正後の実機で温度と三電源の数値表示を確認しました。

@@ -24,7 +24,7 @@ static nrfx_gpiote_t gpiote20 = NRFX_GPIOTE_INSTANCE(NRF_GPIOTE20);
 static nrfx_gpiote_t gpiote30 = NRFX_GPIOTE_INSTANCE(NRF_GPIOTE30);
 static struct {
   uint32_t pin, generation, edges, previous, debounce_ms;
-  uint64_t last_edge_ms;
+  uint64_t last_edge_us;
   uint8_t channel;
   bool active;
   bool unconfigured;
@@ -59,9 +59,10 @@ static void changed(nrfx_gpiote_pin_t pin, nrfx_gpiote_trigger_t trigger, void *
     uint32_t level = trigger == NRFX_GPIOTE_TRIGGER_LOTOHI ? 1 :
       trigger == NRFX_GPIOTE_TRIGGER_HITOLO ? 0 : nrf_gpio_pin_read(pin);
     if (watches[i].edges && watches[i].debounce_ms) {
-      uint64_t now = k_cyc_to_ms_floor64(k_cycle_get_64());
-      if (watches[i].sampled && now - watches[i].last_edge_ms < watches[i].debounce_ms) return;
-      watches[i].last_edge_ms = now;
+      uint64_t now_us = k_cyc_to_us_floor64(k_cycle_get_64());
+      if (watches[i].sampled &&
+          now_us - watches[i].last_edge_us < (uint64_t)watches[i].debounce_ms * 1000) return;
+      watches[i].last_edge_us = now_us;
       watches[i].sampled = true;
     }
     struct rbos_event event = { .type = RBOS_EVENT_BUTTON, .source = pin,

@@ -157,6 +157,7 @@ static callback read_method, new_method;
 void rbos_adc_define(const struct rbos_backend *backend) {}
 void rbos_gpio_define(const struct rbos_backend *backend) {}
 void rbos_button_define(const struct rbos_backend *backend) {}
+void rbos_button_reap(void) {}
 void rbos_pwm_define(const struct rbos_backend *backend) {}
 void rbos_pwm_service(void) {}
 void rbos_uart_define(const struct rbos_backend *backend) {}
