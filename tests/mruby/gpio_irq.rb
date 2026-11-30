@@ -77,3 +77,22 @@ end
 input.irq(trigger: GPIO::FALLING)
 input.irq_close
 puts "PASS: GPIO IRQ watch limits, task ownership and termination"
+
+worker = $gpio_irq_worker
+$gpio_irq_restart_input = input
+$gpio_irq_worker_finish = false
+$gpio_irq_handle = nil
+worker.rewind
+worker.run
+await_gpio_irq("GPIO IRQ worker did not resubscribe") { $gpio_irq_handle }
+old = NativeFixture.button_generation(43)
+raise "GPIO IRQ watch missing before restart" if old == 0
+$gpio_irq_handle = nil
+worker.terminate
+worker.rewind
+worker.run
+await_gpio_irq("GPIO IRQ restart retained old watch") { $gpio_irq_handle }
+current = NativeFixture.button_generation(43)
+raise "GPIO IRQ restart did not replace the watch" if current == 0 || current == old
+$gpio_irq_worker_finish = true
+puts "PASS: GPIO IRQ immediate task restart releases the old subscription"

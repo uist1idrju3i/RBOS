@@ -31,13 +31,18 @@ static bool stop(unsigned int i)
   return true;
 }
 
-void rbos_button_service(void)
+void rbos_button_reap(void)
 {
   if (!device) return;
   for (unsigned int i = 0; i < 4; ++i)
     if (buttons[i].active && (buttons[i].lease.instance->ref_count == 1 ||
         (buttons[i].owner && buttons[i].owner->state == TASKSTATE_DORMANT))) stop(i);
-  if (!device->event_take) return;
+}
+
+void rbos_button_service(void)
+{
+  rbos_button_reap();
+  if (!device || !device->event_take) return;
   struct rbos_event event;
   for (unsigned int n = 0; n < RBOS_EVENT_QUEUE_CAPACITY; ++n) {
     if (!device->event_take(device->context, &event)) break;

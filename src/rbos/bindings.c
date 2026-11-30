@@ -18,6 +18,7 @@ static mrbc_func_t task_run;
 
 static void run_task(mrbc_vm *vm, mrbc_value v[], int argc)
 {
+  rbos_button_reap();
   rbos_pwm_service();
   rbos_uart_service();
   rbos_i2c_service();

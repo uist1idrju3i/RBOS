@@ -815,7 +815,8 @@
       "name": "gpio_irq",
       "bytecode": ["gpio_irq", "gpio_irq_worker"],
       "required_pass": ["PASS: GPIO IRQ trigger, debounce, overflow and close",
-                        "PASS: GPIO IRQ watch limits, task ownership and termination"]
+                        "PASS: GPIO IRQ watch limits, task ownership and termination",
+                        "PASS: GPIO IRQ immediate task restart releases the old subscription"]
     },
     {
       "name": "power",
