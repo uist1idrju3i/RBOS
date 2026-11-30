@@ -26,8 +26,9 @@ puts "PASS: SPI full duplex, zero output and driver errors"
 
 NativeFixture.spi_control(1)
 $spi_worker_start = true
-100.times do
-  break if $spi_worker_owner
+deadline = Clock.monotonic_ms + 250
+until NativeFixture.spi_transfer_active
+  raise "SPI worker did not start a transfer" if Clock.monotonic_ms >= deadline
   sleep_ms(1)
 end
 raise "SPI worker did not get bus" unless $spi_worker_owner
@@ -44,6 +45,7 @@ while NativeFixture.spi_open
   raise "SPI cancellation did not close the bus" if Clock.monotonic_ms >= deadline
   sleep_ms(1)
 end
+raise "SPI transfer stayed active after cancellation" if NativeFixture.spi_transfer_active
 NativeFixture.spi_control(0)
 bus = SPI.new
 raise "SPI after cancellation" unless bus.read(1) == "\x80"

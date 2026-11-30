@@ -512,7 +512,7 @@ static void i2c_close(void)
 }
 
 static struct {
-  bool open;
+  bool open, transfer_active;
   uint8_t mode, flags;
   bool lsb_first;
   uint16_t tx_count, rx_count;
@@ -538,6 +538,7 @@ static enum rbos_status spi_start(const uint8_t *tx, uint16_t tx_count, uint16_t
   spi.tx_count = tx_count;
   spi.rx_count = rx_count;
   spi.started = uptime_ms(NULL);
+  spi.transfer_active = true;
   return RBOS_OK;
 }
 
@@ -545,6 +546,7 @@ static enum rbos_status spi_poll(uint8_t *rx, uint16_t rx_count)
 {
   ++backend_calls;
   if (spi.flags & 1 || uptime_ms(NULL) - spi.started < 4) return RBOS_PENDING;
+  spi.transfer_active = false;
   if (spi.flags & 6 || rx_count != spi.rx_count) return RBOS_IO_ERROR;
   for (uint16_t i = 0; i < rx_count; ++i) rx[i] = (i < spi.tx_count ? spi.tx[i] : 0) ^ 0x80;
   return RBOS_OK;
@@ -554,10 +556,12 @@ static void spi_close(void)
 {
   ++backend_calls;
   spi.open = false;
+  spi.transfer_active = false;
 }
 
 void rbos_wasm_spi_control(uint8_t flags) { spi.flags = flags; }
 bool rbos_wasm_spi_open(void) { return spi.open; }
+bool rbos_wasm_spi_transfer_active(void) { return spi.transfer_active; }
 
 uint32_t rbos_wasm_spi_setup(uint8_t *mode, bool *lsb_first)
 {
