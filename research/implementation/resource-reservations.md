@@ -64,7 +64,7 @@ IRQ 接続の根拠は `vendor/sdk-nrf-bm/subsys/softdevice_handler/irq_connect.
 
 BM scheduler は `sizeof(struct bm_scheduler_event) + len` を固定 heap から `K_NO_WAIT` で確保し、payload をコピーします。handler 実行が終わるまでその allocation は解放されません。512 Bを512件、あるいは `512 / header` 件の保証として扱いません。`resource_probe.c` は SoftDevice 有効化・VM 作成前に payload 0/16/64 Bを各最大64件まで defer し、drain 後の再確保・内容・件数を確認します。`scheduler_probe payload=… accepted=… delivered=… exhausted=… recovered=…` を出し、64件到達で exhausted=0なら容量は下限だけです。probe の host 検査と実 SDK build は成功しても、実機での件数・SDH producer が同居する時の余裕は未確認です。起動後の queue を意図的に枯渇させる試験は行いません。`bm_scheduler_process()` は空になるまで drain するため、厳密な時間上限は P6 に残します。出典: `vendor/sdk-nrf-bm/lib/bm_scheduler/bm_scheduler.c:22-80`。
 
-console は利用者承認の UARTE20 を維持し、`resources.c` は BM UARTE と shell/NFC 無効を build 時に検査します。UART を有効にした build でも、UARTE30 は取得時だけ初期化します。pairing/bonding は現行どおり拒否するため、P2 では peer partition や BM_ZMS/SD storage の予算を追加しません。将来採用する際に改めて予約します。
+console は利用者承認の UARTE20 を維持します。[資源のビルド時検査](../../firmware/src/resources.c)では、BM UARTE を必須とし、shell と NFC Type 4 Tag ライブラリを禁止します。`CONFIG_RBOS_NFC` と NFC Type 2 Tag ライブラリ（`CONFIG_NFC_T2T_NRFXLIB`）は両方有効か、両方無効でなければなりません。UART を有効にした build でも、UARTE30 は取得時だけ初期化します。pairing/bonding は現行どおり拒否するため、P2 では peer partition や BM_ZMS/SD storage の予算を追加しません。将来採用する際に改めて予約します。
 
 ## SD RAM と build の証拠
 
