@@ -36,8 +36,13 @@ rescue RuntimeError => error
   raise unless error.message == "Device busy"
 end
 worker = Task.get("i2c-owner")
+raise "I2C bus closed before cancellation" unless NativeFixture.i2c_open
 worker.terminate
-sleep_ms(20)
+deadline = Clock.monotonic_ms + 250
+while NativeFixture.i2c_open
+  raise "I2C cancellation did not close the bus" if Clock.monotonic_ms >= deadline
+  sleep_ms(1)
+end
 NativeFixture.i2c_control(0)
 bus = I2C.new
 raise "I2C after cancellation" unless bus.read(0x50, 1) == "P"

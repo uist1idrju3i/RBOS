@@ -428,6 +428,11 @@ static void i2c_speed(mrbc_vm *vm, mrbc_value v[], int argc)
   SET_INT_RETURN(rbos_wasm_i2c_speed());
 }
 
+static void i2c_open(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  SET_BOOL_RETURN(rbos_wasm_i2c_open());
+}
+
 static void i2c_tx(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   uint16_t size;
@@ -450,6 +455,11 @@ static void spi_setup(mrbc_vm *vm, mrbc_value v[], int argc)
   bool lsb_first;
   uint32_t frequency = rbos_wasm_spi_setup(&mode, &lsb_first);
   SET_INT_RETURN(frequency * 8 + mode * 2 + lsb_first);
+}
+
+static void spi_open(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  SET_BOOL_RETURN(rbos_wasm_spi_open());
 }
 
 static void spi_tx(mrbc_vm *vm, mrbc_value v[], int argc)
@@ -499,9 +509,11 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "nfc_fail", nfc_fail);
   mrbc_define_method(NULL, cls, "ble_control", ble_control);
   mrbc_define_method(NULL, cls, "i2c_control", i2c_control);
+  mrbc_define_method(NULL, cls, "i2c_open", i2c_open);
   mrbc_define_method(NULL, cls, "i2c_speed", i2c_speed);
   mrbc_define_method(NULL, cls, "i2c_tx", i2c_tx);
   mrbc_define_method(NULL, cls, "spi_control", spi_control);
+  mrbc_define_method(NULL, cls, "spi_open", spi_open);
   mrbc_define_method(NULL, cls, "spi_setup", spi_setup);
   mrbc_define_method(NULL, cls, "spi_tx", spi_tx);
   mrbc_define_method(NULL, cls, "ble_data", ble_data);

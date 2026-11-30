@@ -557,6 +557,7 @@ static void spi_close(void)
 }
 
 void rbos_wasm_spi_control(uint8_t flags) { spi.flags = flags; }
+bool rbos_wasm_spi_open(void) { return spi.open; }
 
 uint32_t rbos_wasm_spi_setup(uint8_t *mode, bool *lsb_first)
 {
@@ -572,6 +573,7 @@ const uint8_t *rbos_wasm_spi_tx(uint16_t *size)
 }
 
 void rbos_wasm_i2c_control(uint8_t flags) { i2c.flags = flags; }
+bool rbos_wasm_i2c_open(void) { return i2c.open; }
 
 uint32_t rbos_wasm_i2c_speed(void) { return i2c.speed; }
 

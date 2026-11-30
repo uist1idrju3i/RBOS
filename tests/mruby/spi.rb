@@ -37,8 +37,13 @@ begin
 rescue RuntimeError => error
   raise unless error.message == "Device busy"
 end
+raise "SPI bus closed before cancellation" unless NativeFixture.spi_open
 Task.get("spi-owner").terminate
-sleep_ms(20)
+deadline = Clock.monotonic_ms + 250
+while NativeFixture.spi_open
+  raise "SPI cancellation did not close the bus" if Clock.monotonic_ms >= deadline
+  sleep_ms(1)
+end
 NativeFixture.spi_control(0)
 bus = SPI.new
 raise "SPI after cancellation" unless bus.read(1) == "\x80"
