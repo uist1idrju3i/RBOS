@@ -233,6 +233,10 @@ static void irq(mrbc_vm *vm, mrbc_value v[], int argc)
   uint32_t pin;
   if (!valid || !receiver(vm, &v[0], &pin)) return;
   int index = state(pin);
+  if (index >= 0 && pins[index].claimed) {
+    rbos_button_reap();
+    index = state(pin);
+  }
   if (index >= 0 && pins[index].claimed) { rbos_require_status(vm, RBOS_BUSY); return; }
   if (index < 0 || !(pins[index].mode & RBOS_GPIO_IN)) {
     mrbc_raise(vm, MRBC_CLASS(RuntimeError), "GPIO IRQ requires an input");

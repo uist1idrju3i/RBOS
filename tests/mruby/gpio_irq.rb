@@ -96,3 +96,23 @@ current = NativeFixture.button_generation(43)
 raise "GPIO IRQ restart did not replace the watch" if current == 0 || current == old
 $gpio_irq_worker_finish = true
 puts "PASS: GPIO IRQ immediate task restart releases the old subscription"
+
+$gpio_irq_worker_finish = false
+NativeFixture.gpio_status = 1
+worker.terminate
+worker.rewind
+$gpio_irq_handle = nil
+worker.run
+raise "GPIO IRQ failed stop lost the old watch" unless NativeFixture.button_generation(43) == current
+begin
+  input.setmode(GPIO::OUT)
+  raise "GPIO IRQ failed stop released the pin"
+rescue RuntimeError => e
+  raise unless e.message == "Device busy"
+end
+NativeFixture.gpio_status = 0
+await_gpio_irq("GPIO IRQ restart did not retry failed unwatch") { $gpio_irq_handle }
+recovered = NativeFixture.button_generation(43)
+raise "GPIO IRQ retry did not replace the watch" if recovered == 0 || recovered == current
+$gpio_irq_worker_finish = true
+puts "PASS: GPIO IRQ restart recovers from an unwatch failure"

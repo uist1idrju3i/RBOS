@@ -16,14 +16,14 @@ static struct {
   mrbc_value lease;
   const mrbc_tcb *owner;
   uint32_t pin, generation, level, count;
-  bool active;
+  bool active, gpio, reap_pending;
 } buttons[4];
 
 static bool stop(unsigned int i)
 {
   if (device->button_unwatch(device->context, buttons[i].pin, buttons[i].generation) != RBOS_OK)
     return false;
-  if (buttons[i].owner) rbos_gpio_unclaim(buttons[i].pin);
+  if (buttons[i].gpio) rbos_gpio_unclaim(buttons[i].pin);
   else rbos_gpio_release(buttons[i].pin);
   mrbc_decref_empty(&buttons[i].lease);
   buttons[i].active = false;
@@ -34,9 +34,14 @@ static bool stop(unsigned int i)
 void rbos_button_reap(void)
 {
   if (!device) return;
-  for (unsigned int i = 0; i < 4; ++i)
-    if (buttons[i].active && (buttons[i].lease.instance->ref_count == 1 ||
-        (buttons[i].owner && buttons[i].owner->state == TASKSTATE_DORMANT))) stop(i);
+  for (unsigned int i = 0; i < 4; ++i) {
+    if (!buttons[i].active) continue;
+    if (!buttons[i].reap_pending && buttons[i].lease.instance->ref_count != 1 &&
+        (!buttons[i].owner || buttons[i].owner->state != TASKSTATE_DORMANT)) continue;
+    buttons[i].reap_pending = true;
+    buttons[i].owner = NULL;
+    stop(i);
+  }
 }
 
 void rbos_button_service(void)
@@ -48,7 +53,7 @@ void rbos_button_service(void)
     if (!device->event_take(device->context, &event)) break;
     if (event.type != RBOS_EVENT_BUTTON || event.value > 1 || !event.count) continue;
     for (unsigned int i = 0; i < 4; ++i) {
-      if (!buttons[i].active || buttons[i].pin != event.source ||
+      if (!buttons[i].active || buttons[i].reap_pending || buttons[i].pin != event.source ||
           buttons[i].generation != event.generation) continue;
       if (event.count > (uint32_t)INT_MAX - buttons[i].count) {
         if (delivery_overflow < UINT32_MAX) ++delivery_overflow;
@@ -71,7 +76,7 @@ static int receiver(mrbc_vm *vm, mrbc_value *value, bool allow_closed, bool gpio
   int found = -1;
   if (mrbc_type(subscription) == MRBC_TT_OBJECT && subscription.instance->cls == subscription_class) {
     for (unsigned int i = 0; i < 4; ++i)
-      if (buttons[i].active && (buttons[i].owner != NULL) == gpio &&
+      if (buttons[i].active && !buttons[i].reap_pending && buttons[i].gpio == gpio &&
           buttons[i].lease.instance == subscription.instance) found = i;
   }
   mrbc_decref(&subscription);
@@ -117,6 +122,8 @@ static void open_subscription(mrbc_vm *vm, mrbc_value v[], uint32_t pin,
   }
   buttons[i].lease = subscription;
   buttons[i].owner = edges ? mrbc_get_tcb(vm) : NULL;
+  buttons[i].gpio = edges != 0;
+  buttons[i].reap_pending = false;
   buttons[i].pin = pin;
   buttons[i].generation = token;
   buttons[i].count = 0;
