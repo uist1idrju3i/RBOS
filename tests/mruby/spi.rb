@@ -1,0 +1,54 @@
+bus = SPI.new
+raise "SPI default setup" unless NativeFixture.spi_setup == 8_000_000
+4.times do |mode|
+  bus.setmode(frequency: 2_000_000, mode: mode, first_bit: SPI::LSB_FIRST)
+  raise "SPI mode or bit order" unless NativeFixture.spi_setup == 16_000_001 + mode * 2
+end
+raise "SPI write result" unless bus.write(0, [1, 2], "\xff").nil?
+raise "SPI write bytes" unless NativeFixture.spi_tx == "\x00\x01\x02\xff"
+raise "SPI read zero output" unless bus.read(2) == "\x80\x80" && NativeFixture.spi_tx == ""
+raise "SPI full-duplex transfer" unless bus.transfer([0, 255], 2) == "\x80\x7f\x80\x80" &&
+                                       NativeFixture.spi_tx == "\x00\xff"
+before = NativeFixture.backend_calls
+raise "SPI empty result" unless bus.write.nil? && bus.read(0) == "" && bus.transfer("") == ""
+raise "SPI empty operation reached backend" unless NativeFixture.backend_calls == before
+[2, 4].each do |flag|
+  NativeFixture.spi_control(flag)
+  begin
+    bus.transfer("x")
+    raise "SPI driver error missing"
+  rescue RuntimeError => error
+    raise unless error.message == "Driver failure"
+  end
+end
+bus.close
+puts "PASS: SPI full duplex, zero output and driver errors"
+
+NativeFixture.spi_control(1)
+$spi_worker_start = true
+100.times do
+  break if $spi_worker_owner
+  sleep_ms(1)
+end
+raise "SPI worker did not get bus" unless $spi_worker_owner
+begin
+  $spi_worker_owner.read(1)
+  raise "SPI transfer allowed from non-owner"
+rescue RuntimeError => error
+  raise unless error.message == "Device busy"
+end
+Task.get("spi-owner").terminate
+sleep_ms(20)
+NativeFixture.spi_control(0)
+bus = SPI.new
+raise "SPI after cancellation" unless bus.read(1) == "\x80"
+NativeFixture.spi_control(1)
+begin
+  bus.read(1)
+  raise "SPI timeout missing"
+rescue RuntimeError => error
+  raise unless error.message == "Device timeout"
+end
+NativeFixture.spi_control(0)
+SPI.new.close
+puts "PASS: SPI ownership, cancellation and timeout"

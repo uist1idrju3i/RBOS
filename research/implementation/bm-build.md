@@ -91,11 +91,11 @@ west zephyr-export
 `<workspace>` で実行します。`<workspace>` は BM workspace root、`<RBOS>` は別に置いた RBOS checkout、`<build-debug>` / `<build-release>` はリポジトリと workspace の外の出力先に置き換えます。v3.3.0 の toolchain 環境を読み込んだ後、`cd "<workspace>"` と `west topdir` で参照先を確かめてください。別の NCS workspace が選ばれると `No board named 'bm_nrf54l15dk'` で失敗します（[環境の確認](dk-provisioning.md#path-の置き換えと-build-環境)）。
 
 ```sh
-# debug: CI と同じく UART、製品 storage、System OFF、NFC、I2C を有効にし、SDK 既定の開発用鍵で署名する
+# debug: CI と同じく UART、製品 storage、System OFF、NFC、I2C、SPI を有効にし、SDK 既定の開発用鍵で署名する
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \
   <RBOS>/firmware --sysbuild -d <build-debug> -p always -- \
-  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf;<RBOS>/firmware/nfc.conf;<RBOS>/firmware/i2c.conf" \
-  "-DEXTRA_DTC_OVERLAY_FILE=<RBOS>/firmware/boards/gpio-irq.overlay;<RBOS>/firmware/boards/i2c-test.overlay"
+  "-DEXTRA_CONF_FILE=<RBOS>/firmware/uart.conf;<RBOS>/firmware/storage.conf;<RBOS>/firmware/system-off.conf;<RBOS>/firmware/nfc.conf;<RBOS>/firmware/i2c.conf;<RBOS>/firmware/spi.conf" \
+  "-DEXTRA_DTC_OVERLAY_FILE=<RBOS>/firmware/boards/gpio-irq.overlay;<RBOS>/firmware/boards/i2c-test.overlay;<RBOS>/firmware/boards/spi-test.overlay"
 
 # release: リポジトリ外の鍵を絶対 path で渡す。Kconfig の文字列は二重引用符が必要
 west build -b bm_nrf54l15dk/nrf54l15/cpuapp/s115_softdevice/mcuboot \

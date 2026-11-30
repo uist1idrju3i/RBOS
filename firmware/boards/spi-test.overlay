@@ -1,0 +1,8 @@
+/ {
+	rbos_spi_port: rbos-spi-port {
+		compatible = "rbos,spi-port";
+		sck-pin = <32>;
+		mosi-pin = <33>;
+		miso-pin = <47>;
+	};
+};

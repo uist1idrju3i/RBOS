@@ -28,6 +28,7 @@ mrbc="$host/build/host/bin/mrbc"
 "$mrbc" -Brbos_button_bytecode -o "$build/button_bytecode.c" "$root/src/rbos/button.rb"
 "$mrbc" -Brbos_uart_bytecode -o "$build/uart_bytecode.c" "$root/src/rbos/uart.rb"
 "$mrbc" -Brbos_i2c_bytecode -o "$build/i2c_bytecode.c" "$root/src/rbos/i2c.rb"
+"$mrbc" -Brbos_spi_bytecode -o "$build/spi_bytecode.c" "$root/src/rbos/spi.rb"
 "$mrbc" -Brbos_adc_lifetime_worker -o "$build/adc_lifetime_worker.c" "$root/tests/mruby/adc_lifetime_worker.rb"
 "$mrbc" -Brbos_button_lifetime_worker -o "$build/button_lifetime_worker.c" "$root/tests/mruby/button_lifetime_worker.rb"
 "$mrbc" -Brbos_peripherals_fixture -o "$build/peripherals_fixture.c" "$root/firmware/ruby/peripherals.rb"
@@ -56,6 +57,7 @@ build_runner() {
   "$build/button_bytecode.c" \
   "$build/uart_bytecode.c" \
   "$build/i2c_bytecode.c" \
+  "$build/spi_bytecode.c" \
   "$build/adc_lifetime_worker.c" \
   "$build/button_lifetime_worker.c" \
   "$build/peripherals_fixture.c" \
@@ -157,7 +159,7 @@ emcc -O1 -Wall -Wextra -Wno-unused-parameter -finstrument-functions \
   -sASSERTIONS=1 -sSTACK_OVERFLOW_CHECK=1 -sSTACK_SIZE=1048576 -Wl,--wrap=mrbc_vm_run \
   "$root/tools/mrubyc-wasm/test_supervisor.c" "$root/firmware/src/supervisor.c" \
   "$root/tools/mrubyc-wasm/watchdog.c" "$root/tools/mrubyc-wasm/backend.c" \
-  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "${sources[@]}" "${bindings[@]}" \
+  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c" "${sources[@]}" "${bindings[@]}" \
   -o "$build/supervisor-boundary.js"
 timeout 30s node "$build/supervisor-boundary.js" boundary
 
@@ -171,7 +173,7 @@ emcc -O1 -Wall -Wextra -Wno-unused-parameter \
   -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 -sASSERTIONS=1 -sCHECK_NULL_WRITES=1 -sSTACK_SIZE=1048576 \
   "$root/tools/mrubyc-wasm/test_binding_oom.c" "${oom_sources[@]}" \
   "$build/mrubyc/hal/emscripten/hal.c" \
-  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" -o "$build/binding-oom.js"
+  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c" -o "$build/binding-oom.js"
 python3 "$root/tools/mrubyc-wasm/check-allocations.py" "$build"
 timeout 15s node "$build/binding-oom.js" rng-failure 0
 

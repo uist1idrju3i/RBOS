@@ -8,6 +8,7 @@
 #include "rbos/pwm.h"
 #include "rbos/uart.h"
 #include "rbos/i2c.h"
+#include "rbos/spi.h"
 #include "rbos/nfc.h"
 #include "rbos/ble.h"
 
@@ -25,6 +26,7 @@ void rbos_bindings_service(void)
   rbos_pwm_service();
   rbos_uart_service();
   rbos_i2c_service();
+  rbos_spi_service();
   rbos_nfc_service();
   rbos_ble_service();
   rbos_adc_service(&adc);

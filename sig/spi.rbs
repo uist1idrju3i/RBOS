@@ -1,0 +1,12 @@
+class SPI
+  type output = Integer | Array[Integer] | String
+  MSB_FIRST: Integer
+  LSB_FIRST: Integer
+
+  def self.new: (?Integer? id, ?unit: Integer, ?frequency: Integer, ?mode: Integer, ?first_bit: Integer) -> SPI
+  def setmode: (?Integer? id, ?unit: Integer, ?frequency: Integer, ?mode: Integer, ?first_bit: Integer) -> nil
+  def write: (*output outputs) -> nil
+  def read: (Integer count) -> String
+  def transfer: (output outputs, ?Integer additional_read_bytes) -> String
+  def close: () -> nil
+end

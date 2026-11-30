@@ -110,7 +110,7 @@ def modules(text, manifest=None):
 
 
 def configuration(text, profile, expect_system_off=None, expect_nfc=None, *, expect_storage=False,
-                  expect_i2c=None):
+                  expect_i2c=None, expect_spi=None):
     values = {}
     for line in text.splitlines():
         if line.startswith("CONFIG_") and "=" in line:
@@ -145,6 +145,10 @@ def configuration(text, profile, expect_system_off=None, expect_nfc=None, *, exp
         required["CONFIG_RBOS_I2C"] = "y" if profile == expect_i2c else "n"
         if profile == expect_i2c:
             required["CONFIG_NRFX_TWIM"] = "y"
+    if expect_spi is not None:
+        required["CONFIG_RBOS_SPI"] = "y" if profile == expect_spi else "n"
+        if profile == expect_spi:
+            required["CONFIG_NRFX_SPIM"] = "y"
     for setting, expected in required.items():
         require(values.get(setting, "n") == expected, "Unexpected configuration: " + setting)
     for key, expected_profile in (("CONFIG_RBOS_TEST_PROFILE_STRESS", "stress"),
@@ -170,7 +174,8 @@ def log_sizes(text):
 
 
 def verify(root, revision, version, profile, expected_modules, baseline=None, expected_sizes=None,
-           expect_system_off=None, expect_nfc=None, *, expect_storage=False, expect_i2c=None):
+           expect_system_off=None, expect_nfc=None, *, expect_storage=False, expect_i2c=None,
+           expect_spi=None):
     count = checksums(root)
     require((root / "rbos-git.txt").read_text().splitlines() == [revision],
             "Source revision mismatch or dirty source tree")
@@ -179,7 +184,7 @@ def verify(root, revision, version, profile, expected_modules, baseline=None, ex
     app = root / "firmware/zephyr"
     bytecode = verify_bytecode(root / "firmware/bytecode", revision, profile)
     config = configuration((app / ".config").read_text(), profile, expect_system_off, expect_nfc,
-                           expect_storage=expect_storage, expect_i2c=expect_i2c)
+                           expect_storage=expect_storage, expect_i2c=expect_i2c, expect_spi=expect_spi)
     mapping = (app / "zephyr.map").read_text()
     sizes = map_sizes(mapping)
     image = (app / "zephyr.signed.bin").read_bytes()
@@ -188,6 +193,8 @@ def verify(root, revision, version, profile, expected_modules, baseline=None, ex
     table = symbol(mapping, "_irq_vector_table") - origin
     vectors = {}
     irqs = IRQS | ({199: "rbos_i2c_irq"} if config.get("CONFIG_RBOS_I2C") == "y" else {})
+    if config.get("CONFIG_RBOS_SPI") == "y":
+        irqs[200] = "rbos_spi_irq"
     for irq, name in irqs.items():
         offset = table + irq * 4
         require(0 <= offset <= len(image) - 4, "IRQ vector outside image")
@@ -247,6 +254,7 @@ def main(argv=None):
     parser.add_argument("--expect-nfc", choices=PROFILES,
                         help="Require NFC Type 2 Tag in this profile only")
     parser.add_argument("--expect-i2c", choices=PROFILES, help="Require I2C in this profile only")
+    parser.add_argument("--expect-spi", choices=PROFILES, help="Require SPI in this profile only")
     args = parser.parse_args(argv)
     if args.profile and any(profile != args.profile for profile in args.expect_storage):
         parser.error("--expect-storage must match --profile")
@@ -274,7 +282,8 @@ def main(argv=None):
             results[profile] = verify(root, args.revision, version, profile, expected_modules,
                                       baseline, expected_sizes.get(profile), args.expect_system_off,
                                       args.expect_nfc,
-                                      expect_storage=profile in args.expect_storage, expect_i2c=args.expect_i2c)
+                                      expect_storage=profile in args.expect_storage,
+                                      expect_i2c=args.expect_i2c, expect_spi=args.expect_spi)
         report = {"status": "PASS", "profiles": results,
                   "completion": {"implementation": "NOT_EVALUATED", "host_wasm": "NOT_EVALUATED",
                                  "bm_build": "PASS", "real_hardware": "NOT_RUN"}}

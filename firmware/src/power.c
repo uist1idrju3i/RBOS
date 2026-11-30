@@ -17,6 +17,9 @@
 #include "power.h"
 #include "pwm.h"
 #include "storage.h"
+#if defined(CONFIG_RBOS_SPI)
+#include "spi.h"
+#endif
 #include "uart.h"
 
 BUILD_ASSERT(IS_ENABLED(CONFIG_NRF_SDH_DISPATCH_MODEL_SCHED));
@@ -32,6 +35,9 @@ enum rbos_status rbos_nrf_system_off(void *context)
 		return RBOS_BUSY;
 #if defined(CONFIG_RBOS_I2C)
 	if (rbos_nrf_i2c_busy()) return RBOS_BUSY;
+#endif
+#if defined(CONFIG_RBOS_SPI)
+	if (rbos_nrf_spi_busy()) return RBOS_BUSY;
 #endif
 #if defined(CONFIG_RBOS_NFC)
 	if (rbos_nrf_nfc_active()) return RBOS_BUSY;

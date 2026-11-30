@@ -435,6 +435,30 @@ static void i2c_tx(mrbc_vm *vm, mrbc_value v[], int argc)
   rbos_return_owned(v, mrbc_string_new(vm, data, size));
 }
 
+static void spi_control(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  mrbc_int_t flags;
+  if (!rbos_require_argc(vm, argc, 1, 1) ||
+      !rbos_require_integer(vm, &v[1], 0, 7, &flags)) return;
+  rbos_wasm_spi_control(flags);
+  SET_NIL_RETURN();
+}
+
+static void spi_setup(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  uint8_t mode;
+  bool lsb_first;
+  uint32_t frequency = rbos_wasm_spi_setup(&mode, &lsb_first);
+  SET_INT_RETURN(frequency * 8 + mode * 2 + lsb_first);
+}
+
+static void spi_tx(mrbc_vm *vm, mrbc_value v[], int argc)
+{
+  uint16_t size;
+  const uint8_t *data = rbos_wasm_spi_tx(&size);
+  rbos_return_owned(v, mrbc_string_new(vm, data, size));
+}
+
 static void ble_control(mrbc_vm *vm, mrbc_value v[], int argc)
 {
   mrbc_int_t flags;
@@ -477,6 +501,9 @@ void rbos_wasm_native_fixture_define(void)
   mrbc_define_method(NULL, cls, "i2c_control", i2c_control);
   mrbc_define_method(NULL, cls, "i2c_speed", i2c_speed);
   mrbc_define_method(NULL, cls, "i2c_tx", i2c_tx);
+  mrbc_define_method(NULL, cls, "spi_control", spi_control);
+  mrbc_define_method(NULL, cls, "spi_setup", spi_setup);
+  mrbc_define_method(NULL, cls, "spi_tx", spi_tx);
   mrbc_define_method(NULL, cls, "ble_data", ble_data);
   mrbc_define_method(NULL, cls, "button_spawn", button_spawn);
   mrbc_define_method(NULL, cls, "peripherals_spawn", peripherals_spawn);

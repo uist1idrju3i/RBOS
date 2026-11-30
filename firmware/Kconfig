@@ -62,6 +62,10 @@ config RBOS_I2C
 	bool "Reserve TWIM21 and the overlay pins for I2C"
 	select NRFX_TWIM
 
+config RBOS_SPI
+	bool "Reserve SPIM22 and the overlay pins for SPI"
+	select NRFX_SPIM
+
 config RBOS_PERIPHERAL_EXERCISE
 	bool "Run the P2 LED/Button diagnostic task after selftests"
 	default y

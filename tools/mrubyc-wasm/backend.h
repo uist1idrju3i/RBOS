@@ -4,6 +4,9 @@
 #include "rbos/backend.h"
 
 void rbos_wasm_i2c_control(uint8_t flags);
+void rbos_wasm_spi_control(uint8_t flags);
+uint32_t rbos_wasm_spi_setup(uint8_t *mode, bool *lsb_first);
+const uint8_t *rbos_wasm_spi_tx(uint16_t *size);
 uint32_t rbos_wasm_i2c_speed(void);
 const uint8_t *rbos_wasm_i2c_tx(uint16_t *size);
 
