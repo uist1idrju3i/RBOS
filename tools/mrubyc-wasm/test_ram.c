@@ -2,10 +2,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wsign-compare"
+#pragma clang diagnostic ignored "-Wunterminated-string-initialization"
 #include "symbol.c"
+#include "alloc.c"
+#pragma clang diagnostic pop
 #include "bytecode_empty.c"
 #include "button_bytecode.c"
-#include "alloc.c"
 
 static uint8_t heap[1024 * 1024];
 static unsigned int baseline_used, baseline_blocks;
