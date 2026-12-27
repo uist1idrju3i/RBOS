@@ -4,7 +4,7 @@
 
 ## 目的と範囲
 
-`tools/vendor-release-watch.py` の週次通知を拡張します。正式 release tag と gitlink の比較に加え、新しい BM の `west.yml`、対応する sdk-nrf と toolchain、固定 bundle tag の digest 変化を確認します。通知だけを行い、gitlink・workflow・bundle・image の固定値は変更しません。
+`tools/vendor-release-watch.py` は、submodule の gitlink と Wasm 検査用の emsdk 固定版を正式 release tag と毎週比較します。新しい BM の `west.yml`、対応する sdk-nrf と toolchain、固定 bundle tag の digest 変化も確認します。通知だけを行い、gitlink・workflow・bundle・image の固定値は変更しません。
 
 対象は Linux x86_64 の公式 toolchain です。nrfutil の実行、Nordic アカウント、Docker login は不要です。GitHub Issue を変更する場合だけ、従来どおり対象 repository の `GITHUB_TOKEN` を使います。
 
@@ -33,6 +33,8 @@ index の URL は sdk-manager の toolchain index 設定と通信 log から特�
 tag 一覧はページ分割されます。watcher は一覧全体を走査せず、index の bundle id を直接指定します。manifest は OCI index、Docker manifest list、OCI/Docker 単一 manifest を Accept し、返された最上位 manifest の digest を比較します。platform 子 manifest や展開後の rootfs の比較ではありません。
 
 ## 検査と通知
+
+emsdk は [.github/workflows/mruby-wasm.yml](../../.github/workflows/mruby-wasm.yml) の最上位 `env` にある `EMSDK_VERSION` を読み取ります。CI は同じ値を clone・install・activate に使います。[公式リポジトリ](https://github.com/emscripten-core/emsdk) の `X.Y.Z` 形式の tag を数値順で比較し、RC などの事前リリースは除外します。固定値が一つに定まらない場合や、対応する正式 tag がない場合は検査に失敗します。固定版と検出した新版は、既存の正式 release 通知と同じ方法で重複を抑えます。
 
 1. 固定 digest は `.github/workflows/firmware*.yml` の公式 image 参照から、固定 bundle は `.github/actions/ncs-bm-setup/action.yml` の SDK path 検査から取得します。空・複数の不一致は失敗です。
 2. 固定 bundle id の index entry と同名の GHCR tag を毎回確認。digest が repository の固定値と違えば通知候補にします。

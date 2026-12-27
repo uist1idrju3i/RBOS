@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  EMSDK_VERSION: "7.0.5"
+
 concurrency:
   group: mruby-wasm-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -71,9 +74,9 @@ jobs:
 
       - name: 固定版 emsdk を用意する
         run: |
-          git clone --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.5
-          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.5
+          git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
 
       - name: Ruby の compile と Wasm 実行を検査する
         run: |
