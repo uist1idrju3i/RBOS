@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/ncs-bm-setup
+      - uses: ./.github/actions/ncs-bm-setup # zizmor: ignore[self-repository] actionlint 1.7.12 は $/... 構文を受理しない
         with:
           cache-workspace: 'true'
       - name: 最小 BM application で API・生成 DT・資源・IRQ を先に照合する
@@ -88,7 +88,7 @@ jobs:
           persist-credentials: false
 
       - name: BM の build 環境を用意する
-        uses: ./.github/actions/ncs-bm-setup
+        uses: ./.github/actions/ncs-bm-setup # zizmor: ignore[self-repository] actionlint 1.7.12 は $/... 構文を受理しない
         with:
           cache-workspace: 'true'
           save-workspace: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.variant == 'debug' }}
