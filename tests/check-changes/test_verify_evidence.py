@@ -55,6 +55,8 @@ RAM: 2048 B 237 KB 1%
 FLASH: 100 B 100 KB 1%
 RAM: 200 B 100 KB 1%
 """
+BLE_CONFIG = "CONFIG_RBOS_BLE=y\nCONFIG_NRF_SDH_BLE_VS_UUID_COUNT=3\n"
+BLE_SYMBOLS = ("rbos_nrf_ble_add", "rbos_nrf_ble_notify", "ble_adv_data_update")
 
 
 def rehash(root):
@@ -66,8 +68,13 @@ def rehash(root):
 def fixture(root, profile="debug"):
     app = root / "firmware/zephyr"
     app.mkdir(parents=True)
-    (app / "zephyr.map").write_text(MAP)
+    mapping = MAP
     config = CONFIG
+    if profile == "ble":
+        config += BLE_CONFIG
+        mapping += "".join(f" {address:#x} {name}\n" for address, name in
+                           zip((0xad60, 0xad80, 0xada0), BLE_SYMBOLS))
+    (app / "zephyr.map").write_text(mapping)
     if profile == "release":
         config = config.replace("CONFIG_DEBUG_OPTIMIZATIONS=y", "CONFIG_SIZE_OPTIMIZATIONS=y\nCONFIG_RBOS_VM_NDEBUG=y")
     if profile in ("stress", "oom"):
@@ -297,17 +304,49 @@ class VerifyEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Expected memory"):
             self.verify(expected_sizes={"ram": 1000})
 
-    def test_all_four_profiles_and_missing_profile_fail_closed(self):
+    def test_ble_requires_configuration_and_all_linked_symbols(self):
+        root = Path(self.directory.name) / "ble"
+        fixture(root, "ble")
+        app = root / "firmware/zephyr"
+
+        def verify_ble():
+            return verifier.verify(root, REVISION, (0, 1, 4, 0), "ble", MODULES)
+
+        self.assertEqual(verify_ble()["profile"], "ble")
+        configuration = app / ".config"
+        original = configuration.read_text()
+        for setting, wrong in (("CONFIG_RBOS_BLE", "n"), ("CONFIG_NRF_SDH_BLE_VS_UUID_COUNT", "2")):
+            correct = next(line for line in BLE_CONFIG.splitlines() if line.startswith(setting + "="))
+            for replacement in ("", f"{setting}={wrong}\n"):
+                with self.subTest(setting=setting, replacement=replacement):
+                    configuration.write_text(original.replace(correct + "\n", replacement))
+                    rehash(root)
+                    with self.assertRaisesRegex(ValueError, setting):
+                        verify_ble()
+        configuration.write_text(original)
+        mapping = app / "zephyr.map"
+        original = mapping.read_text()
+        for name in BLE_SYMBOLS:
+            with self.subTest(symbol=name):
+                mapping.write_text("".join(line for line in original.splitlines(keepends=True)
+                                           if not line.rstrip().endswith(" " + name)))
+                rehash(root)
+                with self.assertRaisesRegex(ValueError, "Missing or ambiguous map symbol: " + name):
+                    verify_ble()
+
+    def test_all_profiles_and_missing_profile_fail_closed(self):
         base = Path(self.directory.name) / "profiles"
         modules = Path(self.directory.name) / "modules.txt"
         modules.write_text("nrf-bm nrf-bm " + "b" * 40 + "\n")
-        for profile in verifier.PROFILES:
+        profiles = ("debug", "release", "stress", "oom", "ble")
+        for profile in profiles:
             fixture(base / ("firmware-evidence-" + profile + "-" + REVISION), profile)
         args = [str(base), "--revision", REVISION, "--version", "0.1.4+0", "--modules", str(modules)]
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(verifier.main(args), 0)
         self.assertEqual(json.loads(output.getvalue())["completion"]["real_hardware"], "NOT_RUN")
+        self.assertEqual(set(json.loads(output.getvalue())["profiles"]), set(profiles))
 
         debug = base / ("firmware-evidence-debug-" + REVISION)
         config = debug / "firmware/zephyr/.config"
@@ -339,3 +378,12 @@ class VerifyEvidenceTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             self.assertEqual(verifier.main(args), 1)
         self.assertIn(f"No such file or directory: '{missing_log}'", json.loads(output.getvalue())["error"])
+        missing_log.write_text(LOG)
+        rehash(oom)
+
+        ble = base / ("firmware-evidence-ble-" + REVISION)
+        ble.rename(ble.with_name("missing-ble"))
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(verifier.main(args), 1)
+        self.assertEqual(json.loads(output.getvalue())["error"], "Evidence must be a real directory")

@@ -4,7 +4,7 @@
 
 ## BLE の名前・広告・交渉（0.2.0）
 
-この節は既定の BLE 構成を扱います。[Ruby BLE](../research/implementation/ble-api.md) を有効にする `ble.conf` は BM preflight に含まれますが、firmware CI の debug job には含まれません。
+この節は既定の BLE 構成を扱います。[Ruby BLE](../research/implementation/ble-api.md) を有効にする `ble.conf` は、BM preflight と firmware CI の独立した `ble` 構成で使います。通常の `debug` と `release` では有効にしません。
 
 app の広告名は `RBOS_XXXX` です。`CONFIG_RBOS_BLE_NAME_PREFIX` の既定値は `RBOS`。FICR DEVICEID の word 1、word 0 の順に、各 word を big-endian の4 bytesにして連結します。固定 Zephyr の `hwinfo_get_device_id()` と同じ8 bytesを、OpenBlink と同じ reflected CRC16（多項式引数 `0x9EB2`、seed `0xFFFF`、最終 XOR なし）へ渡し、`%04X` の大文字16進4桁にします。CRC は BM の `crc16_reflect()` を使い、名前の生成と byte 順は host unittest で検査します。
 
@@ -117,7 +117,7 @@ build と Wasm の成功だけでは、実機の tick 精度、stack の余裕�
 
 ## DK 試験用 profile
 
-Kconfig choice `RBOS_TEST_PROFILE` の既定は SELFTEST です。STRESS/OOM は debug build の west build の `--` の後に、それぞれ `-DEXTRA_CONF_FILE=<RBOS>/firmware/stress.conf` / `-DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf` を渡して選びます。全 profile が user task だけを生成します。CI は debug/release に加えて stress/oom を build し、同じ `firmware-evidence-<variant>-<sha>` 形式で証拠を保存します。
+Kconfig choice `RBOS_TEST_PROFILE` の既定は SELFTEST です。STRESS/OOM は debug build の west build の `--` の後に、それぞれ `-DEXTRA_CONF_FILE=<RBOS>/firmware/stress.conf` / `-DEXTRA_CONF_FILE=<RBOS>/firmware/oom.conf` を渡して選びます。全 profile が user task だけを生成します。CI は debug/release に加えて stress/oom/ble を build し、同じ `firmware-evidence-<variant>-<sha>` 形式で証拠を保存します。
 
 STRESS は自己検査三 task に spinner 二 task を追加します。spinner は priority 128 で、coordinator の最終 PASS 後の `$p1_done` を sleep_ms で待ち、開始行を出して常時 ready の loop に入ります。各 spinner は VM tick で10000 msごとに `stress a=<count>` / `stress b=<count>` を出し、count は int32 の範囲に収めるため100万で巡回します。loop 内に sleep はありません。診断有効時は既定8 VMに対して計6 taskです。完全接続窓5分の条件は旧イメージで確認済みです。現行版での負荷試験は [実装・検証状況](../research/implementation/status.md)のとおり未確認です。
 

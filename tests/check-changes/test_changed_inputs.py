@@ -140,11 +140,11 @@ class ChangedInputsTests(unittest.TestCase):
 class SummaryTests(unittest.TestCase):
     def test_firmware_profile_arguments(self):
         workflow = (ROOT / '.github/workflows/firmware.yml').read_text()
-        self.assertIn('variant: [debug, release, stress, oom]', workflow)
+        self.assertIn('variant: [debug, release, stress, oom, ble]', workflow)
         script = textwrap.dedent(workflow.split('      - name: 選んだ構成を build する\n')[1]
                                  .split('        run: |\n')[1].split('\n      - name:')[0])
         with tempfile.TemporaryDirectory() as runner:
-            for variant in ['debug', 'release', 'stress', 'oom']:
+            for variant in ['debug', 'release', 'stress', 'oom', 'ble']:
                 with self.subTest(variant=variant):
                     result = subprocess.run(
                         ['bash', '-eo', 'pipefail', '-c',
@@ -173,7 +173,7 @@ class SummaryTests(unittest.TestCase):
                                       '/repo with space/firmware/boards/i2c-test.overlay;'
                                       '/repo with space/firmware/boards/spi-test.overlay',
                                       args)
-                    elif variant in ['stress', 'oom']:
+                    elif variant in ['stress', 'oom', 'ble']:
                         self.assertIn(f'-DEXTRA_CONF_FILE=/repo with space/firmware/{variant}.conf', args)
                     else:
                         self.assertFalse(any('EXTRA_CONF_FILE' in arg for arg in args))
