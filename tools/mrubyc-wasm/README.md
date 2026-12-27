@@ -9,6 +9,10 @@ P2 の正常 suite と必須 PASS は [API 契約・試験在庫](../../research
 
 `adc.rb` と複数 task の fixture は、三電源の共有 binding、busy、協調待機、取消し、task 終了と VM ID の再利用を実行します。[ADC の契約と検査の境界](../../research/implementation/adc-api.md)を参照してください。runner の `hal.h` は vendor HAL を取り込み、idle に foreground service を追加する薄い adapter です。
 
+mruby 4.1.1 と mruby/c `release4.0.0` では、[単独タスクの非ローカル return と ensure](../../tests/mruby/ret_blk_ensure.rb) が戻り値・cleanup 1回・正常終了を満たします。[while と入れ子の rescue/ensure](../../tests/mruby/nested_rescue_ensure.rb) は、正常値と空入力、例外の捕捉・伝播、cleanup の順序と正常終了を検査します。
+
+一方、[旧 ADC の loop 内 return を上書きする fixture](../../tests/mruby/ret_blk_ensure_adc_override.rb) を [周辺機器の繰り返し試験](../../tests/mruby/peripherals.rb) の前に読み込むと、VM の終了処理で `vm->ret_blk == 0` に失敗します。終了値1と診断を想定失敗として照合します。上書きなしでは同じ周辺機器試験が通るため、[製品の ADC](../../src/rbos/adc.rb) は `while` と結果式を維持します。非ローカル return 全般の互換性を保証する検査ではありません。
+
 ## ローカル実行
 
 ### RAM の段階計測

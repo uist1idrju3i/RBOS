@@ -270,6 +270,11 @@ mutex_case 'mutex ensure release' "$build/mutex_ensure.mrb" \
 mutex_case 'mutex priority inversion' "$build/mutex_inversion.mrb" \
   "$build/mutex_fault_owner.mrb" "$build/mutex_fault_middle.mrb" "$build/mutex_fault_waiter.mrb"
 
+for fixture in ret_blk_ensure nested_rescue_ensure; do
+  timeout 30s node "$build/runner.js" "$build/$fixture.mrb" 2>&1 | tee "$build/$fixture.log"
+  grep -Fxq "PASS: bytecode compatibility $fixture" "$build/$fixture.log"
+done
+
 python3 "$root/tools/mrubyc-wasm/check-contracts.py" --run "$build"
 
 expect_failure() {
@@ -284,6 +289,8 @@ expect_failure() {
   cat "$build/expected-failure.log"
   echo "PASS: expected failure detected (exit $status / $marker)"
 }
+expect_failure 1 'Assertion failed: vm->ret_blk == 0,' \
+  "$build/ret_blk_ensure_adc_override.mrb" "$build/peripherals.mrb"
 expect_failure 1 'P1 selftest: same-priority fairness' "$build/p1-coordinator.mrb" \
   "$build/fairness_unfair_worker.mrb" "$build/p1-worker_b.mrb"
 expect_failure 1 'expected smoke failure' "$build/expected_failure.mrb" "$build/empty.mrb"
