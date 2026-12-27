@@ -6,6 +6,8 @@ updates:
       - "/.github/actions/ncs-bm-setup"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "依存更新:"
   - package-ecosystem: gitsubmodule
@@ -16,5 +18,7 @@ updates:
       - dependency-name: vendor/sdk-nrf-bm
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "依存更新:"

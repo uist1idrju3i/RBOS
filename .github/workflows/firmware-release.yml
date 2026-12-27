@@ -62,7 +62,7 @@ jobs:
           fi
 
       - name: BM の build 環境を用意する
-        uses: ./.github/actions/ncs-bm-setup
+        uses: ./.github/actions/ncs-bm-setup # zizmor: ignore[self-repository] actionlint 1.7.12 は $/... 構文を受理しない
 
       - name: 最小 BM application を先に検査する
         run: tools/bm-build/preflight.sh "$BM_WORKSPACE" "$RUNNER_TEMP/bm-preflight"
