@@ -26,6 +26,11 @@ def compare(name='mruby', sha=A, tags=None):
                                  sha, tags if tags is not None else remote(('4.0.0', A)))
 
 
+def compare_emsdk(tags):
+    return WATCH.compare_release('emsdk', WATCH.EMSDK_WORKFLOW, WATCH.EMSDK_URL,
+                                 '7.0.5', tags, by_tag=True)
+
+
 class ReleaseTagTests(unittest.TestCase):
     def test_lightweight_and_annotated_tags(self):
         for tags in [remote(('4.0.0', A)), remote(('4.0.0', B), ('4.0.0^{}', A)),
@@ -85,6 +90,19 @@ class ReleaseTagTests(unittest.TestCase):
         dep = compare(tags=remote(('4.2.0', C), ('4.0.0', A), ('4.1.0', B)))
         self.assertEqual([tag['tag'] for tag in dep['new_releases']], ['4.1.0', '4.2.0'])
 
+    def test_emsdk_numeric_order_and_rc_exclusion(self):
+        dep = compare_emsdk(remote(('7.0.10', B), ('7.0.5', C), ('7.0.5^{}', A), ('7.0.9', A),
+                                   ('7.0.4', B), ('7.1.0-rc.1', C), ('7.1.0-pre', C), ('8.0.0.rc1', C)))
+        self.assertEqual(dep['pinned_tag'], '7.0.5')
+        self.assertEqual(dep['pinned_sha'], A)
+        self.assertEqual([tag['tag'] for tag in dep['new_releases']], ['7.0.9', '7.0.10'])
+        self.assertEqual(dep['latest']['tag'], '7.0.10')
+
+    def test_emsdk_missing_remote_pin_fails(self):
+        for tags in ('', remote(('7.0.5-rc.1', A), ('7.0.6', B))):
+            with self.subTest(tags=tags), self.assertRaisesRegex(WATCH.WatchError, 'emsdk: 固定 tag 7.0.5'):
+                compare_emsdk(tags)
+
 
 class RepositoryTests(unittest.TestCase):
     def test_paths_urls_and_pins_come_from_repository_metadata(self):
@@ -97,11 +115,14 @@ class RepositoryTests(unittest.TestCase):
 
             git('init')
             config = []
-            for name in WATCH.PATTERNS:
+            for name in WATCH.SUBMODULE_PATTERNS:
                 config.append(f'[submodule "vendor/{name}"]\n'
                               f'path = modules/{name}\nurl = https://example.invalid/{name}\n')
                 git('update-index', '--add', '--cacheinfo', f'160000,{A},modules/{name}')
             (root / '.gitmodules').write_text('\n'.join(config))
+            workflow = root / WATCH.EMSDK_WORKFLOW
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text('env:\n  EMSDK_VERSION: "7.0.5"\njobs:\n')
             git('add', '.gitmodules')
             git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture')
             real_git = WATCH.git
@@ -111,16 +132,38 @@ class RepositoryTests(unittest.TestCase):
                 if args[0] == 'ls-remote':
                     name = args[-1].rsplit('/', 1)[1]
                     self.assertEqual(args[:3], ('ls-remote', '--tags', '--'))
+                    if args[-1] == 'https://github.com/emscripten-core/emsdk.git':
+                        return remote(('7.0.5', B), ('7.0.6', C))
                     return remote((tag_names[name], A))
                 return real_git(repo, *args)
 
             with mock.patch.object(WATCH, 'git', side_effect=command):
                 report = WATCH.check_releases(root)
             self.assertEqual(report['status'], 'PASS')
-            for dep in report['dependencies']:
+            *submodules, emsdk = report['dependencies']
+            self.assertEqual([dep['name'] for dep in submodules], list(WATCH.SUBMODULE_PATTERNS))
+            for dep in submodules:
                 self.assertEqual(dep['path'], f"modules/{dep['name']}")
                 self.assertEqual(dep['url'], f"https://example.invalid/{dep['name']}")
                 self.assertEqual(dep['pinned_sha'], A)
+            self.assertEqual((emsdk['name'], emsdk['path'], emsdk['pinned_tag'], emsdk['pinned_sha']),
+                             ('emsdk', '.github/workflows/mruby-wasm.yml', '7.0.5', B))
+
+    def test_missing_or_invalid_emsdk_pin_fails_before_remote_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / WATCH.EMSDK_WORKFLOW
+            workflow.parent.mkdir(parents=True)
+            with self.assertRaisesRegex(WATCH.WatchError, 'mruby-wasm.yml'):
+                WATCH.pinned_emsdk(root)
+            for content in ('', 'jobs:\n  wasm:\n    env:\n      EMSDK_VERSION: "7.0.5"\n',
+                            'env:\n  EMSDK_VERSION: "7.0.5-rc.1"\n',
+                            'env:\n  EMSDK_VERSION: "7.0.5"\n  EMSDK_VERSION: "7.0.6"\n'):
+                workflow.write_text(content)
+                with self.subTest(content=content), mock.patch.object(WATCH, 'git') as git:
+                    with self.assertRaisesRegex(WATCH.WatchError, 'EMSDK_VERSION'):
+                        WATCH.check_releases(root)
+                    git.assert_not_called()
 
     def test_missing_gitlink(self):
         with mock.patch.object(WATCH, 'git', side_effect=['vendor/mruby\n', 'url\n', '']):
@@ -255,6 +298,19 @@ class IssueTests(unittest.TestCase):
         with mock.patch.object(WATCH, 'api_request', return_value=[issue]) as api:
             self.sync()
         self.assertEqual(api.call_count, 1)
+
+    def test_emsdk_same_candidate_does_not_notify_again(self):
+        dep = compare_emsdk(remote(('7.0.5', A), ('7.0.10', B)))
+        self.report = {'status': 'PASS', 'dependencies': [dep]}
+        issue = {'title': WATCH.issue_title(dep), 'number': 7, 'body': WATCH.issue_body(dep)}
+        self.assertEqual(issue['title'], '依存更新: emsdk の正式 release')
+        self.assertIn('.github/workflows/mruby-wasm.yml', issue['body'])
+        self.assertNotIn('gitlink', issue['body'])
+        for state in ('open', 'closed'):
+            with self.subTest(state=state), mock.patch.object(WATCH, 'api_request',
+                                                              return_value=[dict(issue, state=state)]) as api:
+                self.sync()
+                api.assert_called_once_with('owner/repo', 'token', 'GET', 'issues?state=all&per_page=100&page=1')
 
     def test_pagination_and_pull_requests_do_not_create_duplicates(self):
         pull = {'title': WATCH.issue_title(self.dep), 'pull_request': {}}

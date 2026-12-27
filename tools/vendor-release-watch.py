@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check pinned submodules against formal release tags and optionally notify issues."""
+"""Check pinned dependencies against formal release tags and optionally notify issues."""
 
 import argparse
 import hashlib
@@ -14,11 +14,15 @@ import urllib.parse
 import urllib.request
 
 
-PATTERNS = {
+SUBMODULE_PATTERNS = {
     'mruby': r'([0-9]+)\.([0-9]+)\.([0-9]+)',
     'mrubyc': r'release([0-9]+)\.([0-9]+)(?:\.([0-9]+))?',
     'sdk-nrf-bm': r'v([0-9]+)\.([0-9]+)\.([0-9]+)',
 }
+EMSDK_WORKFLOW = '.github/workflows/mruby-wasm.yml'
+EMSDK_URL = 'https://github.com/emscripten-core/emsdk.git'
+EMSDK_TAG = r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+PATTERNS = {**SUBMODULE_PATTERNS, 'emsdk': EMSDK_TAG}
 TOOLCHAIN_INDEX = 'https://files.nordicsemi.com/artifactory/NCS/external/bundles/v3/index-linux-x86_64.json'
 IMAGE = 'ghcr.io/nrfconnect/sdk-nrf-toolchain'
 
@@ -62,21 +66,38 @@ def release_tags(name, output):
     return sorted(tags, key=lambda tag: (tag['version'], tag['tag']))
 
 
-def compare_release(name, path, url, sha, output):
+def compare_release(name, path, url, pin, output, *, by_tag=False):
     tags = release_tags(name, output)
-    matching = [tag for tag in tags if tag['sha'] == sha]
+    key = 'tag' if by_tag else 'sha'
+    matching = [tag for tag in tags if tag[key] == pin]
     if not matching:
-        raise WatchError(f'{name}: 固定 SHA {sha} は正式 release tag と一致しません')
+        kind = 'tag' if by_tag else 'SHA'
+        raise WatchError(f'{name}: 固定 {kind} {pin} は正式 release tag と一致しません')
     pinned = matching[-1]
     newer = [tag for tag in tags if tag['version'] > pinned['version']]
-    return {'name': name, 'path': path, 'url': url, 'pinned_sha': sha,
+    return {'name': name, 'path': path, 'url': url, 'pinned_sha': pinned['sha'],
             'pinned_tag': pinned['tag'], 'pinned_version': pinned['version'],
             'latest': tags[-1], 'new_releases': newer}
 
 
+def pinned_emsdk(repo):
+    try:
+        workflow = (repo / EMSDK_WORKFLOW).read_text(encoding='utf-8')
+    except (OSError, UnicodeError) as error:
+        raise WatchError(f'emsdk: {EMSDK_WORKFLOW} を読み取れません') from error
+    blocks = re.findall(r'^env:[ \t]*(?:#[^\n]*)?\n(.*?)(?=^[^ \t\n#]|\Z)', workflow, re.M | re.S)
+    pins = [value for block in blocks for value in re.findall(r'^  EMSDK_VERSION:[ \t]*([^\n]*)', block, re.M)]
+    match = (re.fullmatch(r'''(["']?)(?P<version>''' + EMSDK_TAG + r''')\1[ \t]*(?:#.*)?''', pins[0])
+             if len(pins) == 1 else None)
+    if match is None:
+        raise WatchError(f'emsdk: {EMSDK_WORKFLOW} の EMSDK_VERSION に正式 tag を一つ指定してください')
+    return match['version']
+
+
 def check_releases(repo):
+    emsdk_pin = pinned_emsdk(repo)
     dependencies = []
-    for name in PATTERNS:
+    for name in SUBMODULE_PATTERNS:
         key = f'submodule.vendor/{name}'
         path = git(repo, 'config', '--file', '.gitmodules', '--get', key + '.path').strip()
         url = git(repo, 'config', '--file', '.gitmodules', '--get', key + '.url').strip()
@@ -88,6 +109,8 @@ def check_releases(repo):
             raise WatchError(f'{name}: HEAD に submodule gitlink がありません: {path}')
         output = git(repo, 'ls-remote', '--tags', '--', url)
         dependencies.append(compare_release(name, path, url, match[1], output))
+    output = git(repo, 'ls-remote', '--tags', '--', EMSDK_URL)
+    dependencies.append(compare_release('emsdk', EMSDK_WORKFLOW, EMSDK_URL, emsdk_pin, output, by_tag=True))
     return {'schema': 1, 'status': 'PASS', 'dependencies': dependencies}
 
 
@@ -252,7 +275,7 @@ def issue_body(dep):
         if info['lts']:
             lines.append('- v3.4.x LTS 対応です。research/implementation/toolchain-container.md の方針に従い、BM と toolchain を一緒に LTS へ更新できます。互換性と移行の検査が必要で、自動採用ではありません。')
     lines.extend(['', '更新前に変更履歴・互換性・ライセンス・回帰試験を評価してください。',
-                  'この通知は gitlink を変更しません。採否と更新は人が判断します。'])
+                  'この通知は固定値を変更しません。採否と更新は人が判断します。'])
     return '\n'.join(lines) + '\n'
 
 
