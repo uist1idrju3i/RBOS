@@ -119,6 +119,6 @@ IREP payload は子を再帰的にたどり、管理構造体・pool offset tabl
 
 ## 再検査
 
-emsdk 7.0.0 の環境で `tools/mrubyc-wasm/check.sh`、`python3 -m unittest discover -s tests/check-changes` を実行します。文書は `check-research.py`、`check-skills.py`、`tests/check-skills`、yomiyasu、`git diff --check` で検査します。BM の再検査は [build 手順](bm-build.md)と [配置 gate](development-gates.md)に従い、四 profile の collect/verify を実行します。
+[Wasm 検査手順](../../tools/mrubyc-wasm/README.md)の固定版を使い、`tools/mrubyc-wasm/check.sh`、`python3 -m unittest discover -s tests/check-changes` を実行します。文書は `check-research.py`、`check-skills.py`、`tests/check-skills`、yomiyasu、`git diff --check` で検査します。BM の再検査は [build 手順](bm-build.md)と [配置 gate](development-gates.md)に従い、四 profile の collect/verify を実行します。
 
 [調査索引へ戻る](../README.md)
