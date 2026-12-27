@@ -12,11 +12,12 @@ class ADC
   def __measure(voltage)
     request = __start(voltage)
     begin
-      loop do
-        result = __poll(request)
-        return result unless result.nil?
+      result = __poll(request)
+      while result.nil?
         sleep_ms(1)
+        result = __poll(request)
       end
+      result
     ensure
       __finish(request)
     end

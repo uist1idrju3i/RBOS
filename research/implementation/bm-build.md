@@ -52,7 +52,7 @@ CI は [A5 の比較結果](toolchain-container.md)に基づき、同じ bundle 
 
 [P4/A1 の受け入れ記録](p4-host-acceptance.md)に、manifest と配置検査、PR #50 の四 profile CI（layout 8/8/10/5 symbols、全て PASS）を記録しました。`collect-evidence.sh` が manifest・生成物と最小の配置 report を収集し、`verify-evidence.py` が map・署名済み image と照合します。ELF 全体は evidence に入れません。BM の map 使用量と Wasm の allocator 計測、実機 high-water は別の証拠です。
 
-**決定: host binary は再配布しません。** `firmware/cmake/mrubyc.cmake` が configure 時に、固定 submodule `vendor/mruby`（4.0.0、SHA は[調査索引](../README.md#資料の版)）を build directory の `mruby-host/` にコピーし、そこで次を実行します。vendor 内では build しません。
+**決定: host binary は再配布しません。** `git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc` で Prism まで取得します。`firmware/cmake/mrubyc.cmake` は configure 時に、固定 submodule `vendor/mruby`（SHA は[調査索引](../README.md#資料の版)）を `mruby-host/<SHA>/` にコピーし、次のコマンドで `build/mrbc/bin/mrbc` を生成します。vendor 内では build しません。
 
 ```sh
 MRUBY_CONFIG=build_config/mrbc.rb ruby minirake
@@ -60,7 +60,7 @@ MRUBY_CONFIG=build_config/mrbc.rb ruby minirake
 
 host には Ruby、C compiler（cc/gcc/clang）、ar、make、Python 3 が必要です。firmware CI は `build-essential ruby python3` を導入し、ruby/cc/make の版も出力します。CMake は host の CC/LD/AR を明示し、SDK の cross compiler 用 CFLAGS/CXXFLAGS/LDFLAGS を引き継がない構成です。Ruby、make、Python や既定 build 用の host compiler がなければ configure が失敗します。
 
-既存の実行可能な compiler は app の CMake 引数 `-DRBOS_MRBC=<mrbc>` で指定できます。`mrbc --version` が `mruby 4.0.0` を報告する必要があり、版が合わなければ構成を止めます。override 時も mrblib/header の生成に Ruby と make を使うため、host の依存をすべて省けるわけではありません。
+既存の compiler は app の CMake 引数 `-DRBOS_MRBC=<mrbc>` で指定できます。`mrbc --version` が Prism と RITE0400 を報告しなければ configure は停止します。リリース番号は版表示に含まれないため、固定版と同じ compiler が必要なら既定のビルドを使います。既存 compiler を使う場合も、mrblib と header の生成に Ruby と make が必要です。
 
 同じコピーの mrbc で `puts "hello"` を `mrbc -Bsample -o x.c foo.rb` として二回変換し、`cmp` が exit 0 になりました。両生成物の SHA-256 は `d41e941dce496d4fbd8fe712cdb3888565a95950cc8a20f2818f6b180ceda1d1` です。これは同一 host・入力での C 配列の一致であり、異なる host の compiler binary や firmware 全体の一致を保証する検査ではありません。
 

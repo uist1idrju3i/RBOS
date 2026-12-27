@@ -9,7 +9,7 @@ fi
 started=$SECONDS
 root=$(cd "$(dirname "$0")/../.." && pwd)
 build="$root/tools/mrubyc-wasm/build"
-for tool in git ruby make cc emcc node python3 timeout; do
+for tool in git ruby make cc emcc node python3 tar timeout; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 mkdir -p "$build"
@@ -17,13 +17,19 @@ cc -std=c11 -Wall -Wextra -Werror -I"$root/include" \
   "$root/src/rbos/event_queue.c" "$root/tools/mrubyc-wasm/test_event_queue.c" \
   -o "$build/test-event-queue"
 timeout 10s "$build/test-event-queue"
-sha=$(git -C "$root/vendor/mruby" rev-parse HEAD)
+mruby="$root/vendor/mruby"
+if [[ ! -f "$mruby/mrbgems/mruby-compiler/lib/prism/templates/template.rb" ]]; then
+  echo 'Prism sources are missing: run git submodule update --init --recursive --depth 1 vendor/mruby' >&2
+  exit 2
+fi
+sha=$(git -C "$mruby" rev-parse HEAD)
 host="$build/mruby-$sha"
 if [[ ! -d "$host" ]]; then
-  cp -R "$root/vendor/mruby" "$host"
+  mkdir -p "$host"
+  tar -C "$mruby" --exclude=.git -cf - . | tar -C "$host" -xf -
 fi
 (cd "$host" && MRUBY_CONFIG=build_config/mrbc.rb ruby minirake)
-mrbc="$host/build/host/bin/mrbc"
+mrbc="$host/build/mrbc/bin/mrbc"
 "$mrbc" -Brbos_adc_bytecode -o "$build/adc_bytecode.c" "$root/src/rbos/adc.rb"
 "$mrbc" -Brbos_button_bytecode -o "$build/button_bytecode.c" "$root/src/rbos/button.rb"
 "$mrbc" -Brbos_uart_bytecode -o "$build/uart_bytecode.c" "$root/src/rbos/uart.rb"

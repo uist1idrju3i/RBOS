@@ -66,7 +66,7 @@ RBOS では mruby/c が scheduler です。利用者は Ruby を主に書き、�
 ## 7. 確認コマンド
 
 ```sh
-git submodule update --init --depth 1   # submodule の取得
+git submodule update --init --recursive --depth 1   # Prism を含む submodule の取得
 python3 .github/scripts/check-skills.py  # 指示とスキルの一覧・名前・リンクを検査
 python3 -m unittest discover -s tests/check-skills  # スキル検査のテスト
 python3 .github/scripts/check-research.py  # 調査資料のリンク・引用・構造・個人パスを検査

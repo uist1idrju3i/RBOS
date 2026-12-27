@@ -23,7 +23,7 @@ P2 の正常 suite と必須 PASS は [API 契約・試験在庫](../../research
 
 test の translation unit に既存の `alloc.c` / `symbol.c` を include して内部の header と static 配列を観測します。この2つは当該 executable の別 source 一覧から除き、vendor ファイル、製品 API、通常 runner の build は変更しません。実行が失敗した場合や、どちらかの fixture の必須6段階が出ない場合は `check.sh` が失敗します。不明な fixture の指定も exit 1 と診断で検査します。[A1 の受け入れ記録](../../research/implementation/p4-host-acceptance.md)に計測結果と限界をまとめています。
 
-Ruby、C compiler、Make、Python 3、Git、Node.js、GNU timeout が必要です。
+Ruby、C compiler、Make、Python 3、Git、Node.js、tar、GNU timeout が必要です。
 emsdk は公式 repository の tag `7.0.5` に固定します。任意の作業領域で次を実行し、環境を読み込んでください。
 
 ```sh
@@ -36,11 +36,11 @@ source ./emsdk/emsdk_env.sh
 RBOS のルートで実行します。
 
 ```sh
-git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
 tools/mrubyc-wasm/check.sh
 ```
 
-vendor の写しを `build/` に作り、mruby の `build_config/mrbc.rb` と rake で mrbc だけを build します。
+Prism を含む vendor の写しを `build/` に作り、mruby の `build_config/mrbc.rb` と rake で `build/mrbc/bin/mrbc` を build します。
 mruby/c の組み込み Ruby と生成 header も写しで再生成し、vendor のファイルは変更しません。
 host build のキャッシュは mruby の submodule SHA ごとに分けます。固定値の更新時は emsdk の release と実行結果を確認し、build 方法を変えた場合は workflow の cache key も更新します。
 

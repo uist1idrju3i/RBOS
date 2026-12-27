@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
 
       - name: bytecode 回帰テスト用の submodule を取得
-        run: git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+        run: git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
 
       - name: 変更判定のテスト
         run: python3 -m unittest discover -s tests/check-changes
@@ -95,7 +95,7 @@ jobs:
 
       - name: Ruby VM の source と host build の版を確かめる
         run: |
-          git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+          git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
           ruby --version
           cc --version
           make --version

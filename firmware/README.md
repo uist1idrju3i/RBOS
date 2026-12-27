@@ -81,7 +81,9 @@ backend は `BOARD_PIN_LED_0` の物理 pin を予約し、GPIO の生成・設�
 
 ## build 時の生成
 
-`cmake/mrubyc.cmake` は `vendor/mruby` を app の build directory の `mruby-host/` にコピーし、host の Ruby と C compiler で mrbc 4.0.0 を作ります。compiler binary は配布しません。既存の host compiler を使う場合は、west build の `--` の後で `-DRBOS_MRBC=/absolute/path/to/mrbc` を指定します。版が異なる compiler は拒否します。
+先に `git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc` で Prism まで取得します。`cmake/mrubyc.cmake` は `vendor/mruby` を app の `mruby-host/<SHA>/` にコピーし、host の Ruby と C compiler で mruby 4.1.1 の `build/mrbc/bin/mrbc` を作ります。compiler binary は配布しません。
+
+既存の host compiler を使う場合は、west build の `--` の後で `-DRBOS_MRBC=/absolute/path/to/mrbc` を指定します。Prism と RITE0400 の版表示が必要です。`mrbc --version` は mruby のリリース番号を表示しないため、固定版と同じ compiler が必要な場合は既定のビルドを使ってください。
 
 mruby/c の `src/`、`support/`、`mrblib/` も build directory にコピーします。vendor にある `mrblib.c` は使わず、コピー上で `make -C mrblib MRBC=... all` を毎回 configure 時に実行します。vendor にない `_autogen*.h` は、コピー上の `make -C src autogen` で生成します。vendor のファイルは変更しません。元の VM source と mrblib の変更は CMake の再構成対象です。
 

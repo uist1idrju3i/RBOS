@@ -37,7 +37,9 @@
 
 ### Changed
 
-- Wasm 検査の固定 emsdk を 7.0.0 から 7.0.5 に更新しました。製品用の mrbc、ファームウェア、公開 API は変更しません。
+- ホスト用 `mrbc` を mruby 4.1.1 に更新しました。Prism を取得するため、既存の checkout では `git submodule update --init --recursive --depth 1 vendor/mruby` を実行してください。製品 VM は mruby/c 4.0.0 のままです。
+
+- Wasm 検査の固定 emsdk を 7.0.0 から 7.0.5 に更新しました。この emsdk 更新は製品用の mrbc、ファームウェア、公開 API に影響しません。
 
 - README と [実装・検証状況](research/implementation/status.md)で、利用できる API と、host/Wasm・BM build・実機で確認した範囲を区別しました。API と firmware の版は変更しません。
 

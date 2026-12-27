@@ -30,6 +30,16 @@ class BytecodeManifestTests(unittest.TestCase):
             make_bytecode_bundle(root, REVISION, profile)
             self.assertEqual(manifest_tool['verify'](root, REVISION, profile)['blobs'], count)
 
+    def test_compiler_version_in_bundle(self):
+        compiler = self.manifest['compiler']
+        compiler['version'] = 'mrbc RITE0400 (unknown unknown unknown) Parser: Prism-1.9.0'
+        self.assertEqual(self.verify(self.manifest)['blobs'], 8)
+        for version in ['', 'mrbc RITE0300 (unknown unknown unknown) Parser: Prism-1.9.0',
+                        'mrbc RITE0400 (unknown unknown unknown) Parser: other']:
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'invalid compiler'):
+                compiler['version'] = version
+                self.verify(self.manifest)
+
     def test_actual_cmake_task_inventory(self):
         for tasks in [[], ['system.rb'], self.manifest['tasks'][:-1], ['custom/diagnostic.rb', 'system.rb']]:
             with self.subTest(tasks=tasks), tempfile.TemporaryDirectory() as directory:
@@ -107,7 +117,7 @@ class BytecodeManifestTests(unittest.TestCase):
         header = '0x52,0x49,0x54,0x45,0x30,0x34,0x30,0x30,0x00,0x00,0x00,0x0c'
         compiler.write_text('#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\n'
                             'args = sys.argv[1:]\n'
-                            'if args == ["--version"]: print("mruby 4.0.0 (2026-04-20)")\n'
+                            'if args == ["--version"]: print("mrbc RITE0400 (unknown unknown unknown) Parser: Prism-1.9.0")\n'
                             'else:\n'
                             ' symbol = next(arg[2:] for arg in args if arg.startswith("-B"))\n'
                             ' option = next(arg for arg in args if arg.startswith("-o"))\n'
@@ -227,7 +237,7 @@ class BytecodeManifestTests(unittest.TestCase):
         compiler = base / 'mrbc'
         c_source = (self.root / 'generated/rbos_adc_bytecode.c').read_text()
         compiler.write_text('#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\n'
-                            'if "--version" in sys.argv: print("mruby 4.0.0 (2026-04-20)")\n'
+                            'if "--version" in sys.argv: print("mrbc RITE0400 (unknown unknown unknown) Parser: Prism-1.9.0")\n'
                             f'else: Path(sys.argv[sys.argv.index("-o") + 1]).write_text({c_source!r})\n')
         compiler.chmod(0o755)
         output = build / 'rbos_adc_bytecode.c'
