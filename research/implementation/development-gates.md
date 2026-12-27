@@ -21,7 +21,7 @@ tools/bm-build/preflight.sh "<workspace>" "<new-build-directory>"
 
 これは VM を含まない検査用 application です。生成 image を DK に書き込んではいけません。probe は実 peripheral を動かす試験ではなく、通常 backend の build と実機検査を置き換えません。SDK API や予約を追加する場合は、この probe も同じ変更で更新します。
 
-firmware CI は一つの preflight job の成功後に debug/release/stress/oom を build します。手動の release workflow も同じ事前検査を使います。
+firmware CI は一つの preflight job の成功後に debug/release/stress/oom/ble を build します。手動の release workflow も同じ事前検査を使います。
 
 ## 2. API 契約と試験在庫
 
@@ -68,19 +68,19 @@ bytecode は manifest の全 symbol を ELF32/ELF64 の symbol table から取�
 
 収集時の `bytecode-layout.py` が失敗すると evidence の収集も失敗します。配置 report は `firmware/bytecode-layout.json` に対象 symbol の address・size・section metadata・byte hash と FLASH region だけを保存し、ELF 全体はコピーしません。verifier は report の必須項目・在庫・範囲・section flags を再検査し、map の symbol address、manifest の bytecode、署名済み image の当該範囲を照合します。report 自体も `SHA256SUMS` の対象です。元 ELF の section metadata は収集時に検査する証拠であり、元 ELF を保存せずに独立再抽出する機能や暗号学的な証明ではありません。
 
-BM の既存 linker は FLASH を含む `PT_LOAD` に RWE を付けます。これは section の writable 判定とは区別し、対象 section の `SHF_WRITE` と実行時 address の FLASH 内配置を gate とします。この検査は既存 CI の全四 profile の collect/verify から必ず実行されます。Wasm の段階別 RAM 分類は [test 専用 harness](../../tools/mrubyc-wasm/README.md#ram-の段階計測)を参照してください。ARM の RAM 測定とは扱いません。
+BM の既存 linker は FLASH を含む `PT_LOAD` に RWE を付けます。これは section の writable 判定とは区別し、対象 section の `SHF_WRITE` と実行時 address の FLASH 内配置を gate とします。この検査は CI の全構成で実行します。Wasm の段階別 RAM 分類は [test 専用 harness](../../tools/mrubyc-wasm/README.md#ram-の段階計測)を参照してください。ARM の RAM 測定とは扱いません。
 
 RAM は Memory Configuration の容量ではなく、RAM origin から最後の output section の終端までで計算します。FLASH は `_flash_used`、分類は text/rodata/data/bss/noinit です。build log は sysbuild の `firmware` block だけを選び、loader/installer の表と取り違えません。
 
-四構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。四構成の欠落を拒否し、debug との差分も返します。
+全構成をまとめて確認する場合は、各 directory を `firmware-evidence-<profile>-<revision>` の名前で一つの親 directory に置きます。一つでも欠けていれば検査に失敗します。全構成がそろっていれば、debug との差分も返します。
 
 ```sh
-python3 tools/bm-build/verify-evidence.py "<four-profile-directory>" --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --expect-i2c debug --expect-spi debug --baseline "<baseline-parent>"
+python3 tools/bm-build/verify-evidence.py "<evidence-parent>" --revision "$REVISION" --expect-storage debug --expect-system-off debug --expect-nfc debug --expect-i2c debug --expect-spi debug --baseline "<baseline-parent>"
 ```
 
 `--expect-system-off debug`、`--expect-nfc debug`、`--expect-i2c debug`、`--expect-spi debug` は、CI と同じく debug だけで各機能が有効なことを照合します。I2C は IRQ 199、SPI は IRQ 200 のベクタも照合します。過去の成果物や別の構成を検査するときは該当する引数を省略できます。
 
-`--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。四構成の検査では四構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
+`--baseline` は checksum を検査した過去の同名 profile との map 差分を返します。`--expected-sizes` には `{"debug":{"flash":140036,"ram":85536}}` のような比較用 JSON を指定できます。この数値は形式例で、現在値や許容量の指定ではありません。全構成を検査する場合は、比較に指定したデータも全構成分を用意します。差分だけで自動的に安全と判定せず、stack/pool と実機条件を別に評価します。
 
 従来の三引数の収集も残しますが、build log のない証拠は新 verifier の完全検査には使えません。署名の暗号学的検証、source と binary の再現性、書込み・更新成功を証明する機能ではありません。release の本番鍵を使う手動 workflow は、PR の一時試験鍵による release build と区別します。
 
@@ -94,7 +94,7 @@ ADC の取消し・idle 回収、Button の setup・再利用・通知、periphe
 |---|---|---|
 | implementation | 契約・RBS・共有 binding・必要な試験在庫が対応する | runtime/実機の成功 |
 | host_wasm | host 試験と、必須 PASS を含む Wasm 実行が成功する | nRF の IRQ/DMA・電気特性 |
-| bm_build | preflight・四構成の build・成果物検査が成功する | DK の受け入れ |
+| bm_build | preflight・全構成の build・成果物検査が成功する | DK の受け入れ |
 | real_hardware | 実機手順の全項目に証拠がある | build 成功による代用 |
 
 checker は担当外の段階を `NOT_RUN` / `NOT_EVALUATED` とします。`check-p2-log.py` の診断が PASS でも、精度・stress・pool/stack・SDH 回復等を別途確認するため `real_hardware` は `INCOMPLETE` のままです。全体の受け入れは [P2 実機手順](p2-acceptance.md)で判断します。

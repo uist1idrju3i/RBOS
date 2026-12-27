@@ -14,7 +14,7 @@ verify_layout = runpy.run_path(str(HERE / 'bytecode-layout.py'))['verify']
 verify_supervisor = runpy.run_path(str(HERE / 'check-supervisor.py'))['verify']
 verify_watchdog = runpy.run_path(str(HERE / 'check-watchdog.py'))['verify']
 verify_notices = runpy.run_path(str(HERE / 'third-party-notices.py'))['verify']
-PROFILES = ("debug", "release", "stress", "oom")
+PROFILES = ("debug", "release", "stress", "oom", "ble")
 IRQS = {213: "saadc_irq", 219: "button_irq20", 269: "button_irq30"}
 HEX = r"0x[0-9a-fA-F]+"
 
@@ -149,6 +149,9 @@ def configuration(text, profile, expect_system_off=None, expect_nfc=None, *, exp
         required["CONFIG_RBOS_SPI"] = "y" if profile == expect_spi else "n"
         if profile == expect_spi:
             required["CONFIG_NRFX_SPIM"] = "y"
+    if profile == "ble":
+        required["CONFIG_RBOS_BLE"] = "y"
+        required["CONFIG_NRF_SDH_BLE_VS_UUID_COUNT"] = "3"
     for setting, expected in required.items():
         require(values.get(setting, "n") == expected, "Unexpected configuration: " + setting)
     for key, expected_profile in (("CONFIG_RBOS_TEST_PROFILE_STRESS", "stress"),
@@ -186,6 +189,9 @@ def verify(root, revision, version, profile, expected_modules, baseline=None, ex
     config = configuration((app / ".config").read_text(), profile, expect_system_off, expect_nfc,
                            expect_storage=expect_storage, expect_i2c=expect_i2c, expect_spi=expect_spi)
     mapping = (app / "zephyr.map").read_text()
+    if profile == "ble":
+        for name in ("rbos_nrf_ble_add", "rbos_nrf_ble_notify", "ble_adv_data_update"):
+            symbol(mapping, name)
     sizes = map_sizes(mapping)
     image = (app / "zephyr.signed.bin").read_bytes()
     require(image_header(image) == version, "Image version mismatch")
@@ -243,7 +249,7 @@ def main(argv=None):
     versions = parser.add_mutually_exclusive_group()
     versions.add_argument("--version")
     versions.add_argument("--version-file", type=Path, default=HERE.parents[1] / "firmware/VERSION")
-    parser.add_argument("--profile", choices=PROFILES, help="Omit to require all four profile directories")
+    parser.add_argument("--profile", choices=PROFILES, help="Omit to require every profile directory")
     parser.add_argument("--expect-storage", choices=PROFILES, action="append", default=[],
                         help="Require product storage in the named profile; repeat for multiple profiles")
     parser.add_argument("--modules", type=Path, default=HERE / "modules.txt")

@@ -297,7 +297,7 @@ hash は SDK の開発用鍵で署名した debug のものです。release の 
 
 ## CI
 
-`firmware.yml` は debug / release / stress / oom の matrix を並列に動かします。一つが失敗しても他は止めません。stress/oom は debug に overlay を追加します。release 側だけで試験用 ED25519 鍵を作り、成功・失敗にかかわらず削除します。成果物名は `firmware-evidence-<variant>-<sha>` です。`production.hex`、`.config`、map、SHA256SUMS を含む証拠を保存し、保存前に PEM と `keyfile.json` がないことを検査します。workspace 保存は従来どおり debug だけです。
+`firmware.yml` は debug / release / stress / oom / ble の matrix を並列に動かします。一つが失敗しても他は止めません。stress/oom/ble は debug ベースで、それぞれの追加設定だけを使います。ble の成果物では Ruby BLE の有効化、vendor UUID 枠3つ、BLE のリンクシンボルを照合します。release 側だけで試験用 ED25519 鍵を作り、成功・失敗にかかわらず削除します。成果物名は `firmware-evidence-<variant>-<sha>` です。`production.hex`、`.config`、map、SHA256SUMS を含む証拠を保存し、保存前に PEM と `keyfile.json` がないことを検査します。workspace 保存は従来どおり debug だけです。
 
 toolchain は公式 image の digest で固定し、別の bundle cache は使いません。workspace は image digest の先頭、BM v2.0.1 と `modules.txt` の hash で cache を分けます。workspace cache の保存は main の debug job だけです。復元時は init を省きますが、west update と全 module の SHA・clean tree 検査は毎回行います。log に restore / init / update / check の秒数を残します。GitHub 上の warm cache と fresh 取得の比較は未実施です。復元が遅ければ workspace cache を外します。
 

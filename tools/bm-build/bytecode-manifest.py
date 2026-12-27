@@ -12,7 +12,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 CHECK = runpy.run_path(str(HERE / 'check-bytecode.py'))['check_bytecode']
-PROFILES = ('debug', 'release', 'stress', 'oom')
+PROFILES = ('debug', 'release', 'stress', 'oom', 'ble')
 MRBLIB = 'enum array global hash numeric object range string'.split()
 MRBC_VERSION = re.compile(r'mrbc RITE0400 \([^\r\n]+\) Parser: Prism-[0-9]+\.[0-9]+\.[0-9]+')
 LEGACY_MRBC_VERSION = re.compile(r'mruby 4\.0\.0 \([0-9-]+\)')

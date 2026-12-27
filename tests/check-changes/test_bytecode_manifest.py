@@ -25,7 +25,7 @@ class BytecodeManifestTests(unittest.TestCase):
         return manifest_tool['verify'](self.root, REVISION, 'debug')
 
     def test_all_profiles(self):
-        for profile, count in [('debug', 8), ('release', 8), ('stress', 10), ('oom', 5)]:
+        for profile, count in [('debug', 8), ('release', 8), ('stress', 10), ('oom', 5), ('ble', 8)]:
             root = Path(self.directory.name) / profile
             make_bytecode_bundle(root, REVISION, profile)
             self.assertEqual(manifest_tool['verify'](root, REVISION, profile)['blobs'], count)
