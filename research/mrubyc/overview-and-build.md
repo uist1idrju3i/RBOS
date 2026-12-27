@@ -13,7 +13,7 @@ mruby/c は小さい VM と限定したクラス群を提供する mruby の別�
 | `RUBY_VERSION` | `4.0` | 同 `vendor/mrubyc/mrblib/global.rb:11` |
 | 読み込む RITE 版 | `0400` | `vendor/mrubyc/src/load.c:30-34,77-86` |
 
-RBOS の設計では **vendor/mruby 4.0.0 の mrbc**（831da26b9021de0369d17b71b5667e2941a1a32d）を host tool として固定します。生成物は [const 配列](../dfu/embedded-bytecode.md)として firmware に結合します。Ruby のホスト実行系、mrbc、mruby/c VM は別の部品です。OpenBlink の RITE0300 配列や、Task 文書にある RITE0300 の例をそのまま使わず、対象版で再コンパイルします。根拠: `vendor/mrubyc/doc/task_class.md:50-69`、`vendor/mrubyc/src/load.c:77-86`。
+RBOS は [固定版の mrbc](../README.md#資料の版)を host tool として使います。生成物は [const 配列](../dfu/embedded-bytecode.md)として firmware に結合します。Ruby のホスト実行系、mrbc、mruby/c VM は別の部品です。OpenBlink の RITE0300 配列や、Task 文書にある RITE0300 の例をそのまま使わず、対象版で再コンパイルします。根拠: `vendor/mrubyc/doc/task_class.md:50-69`、`vendor/mrubyc/src/load.c:77-86`。
 
 ## 上流のホスト向け手順
 

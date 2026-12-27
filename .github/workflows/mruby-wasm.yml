@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
 
       - name: bytecode 回帰テスト用の submodule を取得
-        run: git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+        run: git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
 
       - name: 変更判定のテスト
         run: python3 -m unittest discover -s tests/check-changes
@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: 必要な submodule だけを取得する
-        run: git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+        run: git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
 
       - name: host build の依存を用意する
         run: |
@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tools/mrubyc-wasm/build/mruby-${{ steps.mruby.outputs.sha }}
-          key: mrbc-only-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.mruby.outputs.sha }}
+          key: mrbc-only-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.mruby.outputs.sha }}
 
       - name: 固定版 emsdk を用意する
         run: |

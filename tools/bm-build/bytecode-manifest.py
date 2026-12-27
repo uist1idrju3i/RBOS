@@ -14,6 +14,8 @@ HERE = Path(__file__).resolve().parent
 CHECK = runpy.run_path(str(HERE / 'check-bytecode.py'))['check_bytecode']
 PROFILES = ('debug', 'release', 'stress', 'oom')
 MRBLIB = 'enum array global hash numeric object range string'.split()
+MRBC_VERSION = re.compile(r'mrbc RITE0400 \([^\r\n]+\) Parser: Prism-[0-9]+\.[0-9]+\.[0-9]+')
+LEGACY_MRBC_VERSION = re.compile(r'mruby 4\.0\.0 \([0-9-]+\)')
 
 
 def require(condition, message):
@@ -109,7 +111,7 @@ def compile_blob(args):
         index += 1
     require(output is not None and symbol is not None and inputs, 'incomplete compiler command')
     version = subprocess.check_output([str(args.compiler), '--version'], text=True).strip()
-    require(re.match(r'^mruby 4\.0\.0\b', version), 'wrong compiler version')
+    require(MRBC_VERSION.fullmatch(version), 'wrong compiler version')
     subprocess.run([str(args.compiler), *argv], check=True)
     source = output.read_bytes()
     data = bytecode(source.decode(), symbol)
@@ -169,7 +171,8 @@ def verify(root, revision, profile):
     compiler = manifest['compiler']
     require(isinstance(compiler, dict) and set(compiler) == {'path', 'version', 'sha256'} and
             isinstance(compiler['path'], str) and
-            isinstance(compiler['version'], str) and re.fullmatch(r'mruby 4\.0\.0 \([0-9-]+\)', compiler['version']) and
+            isinstance(compiler['version'], str) and
+            (MRBC_VERSION.fullmatch(compiler['version']) or LEGACY_MRBC_VERSION.fullmatch(compiler['version'])) and
             isinstance(compiler['sha256'], str) and re.fullmatch('[a-f0-9]{64}', compiler['sha256']), 'invalid compiler')
     relative(compiler['path'])
     files = {'manifest.json'}

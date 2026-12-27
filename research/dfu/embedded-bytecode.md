@@ -8,7 +8,7 @@
 
 ## 生成と結合
 
-mrbc の `-B<symbol>` は const uint8_t の C 配列を生成します。出典: `vendor/mruby/mrbgems/mruby-bin-mrbc/tools/mrbc/mrbc.c:35-49`、`vendor/mruby/src/dump.c:951-975`（生成処理は同ファイルの mrb_dump_irep_cfunc）。次は vendor/mruby 内で実行する計画例で、RBOS の build target はまだありません。
+mrbc の `-B<symbol>` は const uint8_t の C 配列を生成します。現行の生成処理は `vendor/mruby/mrbgems/mruby-compiler/src/dump.c:894-918` を参照してください。次は初期設計時の例です。現行の操作は [BM build 手順](../implementation/bm-build.md#host-mrbc-と-bytecode)に従ってください。
 
 ```sh
 MRUBY_CONFIG=build_config/mrbc.rb ruby minirake

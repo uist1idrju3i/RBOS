@@ -6,6 +6,7 @@
 |---|---|---|
 | RBOS | BSD-3-Clause | `LICENSE:1-28` |
 | mruby（host compiler） | MIT | `vendor/mruby/LICENSE:1-19` |
+| Prism（host compiler のパーサー） | MIT | [LICENSE.md](https://github.com/ruby/prism/blob/c0e37816e97e23e92524a4070e1b99a4025bc63f/LICENSE.md) |
 | mruby/c | BSD-3-Clause | `vendor/mrubyc/LICENSE:1-28` |
 | OpenBlink demo-nrf | BSD-3-Clause | [LICENSE](https://github.com/OpenBlink/openblink-demo-nrf/blob/6d22b676d2cf4bc599a7709ecebaa1b890af9e3a/LICENSE#L1-L28) |
 | OpenBlink MDBT / HMAC | BSD-3-Clause | [LICENSE](https://github.com/OpenBlink/openblink-demo-mdbt50q-db-40/blob/d6efc07877ebac6bd55519b8458be4629bef80c3/LICENSE#L1-L28) |

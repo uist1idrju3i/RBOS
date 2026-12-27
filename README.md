@@ -21,7 +21,7 @@ mruby/c の VM と rrt0 task scheduler を中核に、Nordic nRF54L15-DK 上で�
 - C の native class を介した周辺機器へのアクセス。
 - 管理処理は C supervisor が担当し、Ruby task は user のみ。Ruby task 同士の隔離は未実装。
 - NCS Bare Metal、MCUboot、BLE MCUmgr による **single-bank DFU**。
-- mruby 4.0.0 の mrbc で生成した const bytecode の firmware 結合と RRAM からの実行。
+- mruby 4.1.1 の mrbc で生成した const bytecode の firmware 結合と RRAM からの実行。
 - OpenBlink 対応は将来計画。初期の bytecode 更新は firmware DFU のみ。
 
 firmware A/B と bytecode A/B は採用しません。
@@ -60,7 +60,7 @@ submodule の URL は [.gitmodules](.gitmodules) に記録しています。
 |---|---|---|
 | `vendor/mrubyc` | [mrubyc/mrubyc](https://github.com/mrubyc/mrubyc) | BSD-3-Clause |
 | `vendor/sdk-nrf-bm` | [nrfconnect/sdk-nrf-bm](https://github.com/nrfconnect/sdk-nrf-bm) | LicenseRef-Nordic-5-Clause |
-| `vendor/mruby` | [mruby/mruby](https://github.com/mruby/mruby)（4.0.0、host mrbc） | MIT |
+| `vendor/mruby` | [mruby/mruby](https://github.com/mruby/mruby)（4.1.1、host mrbc。Prism を含む） | MIT |
 | `vendor/yomiyasu` | [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) | MIT |
 
 MCUboot は独立 vendor ではなく、sdk-nrf-bm の west manifest が import する NCS の依存として取得します。
@@ -77,7 +77,7 @@ cd RBOS
 取得済みの checkout で submodule を初期化する場合:
 
 ```sh
-git submodule update --init --depth 1
+git submodule update --init --recursive --depth 1
 ```
 
 firmware の build は [BM build 手順](research/implementation/bm-build.md)、DK への書き込みは [DK の準備](research/implementation/dk-provisioning.md)を参照してください。
@@ -105,7 +105,7 @@ mruby/c が scheduler を担い、製品開発者は Ruby を主に書いて RBO
 
 製品 Ruby の書き方は [ruby-idiomatic](.agents/skills/ruby-idiomatic/SKILL.md)、周辺機器 API の契約は [io-api-guideline](.agents/skills/io-api-guideline/SKILL.md)、版と公開準備は [semver](.agents/skills/semver/SKILL.md)にまとめています。利用者向けの変更は [CHANGELOG](CHANGELOG.md)に記録します。
 
-`mruby-wasm` CI は mruby 4.0.0 の mrbc で smoke scripts と将来の `src/**/*.rb` を compile し、smoke scripts を mruby/c の emscripten HAL で実行します。未捕捉例外の検出も検査します。
+`mruby-wasm` CI は mruby 4.1.1 の mrbc で smoke scripts と `src/**/*.rb` を compile し、smoke scripts を mruby/c の emscripten HAL で実行します。未捕捉例外の検出も検査します。
 emsdk 7.0.0 の環境を読み込めば、ローカルでも `tools/mrubyc-wasm/check.sh` を実行できます。必要なツール・試験範囲は [検査手順](tools/mrubyc-wasm/README.md)を参照してください。
 Nordic の実機動作を検証する CI ではありません。
 

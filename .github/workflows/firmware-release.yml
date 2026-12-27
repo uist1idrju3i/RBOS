@@ -69,7 +69,7 @@ jobs:
 
       - name: Ruby VM の source と host build の版を確かめる
         run: |
-          git submodule update --init --depth 1 vendor/mruby vendor/mrubyc
+          git submodule update --init --recursive --depth 1 vendor/mruby vendor/mrubyc
           ruby --version
           cc --version
           make --version

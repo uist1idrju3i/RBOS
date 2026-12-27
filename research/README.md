@@ -63,7 +63,7 @@ P2 の [開発・証拠検査](implementation/development-gates.md)では、BM p
 | RBOS 調査開始点 | `e20433c5c9793f71e9d5548d5b093d395eee7d8a` | README・開発規約の基準 |
 | mruby/c | `434bccd609f2a3e90d6bb95c458621898bc6a508` | VM・スケジューラ・C API |
 | nRF Connect SDK Bare Metal | v2.0.1 / `51484143c09199e19bccc16fa3b437f7a502a72b` | 公式の開発・DFU 基盤 |
-| mruby | 4.0.0 / `831da26b9021de0369d17b71b5667e2941a1a32d` | host mrbc、RITE0400 |
+| mruby | 4.1.1 / `350774d833c2f44dd3af5b128180e070443ee165` | host mrbc、RITE0400 |
 | MCUboot（west 経由） | `fce4dac2e6295cf98bd02a85f7c4254f6102106d` | NCS v3.3.0 の ncs-v3.3.0、ブート処理と署名 |
 | yomiyasu | `29d67ccb05e370b5958d72920a9cd1aa829dee80` | 日本語推敲 |
 | OpenBlink demo-nrf（主参照） | [`6d22b676d2cf4bc599a7709ecebaa1b890af9e3a`](https://github.com/OpenBlink/openblink-demo-nrf/tree/6d22b676d2cf4bc599a7709ecebaa1b890af9e3a) | nRF54L15、native API、停止経路 |

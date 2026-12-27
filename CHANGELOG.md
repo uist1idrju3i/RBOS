@@ -37,6 +37,8 @@
 
 ### Changed
 
+- ホスト用 `mrbc` を mruby 4.1.1 に更新しました。Prism を取得するため、既存の checkout では `git submodule update --init --recursive --depth 1 vendor/mruby` を実行してください。製品 VM は mruby/c 4.0.0 のままです。
+
 - README と [実装・検証状況](research/implementation/status.md)で、利用できる API と、host/Wasm・BM build・実機で確認した範囲を区別しました。API と firmware の版は変更しません。
 
 - 検証済みの `main` コミットへ正式版のタグを push すると、ファームウェア署名のワークフローが始まります。署名には `production` の承認が必要です。公開は管理者が行います。
