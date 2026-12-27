@@ -37,6 +37,8 @@
 
 ### Changed
 
+- Wasm 検査の固定 emsdk を 7.0.0 から 7.0.5 に更新しました。製品用の mrbc、ファームウェア、公開 API は変更しません。
+
 - README と [実装・検証状況](research/implementation/status.md)で、利用できる API と、host/Wasm・BM build・実機で確認した範囲を区別しました。API と firmware の版は変更しません。
 
 - 検証済みの `main` コミットへ正式版のタグを push すると、ファームウェア署名のワークフローが始まります。署名には `production` の承認が必要です。公開は管理者が行います。

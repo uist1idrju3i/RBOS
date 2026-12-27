@@ -24,12 +24,12 @@ P2 の正常 suite と必須 PASS は [API 契約・試験在庫](../../research
 test の translation unit に既存の `alloc.c` / `symbol.c` を include して内部の header と static 配列を観測します。この2つは当該 executable の別 source 一覧から除き、vendor ファイル、製品 API、通常 runner の build は変更しません。実行が失敗した場合や、どちらかの fixture の必須6段階が出ない場合は `check.sh` が失敗します。不明な fixture の指定も exit 1 と診断で検査します。[A1 の受け入れ記録](../../research/implementation/p4-host-acceptance.md)に計測結果と限界をまとめています。
 
 Ruby、C compiler、Make、Python 3、Git、Node.js、GNU timeout が必要です。
-emsdk は公式 repository の tag `7.0.0` に固定します。任意の作業領域で次を実行し、環境を読み込んでください。
+emsdk は公式 repository の tag `7.0.5` に固定します。任意の作業領域で次を実行し、環境を読み込んでください。
 
 ```sh
-git clone --depth 1 --branch 7.0.0 https://github.com/emscripten-core/emsdk.git emsdk
-./emsdk/emsdk install 7.0.0
-./emsdk/emsdk activate 7.0.0
+git clone --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk.git emsdk
+./emsdk/emsdk install 7.0.5
+./emsdk/emsdk activate 7.0.5
 source ./emsdk/emsdk_env.sh
 ```
 
@@ -97,6 +97,6 @@ class/method の登録、引数・所有権・権限の検査、fake と Ruby te
 
 ブラウザー playground と `/docs` の GitHub Pages ファイルは後続作業です。この runner は Node 用で、今回その browser build は行いません。
 
-emsdk の上流: [emscripten-core/emsdk](https://github.com/emscripten-core/emsdk/tree/7.0.0)（MIT）。[更新評価](../../research/mrubyc/emsdk-7-update.md)に中間版を含む変更履歴の採否、旧版との差、mutation 試験を記録しています。ASYNCIFY と Node filesystem を採用し、ブラウザー配信・BM HAL の emulation は対象外です。
+emsdk の上流: [emscripten-core/emsdk](https://github.com/emscripten-core/emsdk/tree/7.0.5)（MIT）。[7.0.0 への更新記録](../../research/mrubyc/emsdk-7-update.md)に当時の変更履歴の採否、旧版との差、mutation 試験をまとめています。ASYNCIFY と Node filesystem を採用し、ブラウザー配信・BM HAL の emulation は対象外です。
 
 [リポジトリ README へ戻る](../../README.md)
