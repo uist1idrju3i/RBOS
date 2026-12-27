@@ -104,7 +104,8 @@ static void read_nonblock(mrbc_vm *vm, mrbc_value v[], int argc)
   }
   if (count) device->uart_rx_take(device->context, data, count);
   data[count] = 0;
-  *string = (mrbc_string){ MRBC_INIT_OBJECT_HEADER_DI(ST) .size = count, .data = data };
+  *string = (mrbc_string){ .size = count, .data = data };
+  MRBC_INIT_OBJECT_HEADER(string, "ST");
   rbos_return_owned(v, mrbc_immediate_value(MRBC_TT_STRING, .string = string));
 }
 

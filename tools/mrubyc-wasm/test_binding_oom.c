@@ -3,7 +3,11 @@
 #include <stdlib.h>
 #include <string.h>
 #define mrbc_raw_alloc real_pool_alloc
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wsign-compare"
+#pragma clang diagnostic ignored "-Wunterminated-string-initialization"
 #include "alloc.c"
+#pragma clang diagnostic pop
 #undef mrbc_raw_alloc
 
 static unsigned target, allocations;

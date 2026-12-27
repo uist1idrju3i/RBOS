@@ -47,18 +47,35 @@ make -C "$build/mrubyc/mrblib" MRBC="$mrbc" all
 make -C "$build/mrubyc/src" autogen
 mapfile -t sources < <(find "$build/mrubyc/src" -maxdepth 1 -name '*.c' | sort)
 mapfile -t bindings < <(find "$root/src/rbos" -type f -name '*.c' | sort)
+emscripten_sources=("${sources[@]}" "$build/mrubyc/hal/emscripten/hal.c")
+wasm_flags=(-O1 -Wall -Wextra -Wno-unused-parameter)
+build_wasm() {
+  local output=$1 object_dir="${1%.js}-mrubyc" source
+  local -n vendor_sources=$2 compile_options=$3
+  shift 3
+  local objects=()
+  mkdir -p "$object_dir" || return
+  (cd "$object_dir" && emcc "${wasm_flags[@]}" "${compile_options[@]}" \
+    -Wno-sign-compare -Wno-unterminated-string-initialization -c "${vendor_sources[@]}") || return
+  for source in "${vendor_sources[@]}"; do
+    objects+=("$object_dir/${source##*/}")
+  done
+  emcc "${wasm_flags[@]}" "${compile_options[@]}" "$@" "${objects[@]/%.c/.o}" -o "$output"
+}
 build_runner() {
   local pool=$1 output=$2
-  emcc -O1 -Wall -Wextra -Wno-unused-parameter \
-  -include "$root/tools/mrubyc-wasm/runner_config.h" \
-  -I"$root/include" \
-  -I"$root/tools/mrubyc-wasm" \
-  -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten" \
-  -DRBOS_WASM_POOL_SIZE="$pool" -DMAX_VM_COUNT=32 -sASYNCIFY -sNODERAWFS=1 -sENVIRONMENT=node \
+  local compile_flags=(
+    -include "$root/tools/mrubyc-wasm/runner_config.h"
+    -I"$root/include" -I"$root/tools/mrubyc-wasm"
+    -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten"
+    -DRBOS_WASM_POOL_SIZE="$pool" -DMAX_VM_COUNT=32
+  )
+  build_wasm "$output" emscripten_sources compile_flags \
+  -sASYNCIFY -sNODERAWFS=1 -sENVIRONMENT=node \
   -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 \
   -sASSERTIONS=1 -sSTACK_OVERFLOW_CHECK=1 -sCHECK_NULL_WRITES=1 \
   -sSTACK_SIZE=1048576 -sASYNCIFY_STACK_SIZE=65536 \
-  "$root/tools/mrubyc-wasm/main.c" "${sources[@]}" \
+  "$root/tools/mrubyc-wasm/main.c" \
   "$build/adc_bytecode.c" \
   "$build/button_bytecode.c" \
   "$build/uart_bytecode.c" \
@@ -68,8 +85,7 @@ build_runner() {
   "$build/button_lifetime_worker.c" \
   "$build/peripherals_fixture.c" \
   "${bindings[@]}" "$root/tools/mrubyc-wasm/backend.c" \
-  "$root/tools/mrubyc-wasm/native_fixture.c" \
-  "$build/mrubyc/hal/emscripten/hal.c" -o "$output"
+  "$root/tools/mrubyc-wasm/native_fixture.c"
 }
 build_runner 1048576 "$build/runner.js"
 
@@ -130,23 +146,27 @@ for fixture in spin sleep error empty; do
   "$mrbc" -B"c_${fixture}_code" -o "$build/c_${fixture}_code.c" \
     "$root/research/implementation/a2-p3-evidence/c_${fixture}.rb"
 done
+supervisor_compile_flags=(
+  -finstrument-functions
+  -include "$root/research/implementation/a2-p3-evidence/c_system_config.h"
+  -DCONFIG_RBOS_SERVICE_INTERVAL_MS=10 -DMAX_VM_COUNT=32
+  -DCONFIG_RBOS_WDT=1 -DCONFIG_RBOS_WDT_TIMEOUT_MS=2000
+  -I"$root/tools/mrubyc-wasm/supervisor_include" -I"$root/firmware/src"
+  -I"$root/include" -I"$root/research/implementation/a2-p3-evidence"
+  -I"$build" -I"$build/mrubyc/src"
+)
 for variant in wrapped control; do
-  supervisor_flags=(-Wl,--wrap=mrbc_vm_run)
+  compile_flags=("${supervisor_compile_flags[@]}")
+  supervisor_flags=('-Wl,--wrap=mrbc_vm_run')
   if [[ "$variant" == control ]]; then
-    supervisor_flags=(-DRBOS_SUPERVISOR_CONTROL)
+    compile_flags+=(-DRBOS_SUPERVISOR_CONTROL)
+    supervisor_flags=()
   fi
-  emcc -O1 -Wall -Wextra -Wno-unused-parameter -finstrument-functions \
-    -include "$root/research/implementation/a2-p3-evidence/c_system_config.h" \
-    -DCONFIG_RBOS_SERVICE_INTERVAL_MS=10 -DMAX_VM_COUNT=32 \
-    -DCONFIG_RBOS_WDT=1 -DCONFIG_RBOS_WDT_TIMEOUT_MS=2000 \
-    -I"$root/tools/mrubyc-wasm/supervisor_include" -I"$root/firmware/src" \
-    -I"$root/include" -I"$root/research/implementation/a2-p3-evidence" \
-    -I"$build" -I"$build/mrubyc/src" \
+  build_wasm "$build/supervisor-$variant.js" sources compile_flags \
     -sSINGLE_FILE=1 -sENVIRONMENT=node -sEXIT_RUNTIME=1 -sASSERTIONS=1 \
     -sSTACK_OVERFLOW_CHECK=1 -sSTACK_SIZE=1048576 "${supervisor_flags[@]}" \
     "$root/tools/mrubyc-wasm/test_supervisor.c" "$root/firmware/src/supervisor.c" \
-    "$root/tools/mrubyc-wasm/watchdog.c" \
-    "${sources[@]}" -o "$build/supervisor-$variant.js"
+    "$root/tools/mrubyc-wasm/watchdog.c"
   timeout 15s node "$build/supervisor-$variant.js" spin
 done
 for fixture in empty error sleep stall start-error; do
@@ -154,32 +174,33 @@ for fixture in empty error sleep stall start-error; do
 done
 
 "$mrbc" -Bmanagement_boundary -o "$build/management_boundary.c" "$root/tests/mruby/management_boundary.rb"
-emcc -O1 -Wall -Wextra -Wno-unused-parameter -finstrument-functions \
-  -include "$root/research/implementation/a2-p3-evidence/c_system_config.h" \
-  -DRBOS_BOUNDARY_TEST -Dhal_abort=mrbc_hal_abort -DCONFIG_RBOS_SERVICE_INTERVAL_MS=10 -DMAX_VM_COUNT=32 \
-  -DCONFIG_RBOS_WDT=1 -DCONFIG_RBOS_WDT_TIMEOUT_MS=2000 \
-  -I"$root/tools/mrubyc-wasm/supervisor_include" -I"$root/firmware/src" \
-  -I"$root/include" -I"$root/research/implementation/a2-p3-evidence" \
-  -I"$build" -I"$build/mrubyc/src" \
-  -I"$build/mrubyc/hal/emscripten" -sSINGLE_FILE=1 -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
+compile_flags=("${supervisor_compile_flags[@]}" -DRBOS_BOUNDARY_TEST -Dhal_abort=mrbc_hal_abort
+  -I"$build/mrubyc/hal/emscripten")
+build_wasm "$build/supervisor-boundary.js" sources compile_flags \
+  -sSINGLE_FILE=1 -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
   -sASSERTIONS=1 -sSTACK_OVERFLOW_CHECK=1 -sSTACK_SIZE=1048576 -Wl,--wrap=mrbc_vm_run \
   "$root/tools/mrubyc-wasm/test_supervisor.c" "$root/firmware/src/supervisor.c" \
   "$root/tools/mrubyc-wasm/watchdog.c" "$root/tools/mrubyc-wasm/backend.c" \
-  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c" "${sources[@]}" "${bindings[@]}" \
-  -o "$build/supervisor-boundary.js"
+  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c" "${bindings[@]}"
 timeout 30s node "$build/supervisor-boundary.js" boundary
 
 oom_sources=()
-for source in "${sources[@]}" "${bindings[@]}"; do
-  case "$source" in */alloc.c|*/adc_binding.c|*/gpio_binding.c|*/button.c) ;; *) oom_sources+=("$source");; esac
+for source in "${emscripten_sources[@]}"; do
+  case "$source" in */alloc.c) ;; *) oom_sources+=("$source") ;; esac
 done
-emcc -O1 -Wall -Wextra -Wno-unused-parameter \
-  -include "$root/tools/mrubyc-wasm/runner_config.h" -DMAX_VM_COUNT=32 \
-  -I"$root/include" -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten" \
+oom_bindings=()
+for source in "${bindings[@]}"; do
+  case "$source" in */adc_binding.c|*/gpio_binding.c|*/button.c) ;; *) oom_bindings+=("$source") ;; esac
+done
+runner_compile_flags=(
+  -include "$root/tools/mrubyc-wasm/runner_config.h" -DMAX_VM_COUNT=32
+  -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten"
+)
+compile_flags=("${runner_compile_flags[@]}" -I"$root/include")
+build_wasm "$build/binding-oom.js" oom_sources compile_flags \
   -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 -sASSERTIONS=1 -sCHECK_NULL_WRITES=1 -sSTACK_SIZE=1048576 \
-  "$root/tools/mrubyc-wasm/test_binding_oom.c" "${oom_sources[@]}" \
-  "$build/mrubyc/hal/emscripten/hal.c" \
-  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c" -o "$build/binding-oom.js"
+  "$root/tools/mrubyc-wasm/test_binding_oom.c" "${oom_bindings[@]}" \
+  "$build/adc_bytecode.c" "$build/button_bytecode.c" "$build/uart_bytecode.c" "$build/i2c_bytecode.c" "$build/spi_bytecode.c"
 python3 "$root/tools/mrubyc-wasm/check-allocations.py" "$build"
 timeout 15s node "$build/binding-oom.js" rng-failure 0
 
@@ -206,26 +227,21 @@ for name, index in [('wrong_magic', 0), ('wrong_version', 4)]:
     changed = source[:token.start()] + '0x00' + source[token.end():]
     (build / f'bytecode_{name}.c').write_text(changed.replace('bytecode_empty', f'bytecode_{name}'))
 PY
-emcc -O1 -Wall -Wextra -Wno-unused-parameter \
-  -include "$root/tools/mrubyc-wasm/runner_config.h" \
-  -I"$build" -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten" \
-  -DMAX_VM_COUNT=32 -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
+compile_flags=("${runner_compile_flags[@]}" -I"$build")
+build_wasm "$build/test-bytecode.js" emscripten_sources compile_flags \
+  -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
   -sASSERTIONS=1 -sSTACK_OVERFLOW_CHECK=1 -sCHECK_NULL_WRITES=1 \
   -sSTACK_SIZE=1048576 -sASYNCIFY_STACK_SIZE=65536 \
-  "$root/tools/mrubyc-wasm/test_bytecode.c" "${sources[@]}" \
-  "$build/mrubyc/hal/emscripten/hal.c" -o "$build/test-bytecode.js"
+  "$root/tools/mrubyc-wasm/test_bytecode.c"
 timeout 30s node "$build/test-bytecode.js" | tee "$build/bytecode.log"
 ram_sources=()
-for source in "${sources[@]}"; do
+for source in "${emscripten_sources[@]}"; do
   case "$source" in */alloc.c|*/symbol.c) ;; *) ram_sources+=("$source") ;; esac
 done
-emcc -O1 -Wall -Wextra -Wno-unused-parameter \
-  -include "$root/tools/mrubyc-wasm/runner_config.h" \
-  -I"$build" -I"$build/mrubyc/src" -I"$build/mrubyc/hal/emscripten" \
-  -DMAX_VM_COUNT=32 -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
+build_wasm "$build/test-ram.js" ram_sources compile_flags \
+  -sASYNCIFY -sENVIRONMENT=node -sEXIT_RUNTIME=1 \
   -sASSERTIONS=1 -sSTACK_SIZE=1048576 \
-  "$root/tools/mrubyc-wasm/test_ram.c" "${ram_sources[@]}" \
-  "$build/mrubyc/hal/emscripten/hal.c" -o "$build/test-ram.js"
+  "$root/tools/mrubyc-wasm/test_ram.c"
 for fixture in empty button; do
   timeout 30s node "$build/test-ram.js" "$fixture" | tee "$build/ram-$fixture.log"
   grep -Fxq 'PASS: Wasm RAM stages and accounting' "$build/ram-$fixture.log"
